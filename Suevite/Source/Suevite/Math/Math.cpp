@@ -180,8 +180,12 @@ namespace Suevite::Math {
 				steps = 180 * StepsPerDegree;
 			pitch = steps / StepsPerDegree / DegreesPerRadian;
 		}
-		// Adding 0 after the cast, which can round a tiny angle to -0, or every unrotated entity would save a "-0.0".
-		const auto toFloat = [](double angle) { return static_cast<float>(angle) + 0.0f; };
+		// No -0, or every unrotated entity would save a "-0.0". Checked after the cast, which can round a tiny angle to -0,
+		// and not by adding 0.0f: MSVC 14.52 drops that addition in Release.
+		const auto toFloat = [](double angle) {
+			const float value = static_cast<float>(angle);
+			return value == 0.0f ? std::abs(value) : value;
+		};
 		return glm::vec3(toFloat(pitch), toFloat(yaw), toFloat(roll));
 	}
 
