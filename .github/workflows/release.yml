@@ -2,7 +2,8 @@ name: Release
 
 # A v<version> tag builds Dist on every platform (universal, arm64 + x86_64, on macOS), packages the tools and the
 # samples (scripts/package_release.py), signs them (macOS ad hoc, or with a Developer ID and notarized when its secrets
-# are set; Windows when its certificate secret is set; Docs/Shipping.md) and publishes them as a GitHub release. Pull
+# are set; Windows when its certificate secret is set; Docs/Shipping.md) and drafts a GitHub release with them, which a
+# person checks and publishes. Pull
 # requests that change the main inputs of the packages (the workflow, the shared setup action and the CI scripts it and
 # this workflow run, the packaging and signing scripts, the top-level and engine CMakeLists.txt (the macOS deployment
 # target), cmake/Dependencies.cmake (the Vulkan-Headers tag the release's loader is built at), the Project module, the
@@ -249,19 +250,34 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           pattern: release-*
           path: dist
           merge-multiple: true
 
-      - name: Create the release
+      # A draft: only the repository's maintainers see it until one of them publishes it. Versions before 1.0 are pre-releases.
+      - name: Draft the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat dist/SHA256SUMS-*.txt > dist/SHA256SUMS.txt
           rm dist/SHA256SUMS-*.txt
-          # Platform notes (unsigned or ad hoc signed packages) come before the generated notes.
-          cat dist/NOTES-*.md > "$RUNNER_TEMP/notes.md" 2>/dev/null || true
-          rm -f dist/NOTES-*.md
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Suevite ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes --verify-tag
+          # What changed (CHANGELOG.md), then the platform notes (unsigned or ad hoc signed packages).
+          python3 scripts/package_release.py --release-notes > "$RUNNER_TEMP/notes.md"
+          for note in dist/NOTES-*.md; do
+            [[ -e "$note" ]] || continue
+            { echo; cat "$note"; } >> "$RUNNER_TEMP/notes.md"
+            rm "$note"
+          done
+          # gh allows any number of drafts for one tag, and one that an earlier run left may lack files.
+          existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == env.GITHUB_REF_NAME) | .html_url')"
+          if [[ -n "$existing" ]]; then
+            echo "::error::$GITHUB_REF_NAME already has a release or a draft: $existing. Delete it first if this run should replace it."
+            exit 1
+          fi
+          options=(--draft --verify-tag)
+          [[ "$GITHUB_REF_NAME" == v0.* ]] && options+=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Suevite ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md" "${options[@]}"

@@ -305,7 +305,8 @@ threads waiting for it, these limits cannot fire. Opening the report gets 5 seco
 runs `scripts/package_release.py`, which writes:
 
 - `Suevite-<version>-<platform>.zip` (`.tar.gz` on Linux): the editor, runtime and CLI in `bin/`, plus `Docs/`,
-  `Samples/`, `README.md`, `LICENSE` and `THIRD_PARTY_NOTICES.txt`. On macOS it also holds the Vulkan loader and
+  `scripts/mcp_editor.py`,
+  `Samples/`, `README.md`, `CHANGELOG.md`, `LICENSE` and `THIRD_PARTY_NOTICES.txt`. On macOS it also holds the Vulkan loader and
   MoltenVK next to the tools, so they run without the Vulkan SDK.
 - `Suevite-<version>-<Sample>-<platform>.*`: every sample exported as a package with its assets in `Assets.bpak`, and
   smoke-tested headless. These are a
@@ -315,7 +316,9 @@ runs `scripts/package_release.py`, which writes:
   `--require-appimage`).
 - `SHA256SUMS.txt`, built from each platform's `SHA256SUMS-<platform>.txt`.
 
-A final job publishes them as a GitHub release with generated notes. Windows and Linux are x86-64 (`windows-x64`,
+A final job drafts a GitHub release with them (a pre-release before 1.0); its notes are the version's section of
+`CHANGELOG.md`, without which the tag check fails, and the platforms' signing notes. Look the draft over, then publish it on
+GitHub. A run that failed while uploading leaves a draft: delete it before running the job again. Windows and Linux are x86-64 (`windows-x64`,
 `linux-x64`). macOS is universal (`macos-universal`): built on Apple Silicon (`macos-15`) for both arm64 and x86-64
 (`CMAKE_OSX_ARCHITECTURES`) and the engine's minimum macOS (see Packages), with a Vulkan loader built the same way at the Vulkan-Headers pin
 and MoltenVK's universal release (`scripts/ci-universal-vulkan.sh`, which pins its version and checksum).

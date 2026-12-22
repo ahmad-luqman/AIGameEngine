@@ -96,8 +96,6 @@ agent claim that is Suevite's reason to exist.
 ### Release v0.1.0 — M
 - Binary downloads of the editor, runtime and CLI from the existing release pipeline (signed once its certificates are
   set up; universal on macOS), on a `v0.1.0` tag.
-- A CHANGELOG, a stability policy (what may break before 1.0), CONTRIBUTING and SECURITY files, and branch protection on
-  `main`.
 
 ### Agent sight and parity — M
 - `render.*` in the headless CLI (an offscreen device when a GPU is present), so an agent sees the frame it stepped to
