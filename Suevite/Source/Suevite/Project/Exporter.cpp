@@ -467,6 +467,72 @@ namespace Suevite {
 			return true;
 		}
 
+		// Whether a file is a license by its name: LICENSE, COPYING.txt, Karla-OFL.txt, but not Profile.txt.
+		bool IsLicenseFile(const std::filesystem::path& path)
+		{
+			const std::string extension = FileSystem::GetLowercaseExtension(path);
+			if (!extension.empty() && extension != ".txt" && extension != ".md")
+				return false;
+			std::string word;
+			for (const char character : FileSystem::PathToUtf8(path.stem()) + ' ')
+			{
+				if ((character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z'))
+				{
+					word += static_cast<char>(character | 0x20);
+					continue;
+				}
+				for (const std::string_view license : { "license", "licenses", "licence", "licences", "copying", "notice", "notices", "ofl" })
+					if (word == license)
+						return true;
+				word.clear();
+			}
+			return false;
+		}
+
+		// Writes the engine's notices into directory, with the license files among the project's assets after them: players
+		// cannot read those inside an archive.
+		bool WriteNotices(const Project& project, const std::filesystem::path& directory, std::string& outError)
+		{
+			std::vector<std::pair<std::string, std::filesystem::path>> licenses;
+			std::set<std::string> skipped; // CopyProjectFiles reported them, and none has a name to print here
+			std::error_code error;
+			for (auto it = std::filesystem::recursive_directory_iterator(project.GetDirectory() / Project::AssetDirectoryName, error); !error && it != std::filesystem::recursive_directory_iterator(); it.increment(error))
+			{
+				if (FileSystem::SkipNonUtf8Entry(it, project.GetDirectory(), skipped))
+					continue;
+				std::error_code statusError;
+				if (it->is_regular_file(statusError) && IsLicenseFile(it->path()))
+					licenses.emplace_back(FileSystem::PathToGenericUtf8(it->path().lexically_relative(project.GetDirectory())), it->path());
+			}
+			if (error)
+			{
+				outError = "cannot look for license files among the assets: " + FileSystem::DescribeError(error);
+				return false;
+			}
+			std::sort(licenses.begin(), licenses.end());
+
+			std::string text(ThirdPartyNotices::GetText());
+			const std::string rule(80, '=');
+			for (const auto& [key, path] : licenses)
+			{
+				const auto license = FileSystem::ReadTextFile(path);
+				if (!license)
+				{
+					outError = "cannot read the license file '" + key + "'";
+					return false;
+				}
+				text += fmt::format("\n{0}\nFrom this game's assets: {1}\n{0}\n\n{2}", rule, key, *license);
+				if (!text.ends_with('\n'))
+					text += '\n';
+			}
+			if (!FileSystem::WriteTextFile(directory / ThirdPartyNotices::FileName, text, outError))
+			{
+				outError = "cannot write the third-party notices: " + outError;
+				return false;
+			}
+			return true;
+		}
+
 #if defined(SV_PLATFORM_MACOS)
 		constexpr const char* LoaderFileName = "libvulkan.1.dylib";
 		constexpr const char* MoltenVKFileName = "libMoltenVK.dylib";
@@ -899,11 +965,8 @@ namespace Suevite {
 		if (!CopyProjectFiles(project, projectDirectory, options, archive, result.Warnings, result.Error))
 			return fail();
 		// Before the macOS bundle is signed, which seals every file in it.
-		if (!FileSystem::WriteTextFile(projectDirectory / ThirdPartyNotices::FileName, ThirdPartyNotices::GetText(), result.Error))
-		{
-			result.Error = "cannot write the third-party notices: " + result.Error;
+		if (!WriteNotices(project, projectDirectory, result.Error))
 			return fail();
-		}
 
 		std::filesystem::path executable = executableDirectory / ExecutableFileName(executableName);
 		std::filesystem::create_directories(executableDirectory, error);

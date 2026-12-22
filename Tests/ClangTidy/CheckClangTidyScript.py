@@ -44,7 +44,8 @@ if len(everything) != len(set(everything)) or everything != sorted(everything):
 real_source = os.path.realpath(source_dir)
 owned_dirs = [os.path.join(real_source, path) for path in ("Suevite/Source", "Suevite-Editor/Source", "Suevite-Runtime/Source",
     "Suevite-CLI/Source", "Tests/Source", "Tests/Rendering", "Tests/Benchmarks", "Tests/Fuzz")]
-generated = [os.path.join(os.path.realpath(build_dir), "Suevite", *path) for path in (("EmbeddedShaders", "EmbeddedShaders.cpp"), ("ThirdPartyNotices.cpp",))]
+engine_build_dir = os.path.join(os.path.realpath(build_dir), "Suevite")
+generated = [os.path.join(engine_build_dir, "EmbeddedShaders", "EmbeddedShaders.cpp"), os.path.join(engine_build_dir, "ThirdPartyNotices.cpp")]
 
 
 def in_owned_dirs(path):
