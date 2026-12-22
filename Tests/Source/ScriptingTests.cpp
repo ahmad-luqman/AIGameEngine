@@ -763,6 +763,99 @@ TEST_SUITE("Scripting")
 		scene.OnRuntimeStop();
 	}
 
+	TEST_CASE("Scripts load no native code, no bytecode and nothing outside the project")
+	{
+		SueviteTest::TempProject project("ScriptSandbox");
+		SueviteTest::TempDirectory outside("ScriptSandboxOutside");
+		REQUIRE(FileSystem::WriteTextFile(outside.GetPath() / "Secret.lua", "secret words"));
+		project.WriteFile("Assets/Scripts/Lib/Inside.lua", "return 'inside'");
+		Scene scene;
+		scene.OnRuntimeStart();
+		const auto eval = [&](const std::string& code) { return SueviteTest::Eval(scene, code); };
+
+		CHECK(eval("return package.loadlib == nil and package.searchpath == nil and #package.searchers == 2") == "true");
+		CHECK(eval("package.cpath = '/?.so' local ok, message = pcall(require, 'Missing') return not ok and not message:find('%.so')") == "true");
+
+		CHECK(eval("return load('return 6 * 7')()") == "42");
+		CHECK(eval("return load('return x', 'chunk', 't', { x = 5 })()") == "5");
+		CHECK(eval("return load('return x', 'chunk', nil, nil) ~= nil and not pcall(load('return x.y', 'chunk', 't', nil))") == "true");
+		CHECK(eval("local parts = { 'return ', '9' } local i = 0 return load(function() i = i + 1 return parts[i] end)()") == "9");
+		const std::string bytecode = eval("local chunk, message = load(string.dump(function() return 1 end)) return tostring(chunk) .. message");
+		CHECK_MESSAGE(bytecode.find("attempt to load a binary chunk") != std::string::npos, bytecode);
+		CHECK(eval("return load(string.dump(function() end), 'chunk', 'b') == nil and load('return 1', 'chunk', 'b') == nil") == "true");
+
+		CHECK(eval("return require('Assets.Scripts.Lib.Inside')") == "inside");
+		const std::string folder = FileSystem::PathToGenericUtf8(outside.GetPath());
+		const std::string projectFolder = FileSystem::PathToGenericUtf8(project.GetDirectory());
+		for (const std::string& path : { folder + "/?.lua", projectFolder + "/../" + FileSystem::PathToGenericUtf8(outside.GetPath().filename()) + "/?.lua" })
+		{
+			const std::string message = eval("package.path = '" + path + "' local ok, message = pcall(require, 'Secret') return tostring(ok) .. message");
+			CHECK_MESSAGE(message.find("(outside the project)") != std::string::npos, message);
+			CHECK_MESSAGE(message.find("near") == std::string::npos, message);
+		}
+
+		// Scripts and prefabs that components and bindings name.
+		for (const std::string& path : { folder + "/Secret.lua", "../" + FileSystem::PathToGenericUtf8(outside.GetPath().filename()) + "/Secret.lua" })
+		{
+			CAPTURE(path);
+			std::string error;
+			CHECK_FALSE(ScriptEngine::LoadScriptProperties(path, error));
+			CHECK_MESSAGE(error.find("outside the project") != std::string::npos, error);
+			CHECK_FALSE(ScriptEngine::CheckSyntax(path, error));
+			CHECK_MESSAGE(error.find("outside the project") != std::string::npos, error);
+			const std::string message = eval("local ok, message = pcall(Scene.Instantiate, '" + path + "') return tostring(ok) .. message");
+			CHECK_MESSAGE(message.find("outside the project") != std::string::npos, message);
+			const uint64_t before = Log::GetHistory().GetTotalCount();
+			eval("Scene.CreateEntity('Outsider'):AddComponent('Script', { Script = '" + path + "' }) return true");
+			scene.OnUpdate(1.0f / 60.0f);
+			CHECK(SueviteTest::CountLogMessages(before, "outside the project") >= 1);
+			CHECK(SueviteTest::CountLogMessages(before, "syntax error") == 0);
+		}
+		scene.OnRuntimeStop();
+
+		// Script files and modules that are bytecode, too.
+		std::string error;
+		CHECK_FALSE(ScriptEngine::LoadScriptProperties(project.WriteFile("Assets/Scripts/Binary.lua", "\x1bLua"), error));
+		CHECK_MESSAGE(error.find("binary chunk") != std::string::npos, error);
+	}
+
+	TEST_CASE("Scripts reach none of the data behind the bindings")
+	{
+		Scene scene;
+		scene.OnRuntimeStart();
+		const auto eval = [&](const std::string& code) { return SueviteTest::Eval(scene, code); };
+		// Its userdata in globals are the storage that bindings point into, and the native exception handler, which stays.
+		CHECK(eval("local found = 0 for key, value in pairs(_G) do if type(value) == 'userdata' and tostring(key):find('sol.', 1, true) == 1 then found = found + 1 end end return found") == "1");
+		CHECK(eval("local open = '' for name, value in pairs({ vector = Vec3(1, 2, 3), Vec2 = Vec2, Vec3 = Vec3, Vec4 = Vec4, Quat = Quat, quat = Quat(), Entity = Entity, entity = Scene.CreateEntity('E'), timer = Timer.After(1, function() end) }) do if getmetatable(value) then open = open .. name .. ' ' end end return open") == "");
+		// An index a type lacks reads its metatable: no native pointer is left there, and its destructor runs once, only on
+		// its own values.
+		const std::string values = "local values = { Vec3(1, 2, 3), Quat(), Vec3, Entity, Scene.CreateEntity('E'), Timer.After(1, function() end) } ";
+		CHECK(eval(values + "local found = '' for i, value in ipairs(values) do for _, key in ipairs({ 'class_check', 'class_cast', '__sol.storage' }) do if type(value[key]) == 'userdata' then found = found .. i .. key end end end return found") == "");
+		CHECK(eval(values + "local destroyers = {} for _, value in ipairs(values) do destroyers[#destroyers + 1] = value.__gc end for _, destroy in ipairs(destroyers) do for _, other in ipairs({ 1, {}, Vec4(), values[1], values[5], values[6] }) do destroy(other) destroy(other) destroy() end end collectgarbage() return #destroyers") == "4");
+		CHECK(eval("local v = Vec3(1, 2, 3) v.__gc(v) return tostring(pcall(function() return v.x end)) .. tostring(pcall(function() return Vec3() + v end)) .. tostring(pcall(Scene.Destroy, v))") == "falsefalsefalse");
+		CHECK(eval("setmetatable({}, Timer.After(1, function() end).__index) collectgarbage() return true") == "true");
+		const std::string changed = eval("local ok, message = pcall(function() Vec3.class_check = Vec3(1, 2, 3) end) return tostring(ok) .. message");
+		CHECK_MESSAGE(changed.find("types cannot be changed") != std::string::npos, changed);
+		// The bindings keep working once everything unreachable is collected.
+		CHECK(eval("collectgarbage() collectgarbage() return (Vec3(1, 2, 3) + Vec3(1, 1, 1)).z") == "4.0");
+		CHECK(eval("local e = Scene.CreateEntity('Kept') e.Translation = Vec3(0, 5, 0) return e.Translation.y") == "5.0");
+		CHECK(eval("local ok, message = pcall(Input.IsKeyDown, 'NoSuchKey') return message").find("unknown key") != std::string::npos);
+
+		// Errors stay reported when a script takes sol2's handlers away or replaces them.
+		for (const std::string replacement : { "nil", "function() return {} end" })
+		{
+			CAPTURE(replacement);
+			CHECK(eval("for key, value in pairs(_G) do if tostring(key):find('sol.', 1, true) == 1 then _G[key] = " + replacement + " end end return true") == "true");
+			const uint64_t before = Log::GetHistory().GetTotalCount();
+			eval("Timer.After(0, function() error({}) end) return true");
+			scene.OnUpdate(1.0f / 60.0f);
+			CHECK(SueviteTest::CountLogMessages(before, "an error that is not text") == 1);
+			CHECK(eval("error({})").find("not text") != std::string::npos);
+			CHECK(eval("return tostring(pcall(Input.IsKeyDown, 'NoSuchKey'))") == "false");
+		}
+		scene.OnRuntimeStop();
+	}
+
 	TEST_CASE("Script errors are isolated to the failing instance")
 	{
 		SueviteTest::TempProject project("ScriptErrors");
@@ -2894,27 +2987,17 @@ namespace {
 	// Every global the bindings add (Suevite's are PascalCase; Lua's own are lowercase) as "G name kind", every key
 	// of a plain table as "T table key", and every member of a usertype's instances as "U type member".
 	constexpr const char* IntrospectBindings = R"(
-		local instances = {
-			Vec2 = function() return Vec2(1, 2) end,
-			Vec3 = function() return Vec3(1, 2, 3) end,
-			Vec4 = function() return Vec4(1, 2, 3, 4) end,
-			Quat = function() return Quat.Identity() end,
-			Entity = function() return Scene.CreateEntity("LuaTypes") end,
-			TaskHandle = function() return Timer.After(100, function() end) end,
-			EventHandle = function() return Events.On("LuaTypes", function() end) end,
-			NetworkHandle = function() return Network.On("LuaTypes", function() end) end,
-		}
 		local out = {}
 		for name, value in pairs(_G) do
-			if type(name) == "string" and name:match("^%u") then
+			if type(name) == "string" and name:match("^%u") and name ~= "Registry" then
 				if type(value) == "function" then
 					out[#out + 1] = "G " .. name .. " function"
 				elseif type(value) == "table" and getmetatable(value) == nil then
 					out[#out + 1] = "G " .. name .. " table"
 					for key in pairs(value) do out[#out + 1] = "T " .. name .. " " .. tostring(key) end
-				elseif instances[name] then
+				elseif type(value) == "table" then
 					out[#out + 1] = "G " .. name .. " usertype"
-					for key in pairs(getmetatable(instances[name]())) do
+					for key in pairs(Registry["sol." .. getmetatable(value).__type.name]) do
 						if type(key) == "string" and not key:match("^__") and key ~= "class_cast" and key ~= "class_check" and key ~= "new" then
 							out[#out + 1] = "U " .. name .. " " .. key
 						end
@@ -3093,8 +3176,16 @@ TEST_SUITE("Scripting")
 		// The definitions are Lua too: they must compile (editors would report a syntax error as broken types).
 		REQUIRE(text->find("]=====]") == std::string::npos);
 		CHECK(SueviteTest::Eval(scene, fmt::format("local _, problem = load([=====[{}]=====], 'suevite.d.lua') return tostring(problem)", *text)) == "nil");
-		const std::string introspected = SueviteTest::Eval(scene, IntrospectBindings);
-		REQUIRE_FALSE(introspected.starts_with("error: "));
+		// The bindings alone: a session seals the types' metatables, which list their members.
+		ScriptContext context;
+		sol::state lua;
+		lua.open_libraries(sol::lib::base, sol::lib::package, sol::lib::string, sol::lib::math, sol::lib::table, sol::lib::utf8, sol::lib::coroutine);
+		RegisterScriptBindings(lua, context);
+		// sol2 keeps the metatable of a type's values there, by the type's name.
+		lua["Registry"] = lua.registry();
+		const sol::protected_function_result result = lua.safe_script(IntrospectBindings, sol::script_pass_on_error);
+		REQUIRE(result.valid());
+		const std::string introspected = result.get<std::string>();
 
 		std::map<std::string, std::string> globals;
 		std::map<std::string, std::set<std::string>> bound;
@@ -3113,7 +3204,7 @@ TEST_SUITE("Scripting")
 		for (const auto& [name, type] : globals)
 		{
 			INFO("global ", name);
-			CHECK_MESSAGE(type != "unknown", "a usertype without an instance in the test: add one to IntrospectBindings");
+			CHECK_MESSAGE(type != "unknown", "a global that is neither a function, a table nor a type");
 			(type == "function" ? boundFunctions : boundTables).insert(name);
 		}
 		// Every name in `names` must be in `in`.

@@ -587,6 +587,8 @@ local function TestSystems(self)
 
 	-- Sandbox: no file access from scripts.
 	Check("Sandbox: dofile removed", dofile == nil and loadfile == nil and io == nil and os == nil)
+	Check("Sandbox: no native code or bytecode", package.loadlib == nil and #package.searchers == 2 and load(string.dump(function() end)) == nil)
+	Check("load runs source", load("return 1 + 2")() == 3)
 	local util = require("Assets.Scripts.Lib.FeatureUtil")
 	Check("require project module", util.Triple(3) == 9)
 	-- package.path is UTF-8: a module name outside every single-byte Windows code page loads on every platform.

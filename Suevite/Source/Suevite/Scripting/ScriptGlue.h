@@ -212,6 +212,9 @@ namespace Suevite {
 
 	// Registers the complete Suevite Lua API (see Docs/ScriptingAPI.md) into the state.
 	void RegisterScriptBindings(sol::state& lua, ScriptContext& context);
+	// The text of a failed call's error. Never sol::error, which throws for one that is not text: sol2's handler turns every
+	// error into text, but it is a global that scripts can replace.
+	std::string GetErrorText(const sol::protected_function_result& result);
 	// The metatable shared by a script class's instances: keys resolve in the class (and its own metatable
 	// chain), then in the methods every instance has (StartCoroutine, ...). Needs RegisterScriptBindings. nullopt, with the
 	// error, only when the call it runs inside has run out.

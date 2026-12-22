@@ -5,6 +5,7 @@ import copy
 import json
 from pathlib import Path
 import re
+import shutil
 
 from LocalShadows import capture, check, comparison_percent, read_png, run
 
@@ -16,7 +17,10 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    source = Path(__file__).resolve().parents[1] / 'Data/FeatureTest'
+    # A copy, as the script this test adds must lie inside the project.
+    source = args.output.resolve() / 'Project'
+    shutil.rmtree(source, ignore_errors=True)
+    shutil.copytree(Path(__file__).resolve().parents[1] / 'Data/FeatureTest', source, ignore=shutil.ignore_patterns('Saved', 'Cache'))
     # The render fixture is static, unlike the gameplay scene, so different frame counts compare exactly.
     fixture = json.loads((source / 'Assets/Scenes/RenderTest.bscene').read_text())
 
@@ -24,7 +28,7 @@ def main():
         scene = copy.deepcopy(fixture)
         scene['Renderer'].update(FSR1Enabled=enabled, FSR1Sharpness=sharpness, SSAOEnabled=ssao)
         if script_override:
-            script = args.output / 'OverrideGraphics.lua'
+            script = source / 'Assets/Scripts/OverrideGraphics.lua'
             script.write_text("""local Driver = {}
 function Driver:OnCreate()
     Graphics.SetSettings({VSync=true,RenderScale=1,DynamicResolution=false,TargetFrameRate=60,MinRenderScale=0.5})
@@ -33,7 +37,7 @@ end
 return Driver
 """)
             scene['Entities'].append({'ID': 999900, 'Name': 'OverrideGraphics', 'Components': {
-                'Script': {'Script': str(script.resolve())}}})
+                'Script': {'Script': script.relative_to(source).as_posix()}}})
         scene_path = args.output / f'{name}.bscene'
         scene_path.write_text(json.dumps(scene))
         image = args.output / f'{name}.png'

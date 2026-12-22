@@ -129,6 +129,8 @@ timeouts, Open Report), which are only compile-tested. Optionally add an on-dema
 - **Scripts that never return in exported games — S.** The runtime turns the instruction limit off on purpose (a count hook
   slows Lua up to 2.7 times; see AGENTS.md, "Stopping scripts"), so a shipped game still hangs on such a script. Decide
   whether a cheap watchdog (a hook installed only after a frame overruns) is worth it, and document the answer.
+- **An `xpcall` handler that never returns — S.** Lua runs the handler of the instruction limit's own error with hooks off,
+  so a handler with an endless loop hangs the editor and the CLI despite `ScriptInstructionLimit`.
 - **Ogg Vorbis and Opus playback — M.** Clips are WAV, FLAC or MP3 (and FLAC inside Ogg); `project.validate` refuses other
   clips an `AudioSource` names, and a script's `Audio.PlayOneShot` logs them at runtime. Use miniaudio's libvorbis and
   libopus backends (`extras/decoders`), which need those libraries pinned, and fuzz them through `FuzzAudio`. Not its
