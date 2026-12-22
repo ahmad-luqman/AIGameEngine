@@ -25,12 +25,20 @@ function Autoplay:OnCreate()
 	self.OverFor = 0
 	self.Reported = false
 	self.SendFailing = false
-	-- From the host only: on the host a client's "Result" would otherwise end the game.
+	-- Nobody leaves before everyone has reported: a player's character goes with it, and a peer that hears of both at once
+	-- would report without it. So clients answer "Result" with "Reported", and leave at "Leave".
+	self.HasReported = {}
+	self.Answered = true
+	-- From the host only: on the host a client's would otherwise end the game.
 	Network.On("Result", function(sender)
 		if sender ~= 0 then return end
 		self:Report()
-		self:Quit()
+		self.Answered = false
 	end)
+	Network.On("Leave", function(sender)
+		if sender == 0 then self:Quit() end
+	end)
+	Network.On("Reported", function(sender) self.HasReported[sender] = true end)
 	-- The test waits for this line (with the WinScore it set), so a missing Autoplay, or a WinScore that did not reach
 	-- Match, fails as such rather than as a missing result.
 	Log.Info("Arena: autoplay to " .. tostring(Arena.RequireScript("Match").WinScore))
@@ -56,9 +64,10 @@ function Autoplay:InputFor(player)
 	return Vec3(0, 0, 0), aim ~= nil, aim
 end
 
--- On the host: once someone has won and everyone had time to come to rest, report and tell the clients to; quit when
--- they have all left (they leave once they have reported).
+-- On the host: once someone has won and everyone had time to come to rest, report and tell the clients to; once they have,
+-- tell them to leave, and quit when they are gone. Sends that fail are tried again each frame.
 function Autoplay:OnUpdate(dt)
+	if not self.Answered then self.Answered = Network.Send("Server", "Reported") end
 	if not Network.IsHost() or not Arena.RoundOver() then return end
 	self.OverFor = self.OverFor + dt
 	if not self.Reported and self.OverFor >= self.ResultDelay then
@@ -72,7 +81,13 @@ function Autoplay:OnUpdate(dt)
 		end
 		self.SendFailing = not sent
 	end
-	if self.Reported and #Network.GetPeers() == 0 then self:Quit() end
+	if not self.Reported then return end
+	local peers = Network.GetPeers()
+	if #peers == 0 then self:Quit() end
+	for _, peer in ipairs(peers) do
+		if not self.HasReported[peer] then return end
+	end
+	if not self.ToldToLeave then self.ToldToLeave = Network.Send("Clients", "Leave") end
 end
 
 -- Ends the game, saying so first: the test tells a peer that finished from one that ran out of frames by this line.
