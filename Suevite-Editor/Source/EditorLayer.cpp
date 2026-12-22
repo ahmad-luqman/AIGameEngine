@@ -1814,7 +1814,7 @@ namespace Suevite {
 			if (ImGui::MenuItem("New Scene"))
 			{
 				Stop();
-				m_Context.Execute("scene.new", { { "name", "Untitled" } });
+				m_Context.Execute("scene.new", { { "name", "Untitled" }, { "ground", true } });
 			}
 			if (ImGui::MenuItem("Open Scene..."))
 				OpenPrompt(PromptKind::OpenScene, "Assets/Scenes/");
@@ -3089,6 +3089,13 @@ namespace Suevite {
 			{
 				ImGui::SetNextItemWidth(520.0f);
 				ImGui::InputTextWithHint("##Name", "Project name", &m_PromptName);
+				if (ImGui::RadioButton("Starter game", m_PromptStarter))
+					m_PromptStarter = true;
+				ImGui::SetItemTooltip("A small playable game to change: a player, coins to collect and text on the screen");
+				ImGui::SameLine();
+				if (ImGui::RadioButton("Basic scene", !m_PromptStarter))
+					m_PromptStarter = false;
+				ImGui::SetItemTooltip("A camera, sun, sky and ground");
 			}
 			if (m_Prompt == PromptKind::Export)
 			{
@@ -3143,9 +3150,7 @@ namespace Suevite {
 						break;
 					case PromptKind::NewProject:
 						Stop();
-						ok = m_Context.Execute("project.create", { { "path", m_PromptPath }, { "name", m_PromptName.empty() ? "Game" : m_PromptName } }).has_value();
-						if (ok)
-							m_Context.Execute("scene.new", { { "name", "Main" } });
+						ok = m_Context.Execute("project.create", { { "path", m_PromptPath }, { "name", m_PromptName.empty() ? "Game" : m_PromptName }, { "template", m_PromptStarter ? "starter" : "basic" } }).has_value();
 						break;
 					case PromptKind::Export:
 						if (auto result = m_Context.Execute("project.export", { { "output", m_PromptPath }, { "smokeTestFrames", m_ExportSmokeTest ? m_ExportSmokeFrames : 0 }, { "package", m_ExportPackage }, { "archive", m_ExportArchive }, { "keepOriginals", m_ExportArchive && m_ExportKeepOriginals } }))

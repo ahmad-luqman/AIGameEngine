@@ -16,6 +16,10 @@ B=build/bin/suevite
 $B project.create '{"path": "Games/Tetris", "name": "Tetris"}'
 ```
 
+`"template": "starter"` begins with a small working game instead (a player on a character controller, a coin prefab, a
+follow camera, text on the screen, input actions) and a `play_test.json` that plays it: a good base to change for
+third-person and platform games. `"basic"` begins with a saved start scene holding a camera, sun, sky and ground.
+
 ## 2. Write gameplay as Lua scripts
 
 Write scripts with `asset.write` (or directly as files under `<project>/Assets/Scripts/`). Iterate without
@@ -125,7 +129,7 @@ Write `build_scene.json` (an array of requests) and run `$B --project P batch bu
   {"command": "project.set", "params": {"startScene": "Assets/Scenes/Main.bscene"}}
 ]
 ```
-`scene.new` adds a camera, a sun and a sky unless `"empty": true`. Every response says `ok`; on error the
+`scene.new` adds a camera, a sun and a sky unless `"empty": true`, and a ground box with `"ground": true`. Every response says `ok`; on error the
 message names the bad field and the valid alternatives — fix and rerun. Batches stop nothing on error:
 check every response.
 

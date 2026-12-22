@@ -91,6 +91,8 @@ suevite_embed_shaders(Suevite
 
 include(ThirdPartyNotices)
 suevite_embed_notices(Suevite "${PROJECT_SOURCE_DIR}/THIRD_PARTY_NOTICES.txt")
+include(ProjectTemplates)
+suevite_embed_starter_project(Suevite "${CMAKE_CURRENT_SOURCE_DIR}/Templates/Starter")
 
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/Source" FILES ${SUEVITE_SOURCES})
 

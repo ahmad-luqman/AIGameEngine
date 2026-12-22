@@ -18,6 +18,7 @@ to work in this repository. Read it fully before changing code. Task-specific pr
 |------|----------|
 | `Suevite/Source/Suevite/` | Engine static library (`Suevite`). One folder per module (see below). |
 | `Suevite/Shaders/` | GLSL shaders, compiled to SPIR-V at build time and **embedded** in the binary. `Include/*.glsl` are shared headers. |
+| `Suevite/Templates/Starter/` | The starter game `project.create {"template": "starter"}` copies, a project of its own, **embedded** in the binary. |
 | `Suevite-Editor/` | Editor executable (`SueviteEditor`): ImGui UI, gizmos, automation server. Never shipped. |
 | `Suevite-Runtime/` | Runtime executable (`SueviteRuntime`): plays an exported game. No editing code. |
 | `Suevite-CLI/` | Headless command-line tool (`suevite`): project/scene authoring, validation, export. |
@@ -229,6 +230,10 @@ Other directories: `Docs/` (scripting API, rendering guide, generated command/co
   `warnings` of the other `prefab.*` commands). Format version 4; a `Prefab` component in a prefab file declaring an older
   version, or none, is ignored, and `asset.move` removes it when it upgrades the file. Limits: a nested tree keeps its
   prefab's sibling order, and a kept nested root that returns keeps deletions of what it lost meanwhile.
+- **New projects.** `project.create`'s `template` is `empty` (default), `basic` (a saved start scene: `CreateDefaultScene`,
+  shared with `scene.new`, plus a ground) or `starter` (`Project/ProjectTemplates`: the embedded files of
+  `Suevite/Templates/Starter`, under the new name). The editor's New Project prompt runs the same command. Change the
+  starter as any project, with the CLI; the `StarterTemplate` ctest creates it and runs its `play_test.json`.
 - **Shipping.** `ProjectConfig` holds `Version` (3 or 4 16-bit numbers, `ParseProjectVersion`), `Company` (Name and
   Company are capped at `MaxTextLength`) and `Icon` (a PNG asset reference, encoded and moved like `StartScene`; an
   unresolved one stays an `asset-uuid:` key). `project.export {"package": true}` packages for the host: a `.app`

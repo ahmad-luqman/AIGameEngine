@@ -28,6 +28,7 @@
 #include "Suevite/Project/Exporter.h"
 #include "Suevite/Project/Packaging.h"
 #include "Suevite/Project/Project.h"
+#include "Suevite/Project/ProjectTemplates.h"
 #include "Suevite/Project/ProjectValidator.h"
 #include "Suevite/Project/SmokeTest.h"
 #include "Suevite/Renderer/RenderMath.h"
@@ -511,13 +512,15 @@ namespace Suevite {
 				throw CommandError(fmt::format("'{}' already exists (pass overwrite=true to replace it){}", path, context));
 		}
 
-		// Makes a just loaded or created project the active one, starting its assets and file watching afresh.
+		// Makes a just loaded or created project the active one, starting its assets and file watching afresh. The previous
+		// project's scene goes at once: should opening the start scene fail, a save would write it into this project.
 		void ActivateProject(AutomationSession& session, const Ref<Project>& project)
 		{
 			Project::SetActive(project);
 			session.SyncFileWatcher();
 			AssetManager::Clear();
 			PhysicsWorld::ClearMeshShapeCache();
+			session.SetEditScene(CreateRef<Scene>("Untitled"), "");
 		}
 
 		// The script part of an asset reload, as asset.write and asset.refresh return it.
@@ -822,16 +825,71 @@ namespace Suevite {
 				throw CommandError("state hash " + hash + " differs from the expected " + expected);
 		}
 
+		// The scene scene.new makes unless asked for an empty one, and project.create's basic template. With ground, it also
+		// has something to stand on.
+		Ref<Scene> CreateDefaultScene(const std::string& name, bool ground)
+		{
+			Ref<Scene> scene = CreateRef<Scene>(name);
+			Entity camera = scene->CreateEntity("Camera");
+			camera.GetTransform().Translation = { 0.0f, 2.0f, 8.0f };
+			camera.GetTransform().SetRotationEuler(glm::radians(glm::vec3(-10.0f, 0.0f, 0.0f)));
+			camera.AddComponent<CameraComponent>();
+			Entity sun = scene->CreateEntity("Sun");
+			sun.GetTransform().SetRotationEuler(glm::radians(glm::vec3(-50.0f, 30.0f, 0.0f)));
+			sun.AddComponent<DirectionalLightComponent>();
+			scene->CreateEntity("Sky").AddComponent<SkyLightComponent>();
+			if (ground)
+			{
+				// A thick box, its top at height 0: fast bodies fall through a thin one.
+				Entity box = scene->CreateEntity("Ground");
+				box.GetTransform().Translation = { 0.0f, -0.5f, 0.0f };
+				box.GetTransform().Scale = { 20.0f, 1.0f, 20.0f };
+				box.AddComponent<MeshComponent>().Mesh = "builtin://Cube";
+				auto& material = box.AddComponent<MaterialComponent>();
+				material.AlbedoColor = { 0.18f, 0.2f, 0.22f, 1.0f };
+				material.Roughness = 0.9f;
+				box.AddComponent<RigidBodyComponent>();
+				box.AddComponent<BoxColliderComponent>();
+			}
+			return scene;
+		}
+
+		// Opens the just activated project's start scene for editing, if it has one.
+		void OpenStartScene(AutomationSession& session, const Project& project)
+		{
+			const std::string& startScene = project.GetConfig().StartScene;
+			if (startScene.empty())
+				return;
+			std::string error;
+			const Ref<Scene> scene = SceneSerializer::LoadScene(Project::ResolvePath(startScene), error);
+			if (!scene)
+				throw CommandError(error);
+			session.SetEditScene(scene, startScene);
+		}
+
 		void RegisterProject(CommandRegistry& registry)
 		{
-			Add(registry, "project.create", "Creates a new project directory (Project.bproject + Assets/) and opens it.", Schema::Object({ { "path", Schema::String("string, project directory", true) }, { "name", Schema::Nullable(Schema::String(fmt::format("string of at most {} bytes", ProjectConfig::MaxTextLength))) } }, { "path" }), [](AutomationSession& session, const json& params) {
+			Add(registry, "project.create", "Creates a new project directory (Project.bproject + Assets/) and opens it, with its start scene ('scene', \"\" for the empty template). A failure keeps the current project open.", Schema::Object({ { "path", Schema::String("string, project directory", true) }, { "name", Schema::Nullable(Schema::String(fmt::format("string of at most {} bytes", ProjectConfig::MaxTextLength))) }, { "template", Schema::Nullable(json{ { "type", "string" }, { "enum", { "empty", "basic", "starter" } }, { "description", "\"empty\" (default): no scene; \"basic\": a start scene with a camera, sun, sky and ground; \"starter\": a small playable game (player, coins, text on the screen) with input actions and a play test" } }) } }, { "path" }), [](AutomationSession& session, const json& params) {
+				const std::filesystem::path directory = FileSystem::PathFromUtf8(RequireString(params, "path"));
+				const std::string name = OptionalString(params, "name", "Game");
+				const std::string templateName = OptionalString(params, "template", "empty");
 				std::string error;
-				Ref<Project> project = Project::Create(FileSystem::PathFromUtf8(RequireString(params, "path")), OptionalString(params, "name", "Game"), error);
+				Ref<Project> project;
+				if (templateName == "starter")
+					project = ProjectTemplates::Create(directory, name, ProjectTemplates::GetStarterFiles(), error);
+				else if (templateName == "basic")
+				{
+					const std::string scene = SceneSerializer::SerializeScene(*CreateDefaultScene("Main", true)).dump(1, '\t');
+					const ProjectTemplates::File file{ ProjectTemplates::StartScene, scene };
+					project = ProjectTemplates::Create(directory, name, { &file, 1 }, error);
+				}
+				else
+					project = Project::Create(directory, name, error);
 				if (!project)
 					throw CommandError(error);
 				ActivateProject(session, project);
-				session.SetEditScene(CreateRef<Scene>("Untitled"), "");
-				return json{ { "directory", FileSystem::PathToUtf8(project->GetDirectory()) } }; }, CommandPolicy::EditBoundary);
+				OpenStartScene(session, *project);
+				return json{ { "directory", FileSystem::PathToUtf8(project->GetDirectory()) }, { "scene", project->GetConfig().StartScene } }; }, CommandPolicy::EditBoundary);
 
 			Add(registry, "project.open", "Opens a project (directory or .bproject file) and its start scene. Instances of prefabs saved since the start scene was merge their prefab, keeping overrides ('prefabInstances'; instances that cannot merge are 'warnings').", Schema::Object({ { "path", Schema::String("string", true) } }, { "path" }), [](AutomationSession& session, const json& params) {
 				std::string error;
@@ -839,19 +897,8 @@ namespace Suevite {
 				if (!project)
 					throw CommandError(error);
 				ActivateProject(session, project);
-				const std::string startScene = project->GetConfig().StartScene;
-				if (!startScene.empty())
-				{
-					Ref<Scene> scene = SceneSerializer::LoadScene(Project::ResolvePath(startScene), error);
-					if (!scene)
-						throw CommandError(error);
-					session.SetEditScene(scene, startScene);
-				}
-				else
-				{
-					session.SetEditScene(CreateRef<Scene>("Untitled"), "");
-				}
-				return WithOutdatedPrefabMerges(session, { { "name", project->GetConfig().Name }, { "scene", startScene } }); }, CommandPolicy::EditBoundary);
+				OpenStartScene(session, *project);
+				return WithOutdatedPrefabMerges(session, { { "name", project->GetConfig().Name }, { "scene", project->GetConfig().StartScene } }); }, CommandPolicy::EditBoundary);
 
 			Add(registry, "project.info", "Returns the active project's settings.", Schema::Object(), [](AutomationSession&, const json&) {
 				Ref<Project> project = RequireProject();
@@ -1117,19 +1164,13 @@ namespace Suevite {
 
 		void RegisterScene(CommandRegistry& registry)
 		{
-			Add(registry, "scene.new", "Replaces the open scene with an empty one (with a camera, sun and sky unless empty=true).", Schema::Object({ { "name", Schema::Nullable(Schema::String("string")) }, { "empty", Schema::Nullable(Schema::Boolean("bool")) } }), [](AutomationSession& session, const json& params) {
-				Ref<Scene> scene = CreateRef<Scene>(OptionalString(params, "name", "Untitled"));
-				if (!OptionalBool(params, "empty", false))
-				{
-					Entity camera = scene->CreateEntity("Camera");
-					camera.GetTransform().Translation = { 0.0f, 2.0f, 8.0f };
-					camera.GetTransform().SetRotationEuler(glm::radians(glm::vec3(-10.0f, 0.0f, 0.0f)));
-					camera.AddComponent<CameraComponent>();
-					Entity sun = scene->CreateEntity("Sun");
-					sun.GetTransform().SetRotationEuler(glm::radians(glm::vec3(-50.0f, 30.0f, 0.0f)));
-					sun.AddComponent<DirectionalLightComponent>();
-					scene->CreateEntity("Sky").AddComponent<SkyLightComponent>();
-				}
+			Add(registry, "scene.new", "Replaces the open scene with a new one holding a camera, sun and sky, and a ground with ground=true (nothing with empty=true).", Schema::Object({ { "name", Schema::Nullable(Schema::String("string")) }, { "empty", Schema::Nullable(Schema::Boolean("bool")) }, { "ground", Schema::Nullable(Schema::Boolean("bool, also add a static ground box, its top at height 0 (default false; not with empty=true)")) } }), [](AutomationSession& session, const json& params) {
+				const std::string name = OptionalString(params, "name", "Untitled");
+				const bool empty = OptionalBool(params, "empty", false);
+				const bool ground = OptionalBool(params, "ground", false);
+				if (empty && ground)
+					throw CommandError("an empty scene has no ground: pass 'empty' or 'ground', not both");
+				Ref<Scene> scene = empty ? CreateRef<Scene>(name) : CreateDefaultScene(name, ground);
 				session.SetEditScene(scene, "");
 				session.MarkDirty();
 				return json{ { "entities", scene->GetEntityCount() } }; }, CommandPolicy::EditBoundary);

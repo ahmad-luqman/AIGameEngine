@@ -3087,12 +3087,13 @@ Creates a prefab that inherits another: its root is an instance of 'base' withou
 
 ### `project.create`
 
-Creates a new project directory (Project.bproject + Assets/) and opens it.
+Creates a new project directory (Project.bproject + Assets/) and opens it, with its start scene ('scene', "" for the empty template). A failure keeps the current project open.
 
 | Parameter | Type / description |
 |-----------|--------------------|
 | `name` | string of at most 256 bytes |
 | `path` | string, project directory |
+| `template` | "empty" (default): no scene; "basic": a start scene with a camera, sun, sky and ground; "starter": a small playable game (player, coins, text on the screen) with input actions and a play test |
 
 <details><summary>Parameter JSON Schema</summary>
 
@@ -3116,6 +3117,23 @@ Creates a new project directory (Project.bproject + Assets/) and opens it.
       "description": "string, project directory",
       "minLength": 1,
       "type": "string"
+    },
+    "template": {
+      "anyOf": [
+        {
+          "description": "\"empty\" (default): no scene; \"basic\": a start scene with a camera, sun, sky and ground; \"starter\": a small playable game (player, coins, text on the screen) with input actions and a play test",
+          "enum": [
+            "empty",
+            "basic",
+            "starter"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "\"empty\" (default): no scene; \"basic\": a start scene with a camera, sun, sky and ground; \"starter\": a small playable game (player, coins, text on the screen) with input actions and a play test"
     }
   },
   "required": [
@@ -4196,11 +4214,12 @@ Summary of the open scene: name, path, entity count, state, unsaved changes, und
 
 ### `scene.new`
 
-Replaces the open scene with an empty one (with a camera, sun and sky unless empty=true).
+Replaces the open scene with a new one holding a camera, sun and sky, and a ground with ground=true (nothing with empty=true).
 
 | Parameter | Type / description |
 |-----------|--------------------|
 | `empty` | bool |
+| `ground` | bool, also add a static ground box, its top at height 0 (default false; not with empty=true) |
 | `name` | string |
 
 <details><summary>Parameter JSON Schema</summary>
@@ -4220,6 +4239,18 @@ Replaces the open scene with an empty one (with a camera, sun and sky unless emp
         }
       ],
       "description": "bool"
+    },
+    "ground": {
+      "anyOf": [
+        {
+          "description": "bool, also add a static ground box, its top at height 0 (default false; not with empty=true)",
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "bool, also add a static ground box, its top at height 0 (default false; not with empty=true)"
     },
     "name": {
       "anyOf": [

@@ -177,6 +177,9 @@ if(Python3_Interpreter_FOUND)
 	add_test(NAME GeneratedDocs
 		COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/scripts/generate_docs.py" --check $<TARGET_FILE:SueviteCLI>)
 	set_tests_properties(GeneratedDocs PROPERTIES LABELS unit TIMEOUT 60)
+	# The basic and starter projects project.create makes are valid and play; the starter game's own test passes.
+	add_test(NAME StarterTemplate COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/Automation/StarterTemplate.py" $<TARGET_FILE:SueviteCLI>)
+	set_tests_properties(StarterTemplate PROPERTIES LABELS integration TIMEOUT 300)
 	# THIRD_PARTY_NOTICES.txt must hold the license of every dependency, as this build fetched it.
 	set(noticeSources "")
 	foreach(dependency IN ITEMS glfw glm VulkanHeaders nvrhi spdlog entt json jolt sol2 fsr1 lua imgui imguizmo miniaudio meshoptimizer
