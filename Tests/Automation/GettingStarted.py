@@ -33,7 +33,8 @@ def main():
     text = (ROOT / "Docs" / "GettingStarted.md").read_text(encoding="utf-8")
     commands = [shlex.split(line) for block in blocks(text, "bash") for line in block.splitlines()]
     require(len(commands) == 5 and all(command[0] == "suevite" for command in commands), f"cannot read the commands: {commands}")
-    with tempfile.TemporaryDirectory(prefix="Suevite Tutorial ") as temp:
+    # Windows can keep a program that just ran open for a moment (a virus scanner): that must not fail the test.
+    with tempfile.TemporaryDirectory(prefix="Suevite Tutorial ", ignore_cleanup_errors=True) as temp:
         env = dict(os.environ, SUEVITE_USER_DATA_DIR=str(Path(temp, "User Data")))
 
         if sys.platform == "darwin":

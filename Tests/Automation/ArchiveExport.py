@@ -32,7 +32,8 @@ def fail(message):
 
 def main():
     cli, source = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
-    with tempfile.TemporaryDirectory(prefix="SueviteArchive-") as temp:
+    # Windows can keep a program that just ran open for a moment (a virus scanner): that must not fail the test.
+    with tempfile.TemporaryDirectory(prefix="SueviteArchive-", ignore_cleanup_errors=True) as temp:
         root = Path(temp)
         env = dict(os.environ, SUEVITE_USER_DATA_DIR=str(root / "UserData"))
         if sys.platform == "darwin":

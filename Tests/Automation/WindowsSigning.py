@@ -252,7 +252,8 @@ def check_real_signtool(temp, cli):
 
 def main():
     cli = Path(sys.argv[1]).resolve()
-    with tempfile.TemporaryDirectory(prefix="Suevite Signing ") as temp:
+    # Windows can keep a program that just ran open for a moment (a virus scanner): that must not fail the test.
+    with tempfile.TemporaryDirectory(prefix="Suevite Signing ", ignore_cleanup_errors=True) as temp:
         check_stand_in(Path(temp))
         if sys.platform == "win32":
             check_real_signtool(Path(temp), cli)

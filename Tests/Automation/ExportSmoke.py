@@ -228,7 +228,8 @@ def check_notices(directory):
 def main():
     cli, model = map(lambda value: str(Path(value).resolve()), sys.argv[1:3])
     # Spaces in every path: the smoke test must quote the exported executable and run it from its own folder.
-    with tempfile.TemporaryDirectory(prefix="Suevite Export ") as temp:
+    # Windows can keep a program that just ran open for a moment (a virus scanner): that must not fail the test.
+    with tempfile.TemporaryDirectory(prefix="Suevite Export ", ignore_cleanup_errors=True) as temp:
         env = dict(os.environ, SUEVITE_USER_DATA_DIR=str(Path(temp, "User Data")))
         if sys.platform == "darwin":
             # Export bundles the Vulkan loader and MoltenVK; headless runs never load them, so stand-ins do.

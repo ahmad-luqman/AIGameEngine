@@ -321,7 +321,8 @@ def main():
     unknown = run(["--build", str(build), "--output", "x", "--samples", "NoSuchSample"])
     require(unknown.returncode == 1 and "unknown samples: NoSuchSample" in unknown.stderr, f"an unknown sample: {unknown.stderr}")
 
-    with tempfile.TemporaryDirectory(prefix="Suevite Release ") as temp:
+    # Windows can keep a program that just ran open for a moment (a virus scanner): that must not fail the test.
+    with tempfile.TemporaryDirectory(prefix="Suevite Release ", ignore_cleanup_errors=True) as temp:
         env = dict(os.environ)
         signtool_log = Path(temp, "signtool.jsonl")
         windows_signing = []

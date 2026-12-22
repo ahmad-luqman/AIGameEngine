@@ -477,7 +477,8 @@ def main():
                     check_sample=samples[0].name, windows_signing=windows_signing)
 
     prefix = f"Suevite-{version}"
-    with tempfile.TemporaryDirectory(prefix="suevite-release-") as temp:
+    # Windows can keep a program that just ran open for a moment (a virus scanner): that must not fail the release.
+    with tempfile.TemporaryDirectory(prefix="suevite-release-", ignore_cleanup_errors=True) as temp:
         stage = Path(temp)
         # Smoke tests save game data; keep it out of the user's (or the runner's) real data directory.
         env = dict(os.environ, SUEVITE_USER_DATA_DIR=str(stage / "UserData"))
