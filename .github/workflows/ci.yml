@@ -120,7 +120,9 @@ jobs:
           CONFIG: ${{ matrix.config }}
         run: |
           import json, os, re, sys
-          commands = json.load(open("build/compile_commands.json"))
+          # CMake lists the compiler's own std modules (for "import std", which nothing here uses) with flags of its own.
+          stdModule = re.compile(r"[/\\]VC[/\\]Tools[/\\]MSVC[/\\][^/\\]+[/\\]modules[/\\]std(\.compat)?\.ixx$")
+          commands = [e for e in json.load(open("build/compile_commands.json")) if not stdModule.search(e["file"])]
           shared = [e["file"] for e in commands if re.search(r"[-/]Z[iI](\s|$)", e["command"])]
           if shared:
               print("::error::%d sources compile with /Zi or /ZI, which sccache cannot cache, e.g.:" % len(shared))
