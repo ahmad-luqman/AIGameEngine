@@ -17,6 +17,7 @@ if [[ $# -ne 1 ]]; then
 fi
 root="$(cd "$(dirname "$0")/.." && pwd)"
 lib="$1/lib"
+# A new version needs its notices checked: REVIEWED in scripts/generate_notices.py.
 moltenVKVersion="v1.4.2"
 moltenVKSha256="f95765a6229cb7b915990a2890ce12ebe36a730b021545d3d52ae69ce4c4024e"
 

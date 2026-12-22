@@ -39,13 +39,16 @@ the project, and empty or a previous export of the same game (its project file a
 Export with a `Dist` build of the tools for distribution.
 
 Every export also holds `THIRD_PARTY_NOTICES.txt` beside the project file (in `Contents/Resources` of a `.app`): the
-licenses of Suevite and of every library its runtime contains, most of which ask for their text wherever the compiled
-code goes. Ship it, or show its text in the game. It does not cover:
+licenses of Suevite, of the libraries its runtime contains and of the Vulkan libraries beside it on macOS. Most ask for
+their text wherever the compiled code goes, so ship the file, or show its text in the game. (It is the same for every
+build, so it also names a few libraries that only the editor or a profiling build has.)
 
-- what your `Assets/` bring: a font's or model's license is yours to ship (the samples keep Karla's `Karla-OFL.txt`
-  beside the font);
-- the launcher that `appimagetool` puts at the front of an `.AppImage`, which comes from the AppImage project under
-  licenses of its own (<https://github.com/AppImage/type2-runtime>).
+License files among your `Assets/` are added at its end, since players cannot read them inside an `Assets.bpak`: `.txt`,
+`.md` and extensionless files whose name has the word `license`, `licence`, `copying`, `notice` or `ofl` (such as
+`Karla-OFL.txt` beside a font). Keep one there for each font, model or sound that needs it.
+
+The file does not cover the launcher that `appimagetool` puts at the front of an `.AppImage`, which comes from the AppImage
+project under licenses of its own (<https://github.com/AppImage/type2-runtime>).
 
 ```bash
 suevite --project MyGame project.export '{"output": "Dist/MyGame", "smokeTestFrames": 120}'                   # a folder
@@ -73,6 +76,7 @@ Each platform packages the host's runtime, so build each package on its own plat
   Resources/<Name>.icns                with a project icon: 16-1024 px PNG representations, none larger than the
                                        source icon (but at least 16 px)
   Resources/Project.bproject  Assets/  Input.binput (when the project has one)
+  Resources/THIRD_PARTY_NOTICES.txt
   Resources/vulkan/icd.d/MoltenVK_icd.json
 ```
 
@@ -106,7 +110,7 @@ put it (past the headers and every section, at the end of the file).
 ```
 <Name>.AppDir/
   AppRun -> <Name>   <Name>   <Name>.desktop   <Name>.png   .DirIcon -> <Name>.png
-  Project.bproject  Input.binput  Assets/
+  Project.bproject  Input.binput  Assets/  THIRD_PARTY_NOTICES.txt
 <Name>-<version>-<arch>.AppImage
 ```
 
@@ -122,7 +126,7 @@ distribution's `libvulkan1` and Mesa or a GPU vendor driver) and a glibc at leas
 ### Asset archive (`"archive": true`)
 
 With `archive`, the export packs `Assets/` into one `Assets.bpak` next to the project file instead of copying the
-folder. The project file and `Input.binput` stay loose, so every layout above (folder, `.app`, AppDir) is unchanged
+folder. The project file, `Input.binput` and `THIRD_PARTY_NOTICES.txt` stay loose, so every layout above (folder, `.app`, AppDir) is unchanged
 apart from that one file, and the runtime finds the project as before. Switching between the two forms removes the
 other one from the output, so a game never carries both. `archive.inspect` lists an archive (and with `verify: true`
 reads every entry and checks its hash); the result of `project.export` reports `archive: {files, compressed (files kept

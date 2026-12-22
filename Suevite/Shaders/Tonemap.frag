@@ -24,7 +24,7 @@ layout(push_constant) uniform TonemapPush
 layout(location = 0) in vec2 v_TexCoord;
 layout(location = 0) out vec4 o_Color;
 
-// ACES fitted curve (Stephen Hill), with the sRGB -> ACEScg input/output matrices.
+// ACES fitted curve (Stephen Hill, from Baking Lab; its license is in THIRD_PARTY_NOTICES.txt), with the sRGB -> ACEScg input/output matrices.
 vec3 ACESFitted(vec3 color)
 {
 	const mat3 inputMatrix = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
@@ -35,7 +35,7 @@ vec3 ACESFitted(vec3 color)
 	return clamp(outputMatrix * (a / b), 0.0, 1.0);
 }
 
-// AgX (Benjamin Wrensch's minimal fit), base look.
+// AgX (Benjamin Wrensch's minimal fit; its license is in THIRD_PARTY_NOTICES.txt), base look.
 vec3 AgX(vec3 color)
 {
 	const mat3 inset = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);

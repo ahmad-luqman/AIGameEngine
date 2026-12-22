@@ -9,8 +9,9 @@
   package_release.py --check-tag <tag>
 
 The first form writes, for the host platform:
-  Suevite-<version>-<platform>.zip|.tar.gz   editor, runtime and CLI (bin/), Docs/, Samples/, README.md, LICENSE; on macOS
-                                            also the Vulkan loader and MoltenVK, so the tools run without the Vulkan SDK
+  Suevite-<version>-<platform>.zip|.tar.gz   editor, runtime and CLI (bin/), Docs/, Samples/, README.md, LICENSE,
+                                            THIRD_PARTY_NOTICES.txt; on macOS also the Vulkan loader and MoltenVK, so the
+                                            tools run without the Vulkan SDK
   Suevite-<version>-<Sample>-<platform>.*    each sample exported with project.export {"package": true, "archive": true}
                                             (its Assets in one Assets.bpak) and smoke-tested:
                                             a zipped .app, a zipped folder whose executable has icon and version

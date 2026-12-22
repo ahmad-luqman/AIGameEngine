@@ -10,6 +10,7 @@
 #include <Suevite/Project/Exporter.h>
 #include <Suevite/Project/Packaging.h>
 #include <Suevite/Project/Project.h>
+#include <Suevite/Project/ThirdPartyNotices.h>
 #include <Suevite/Scene/Components.h>
 #include <Suevite/Scene/Entity.h>
 #include <Suevite/Scene/Scene.h>
@@ -568,6 +569,10 @@ TEST_SUITE("Archive")
 		// A byte order mark and a shebang line, which Lua's file loader skips (line numbers stay right).
 		temp.WriteFile("Assets/Scripts/Lib/Shebang.lua", "\xEF\xBB\xBF#!/usr/bin/env lua\nlocal value = 7\nreturn { Value = value, Fail = function() error('boom') end }");
 		temp.WriteFile("Assets/Notes.txt", std::string(20000, 'n'));
+		temp.WriteFile("Assets/Fonts/Karla-OFL.txt", "Karla's license");
+		temp.WriteFile("Assets/Audio/LICENSE", "The beep's license\n");
+		temp.WriteFile("Assets/Models/Profile.txt", "not a license");
+		temp.WriteFile("Assets/Scripts/License.lua", "return 'not a license either'");
 		temp.WriteFile("FakeRuntime", "binary");
 		const SueviteTest::ScopedFakeVulkanSdk sdk(temp);
 
@@ -608,6 +613,10 @@ TEST_SUITE("Archive")
 		CHECK_FALSE(FileSystem::Exists(output / Project::AssetDirectoryName));
 		CHECK(FileSystem::Exists(output / Project::FileName));
 		CHECK(result.ArchiveStatistics->ArchiveSize == std::filesystem::file_size(output / Project::ArchiveFileName));
+		// The license files among the assets are readable outside the archive, after the engine's notices, in path order.
+		const std::string rule(80, '=');
+		const std::string notices = std::string(ThirdPartyNotices::GetText()) + "\n" + rule + "\nFrom this game's assets: Assets/Audio/LICENSE\n" + rule + "\n\nThe beep's license\n" + "\n" + rule + "\nFrom this game's assets: Assets/Fonts/Karla-OFL.txt\n" + rule + "\n\nKarla's license\n";
+		CHECK(FileSystem::ReadTextFile(output / ThirdPartyNotices::FileName) == notices);
 
 		{
 			const Ref<PackArchive> archive = PackArchive::Open(output / Project::ArchiveFileName, error);
@@ -636,12 +645,23 @@ TEST_SUITE("Archive")
 		result = Exporter::Export(*project, output, options);
 		REQUIRE_MESSAGE(result.Success, result.Error);
 		CHECK_FALSE(result.ArchiveStatistics);
+		CHECK(FileSystem::ReadTextFile(output / ThirdPartyNotices::FileName) == notices);
 		CHECK_FALSE(FileSystem::Exists(output / Project::ArchiveFileName));
 		CHECK(FileSystem::Exists(output / "Assets" / "Audio" / "Beep.wav.meta"));
 		options.Archive = true;
 		result = Exporter::Export(*project, output, options);
 		REQUIRE_MESSAGE(result.Success, result.Error);
 		CHECK_FALSE(FileSystem::Exists(output / Project::AssetDirectoryName));
+
+		// An export that cannot write them fails: a folder is in the way.
+		std::filesystem::remove(output / ThirdPartyNotices::FileName, copyError);
+		std::filesystem::create_directories(output / ThirdPartyNotices::FileName / "InTheWay", copyError);
+		result = Exporter::Export(*project, output, options);
+		CHECK_FALSE(result.Success);
+		CHECK_MESSAGE(result.Error.find("cannot write the third-party notices") != std::string::npos, result.Error);
+		std::filesystem::remove_all(output / ThirdPartyNotices::FileName, copyError);
+		result = Exporter::Export(*project, output, options);
+		REQUIRE_MESSAGE(result.Success, result.Error);
 
 		// Play the export as the runtime does: mount, then load the project from the export folder.
 		Project::SetActive(nullptr);

@@ -31,3 +31,4 @@ committing; do not commit "fix later" TODOs for correctness problems.
 **Docs**
 - [ ] AGENTS.md / skills updated when workflows, conventions, or public APIs change.
 - [ ] Lua bindings: Docs/ScriptingAPI.md and Docs/suevite.d.lua; commands and components: `python3 scripts/generate_docs.py`.
+- [ ] Dependencies added or upgraded, or code copied in: `python3 scripts/generate_notices.py` (see Dependencies in AGENTS.md).

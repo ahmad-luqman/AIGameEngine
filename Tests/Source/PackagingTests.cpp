@@ -744,7 +744,7 @@ TEST_SUITE("Packaging")
 		CHECK(anonymous.count(u"LegalCopyright") == 0);
 	}
 
-	TEST_CASE("The embedded third-party notices are the whole file")
+	TEST_CASE("The third-party notices are embedded")
 	{
 		const std::string_view text = ThirdPartyNotices::GetText();
 		CHECK(text.starts_with("Suevite: third-party notices\n"));
