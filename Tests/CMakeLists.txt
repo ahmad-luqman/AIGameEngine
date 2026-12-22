@@ -145,6 +145,10 @@ if(Python3_Interpreter_FOUND)
 			COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/Automation/ExportSmoke.py" $<TARGET_FILE:SueviteCLI>
 				"${CMAKE_CURRENT_SOURCE_DIR}/Data/FeatureTest/Assets/Models/TexturedCube.glb")
 		set_tests_properties(ExportSmoke PROPERTIES LABELS integration TIMEOUT 300)
+		# The tutorial's commands and Lua, as a reader would run them.
+		add_test(NAME GettingStarted
+			COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/Automation/GettingStarted.py" $<TARGET_FILE:SueviteCLI>)
+		set_tests_properties(GettingStarted PROPERTIES LABELS integration TIMEOUT 300)
 		add_test(NAME ScriptInstructionLimit
 			COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/Automation/ScriptInstructionLimit.py" $<TARGET_FILE:SueviteCLI> $<TARGET_FILE:SueviteRuntime>)
 		set_tests_properties(ScriptInstructionLimit PROPERTIES LABELS integration TIMEOUT 300)

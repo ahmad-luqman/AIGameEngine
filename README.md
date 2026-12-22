@@ -11,6 +11,8 @@ Suevite is early alpha (0.1.0, no release yet). Its code is held to production s
 sanitizers and pinned physics determinism on every CI platform), but it has no users or shipped games yet. What is in
 scope and what is not (networking is next; consoles are a non-goal) is in [ROADMAP.md](ROADMAP.md#scope).
 
+New here? [Docs/GettingStarted.md](Docs/GettingStarted.md) goes from the download to an exported game.
+
 ## Build
 
 Requirements: CMake ≥ 3.25, Ninja, a C++20 compiler, `glslc` (Vulkan SDK or shaderc) and a Vulkan 1.3
@@ -39,6 +41,7 @@ build/bin/suevite --project Samples/Tetris project.export '{"output": "Dist/Tetr
 
 ## Documentation
 
+- [Docs/GettingStarted.md](Docs/GettingStarted.md) — from the download to a game of your own, in the editor, from the command line or with an AI agent
 - [AGENTS.md](AGENTS.md) — architecture, conventions and development workflow
 - [Docs/Rendering.md](Docs/Rendering.md) — FSR 1 settings, render-area handling and GPU tests
 - [Docs/ScriptingAPI.md](Docs/ScriptingAPI.md) — Lua API
