@@ -5,7 +5,7 @@ sessions retained for reference. The order follows the roadmap's priorities (P0 
 P2 scale, P3 debugging and editor workflow, P4 rendering, P5 gameplay systems, P6 follow-ups), adjusted so that work a
 later session depends on comes first. Sessions 1–24 were planned against the earlier roadmap; sessions 26 onward follow
 the maturity assessment (`Docs/MaturityAssessment.md`) and the scope settled in `ROADMAP.md`.
-Updated on 10 November 2026: sessions 1–27 have shipped, and session 28 is next.
+Updated on 22 December 2026: sessions 1–29 have shipped, and session 30 is next.
 
 Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or more.
 
@@ -39,7 +39,7 @@ Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or mor
 | 26 | **Networking I** ✅ | Transport, connections and replication: a pinned UDP library, an authoritative host (listen server or `SueviteRuntime --headless`), a networked-entity component with registry-declared replicated fields, snapshot deltas, `FuzzNetPacket` (L) | Shipped in [PR #78](https://github.com/ahmad-luqman/AIGameEngine/pull/78): ENet (pinned after 1.3.18 for its fragment checks) behind a `NetTransport` with an in-process `SimulatedNetwork` for tests; an authoritative host (`--host`, headless as a dedicated server) and clients (`--connect`) with a protocol, schema and game check, a client limit, timeouts and disconnect reasons; the `Networked` component (owner and authority) and `ComponentInfo::ReplicatedFields`; spawns of whole trees with the host's UUIDs, acknowledged field deltas, despawns, and a per-connection budget shared by priority; Owner-authority entities driven by their client; `FuzzNetPacket` and a two-runtime UDP ctest. See `Docs/Networking.md`. |
 | 27 | **Networking II** ✅ | `Network` Lua API with messages and RPCs, client prediction and reconciliation for characters, snapshot interpolation, lag-compensated raycasts, `net.*` automation commands with simulated latency and loss (L) | Shipped in [PR #79](https://github.com/ahmad-luqman/AIGameEngine/pull/79): the Lua `Network` table (host, connect, disconnect, connection events, reliable and unreliable messages, RPCs a script's `Rpcs` table declares with who may call them, authority queries); interpolation of remote transforms on the host clock; `Predicted` characters moved at once on their client, from its recorded inputs on the host (`StepCharacter`, no faster than the host's steps) and corrected by replay; driven remote characters; lag-compensated `Network.Raycast` from per-tick poses; `net.host/connect/disconnect/status/link/focus/command` with in-process clients and `scene.hash` per peer; editor Play as host or client. Scene switching in a session, same-peer reconnects and client-despawn respawns moved to "Networking session gaps" in `ROADMAP.md`. See `Docs/Networking.md`. |
 | 28 | **Multiplayer sample** ✅ | A small arena or co-op game built through the automation API, with a headless server-and-two-clients ctest (M) | Shipped in [PR #80](https://github.com/ahmad-luqman/AIGameEngine/pull/80) as `Samples/Arena`: a top-down tag arena for up to four clients and a host that plays (`Game.IsHeadless`, new, says nothing renders, which on a host means a dedicated server), with predicted players spawned per peer from a prefab, lag-compensated tags by RPC, interpolated bots and scores sent by the host's RPC. `SampleArena` plays a session in one process with `net.*`; `SampleArenaNetwork` runs a headless host and two clients over UDP. It found and fixed a client that stopped driving the host's spawn of an authored networked body it had its own copy of. |
-| 29 | **Release v0.1.0** | Binary downloads on a `v0.1.0` tag (signed once the certificates are set up); a getting-started tutorial, starter template and default scene (shipped); CHANGELOG, stability policy, CONTRIBUTING, SECURITY, branch protection (shipped); third-party notices in exports (shipped in [PR #82](https://github.com/ahmad-luqman/AIGameEngine/pull/82)) | P1. Outside agents and the benchmark (session 31) need something to install. |
+| 29 | **Release v0.1.0** ✅ | Binary downloads on a `v0.1.0` tag; a getting-started tutorial, starter template and default scene; CHANGELOG, stability policy, CONTRIBUTING, SECURITY, branch protection; third-party notices in exports (M) | Shipped as [v0.1.0](https://github.com/ahmad-luqman/AIGameEngine/releases/tag/v0.1.0), a pre-release with the tools and the eight samples for Windows, macOS and Linux, from PRs [#82](https://github.com/ahmad-luqman/AIGameEngine/pull/82) to [#88](https://github.com/ahmad-luqman/AIGameEngine/pull/88). The downloads are not signed with paid certificates (see Outside the sessions). |
 | 30 | **Agent sight and parity** | Headless `render.*` in the CLI and images over MCP; Simulate, Pause, Debug View and folder create/delete in the API; a token for the editor server (M); a decision on runaway scripts in exported games (S) | P1. The benchmark should measure the engine with its blind spot and parity gaps closed. |
 | 31 | **Agent benchmark** | A CEGame-Bench-style task set run through Suevite, Godot and Unity with the same agent; tasks, harness and results published (M) | P1. The test of the agent-first claim; after sessions 29–30 so it measures what users get. |
 | 32 | **Audio formats and voices** | Ogg Vorbis and Opus through libvorbis and libopus, fuzzed through `FuzzAudio` (M); a voice cap with priorities, a master limiter and raycast occlusion (M) | Before the real game, which needs compressed music and more voices than the samples. |
@@ -57,7 +57,7 @@ Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or mor
 | 44 | **Navigation** | Recast/Detour behind a component: navmesh baking in the editor and through automation, agents with avoidance, Lua path queries, debug drawing (L) | P5. |
 | 45 | **Character follow-ups** | IK and retargeting follow-ups III (S); spring bone follow-ups III (S); powered ragdoll follow-ups II (M) | P6. The follow-ups of sessions 17–24, which had no session. The real game (session 33) may reorder them. |
 
-## Status (10 November 2026)
+## Status (22 December 2026)
 
 - **Shipped outside the sessions:**
   - The fix for glTF primitives that share index accessors ([PR #64](https://github.com/ahmad-luqman/AIGameEngine/pull/64)).
@@ -66,13 +66,14 @@ Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or mor
     overflow reporting and temporary memory sized from capacity, an instruction limit for scripts in the editor and the
     CLI, non-JSON connections closed by the editor server, and undecodable clips refused by `project.validate`. Its
     residuals are in sessions 30 and 32.
-- **Shipped in sessions:** sessions 1–28, the last ten in [PR #68](https://github.com/ahmad-luqman/AIGameEngine/pull/68), [#69](https://github.com/ahmad-luqman/AIGameEngine/pull/69),
+- **Shipped in sessions:** sessions 1–29, the last eleven in [PR #68](https://github.com/ahmad-luqman/AIGameEngine/pull/68), [#69](https://github.com/ahmad-luqman/AIGameEngine/pull/69),
   [#70](https://github.com/ahmad-luqman/AIGameEngine/pull/70), [#71](https://github.com/ahmad-luqman/AIGameEngine/pull/71),
   [#72](https://github.com/ahmad-luqman/AIGameEngine/pull/72), [#73](https://github.com/ahmad-luqman/AIGameEngine/pull/73),
-  [#75](https://github.com/ahmad-luqman/AIGameEngine/pull/75), [#78](https://github.com/ahmad-luqman/AIGameEngine/pull/78), [#79](https://github.com/ahmad-luqman/AIGameEngine/pull/79) and [#80](https://github.com/ahmad-luqman/AIGameEngine/pull/80).
+  [#75](https://github.com/ahmad-luqman/AIGameEngine/pull/75), [#78](https://github.com/ahmad-luqman/AIGameEngine/pull/78), [#79](https://github.com/ahmad-luqman/AIGameEngine/pull/79), [#80](https://github.com/ahmad-luqman/AIGameEngine/pull/80) and
+  the [v0.1.0 release](https://github.com/ahmad-luqman/AIGameEngine/releases/tag/v0.1.0).
   Session 25's pipeline signs once the certificates are set up (`Docs/Shipping.md`); until then it signs macOS ad hoc and
   leaves Windows unsigned.
-- **Next:** the v0.1.0 release (session 29), or the networking session gaps.
+- **Next:** agent sight and parity (session 30), or the networking session gaps.
 
 ## Later (one session each)
 
@@ -88,13 +89,15 @@ Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or mor
 - Networking III: interest management, and lockstep or rollback once the whole simulation is deterministic (L)
 - Motion matching (L)
 - Procedural creatures (L)
-- Mobile (L) and web (L), only after the release (session 29) and the real game (session 33); see `ROADMAP.md`, Scope.
+- Mobile (L) and web (L), only after the real game (session 33); see `ROADMAP.md`, Scope.
 
 ## Outside the sessions
 
 - **Real-GPU smoke tests (P1).** This needs NVIDIA, AMD and Intel hardware on Windows and native Linux. Run it whenever
   that hardware is available; an AWS g4ad instance covers AMD. It also covers PR #69's Windows crash paths (deadline
   thread, watchdog timeouts, Open Report), which are only compile-tested. The procedure is in `Docs/TestedHardware.md`.
+- **Signing certificates (P1).** The pipeline signs once its secrets are set (`Docs/Shipping.md`). This needs a paid Apple
+  Developer account and a Windows code signing certificate; until then both systems warn before a download first runs.
 - **Wayland testing.** This is a manual check on Ubuntu 24.04.
 - **GPU particle simulation (M).** This is conditional: it gets a session only if particle counts start to demand it.
 - **Soft six-DOF rotation limits.** This is blocked until Jolt adds springs to rotation limits.

@@ -8,8 +8,7 @@ which is also how an AI agent works. Each half takes a few minutes.
 Download `Suevite-<version>-<platform>` for your computer from the
 [releases page](https://github.com/ahmad-luqman/AIGameEngine/releases) and unpack it. The tools are in its `bin` folder:
 `SueviteEditor`, `suevite` (the command line) and `SueviteRuntime` (plays a project). To build them yourself instead, see
-the [README](../README.md#build): `scripts/build.sh Dist` puts them in `build-dist/bin`. Do that too while the releases
-page is still empty.
+the [README](../README.md#build): `scripts/build.sh Dist` puts them in `build-dist/bin`.
 
 These downloads are not signed with a paid certificate yet, so your system warns about them the first time:
 
