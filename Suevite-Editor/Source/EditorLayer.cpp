@@ -3038,11 +3038,10 @@ namespace Suevite {
 		if (m_Prompt == PromptKind::None)
 			return;
 		const char* title = s_Titles[static_cast<int>(m_Prompt)];
-		if (!m_PromptOpened)
-		{
+		// Asked of ImGui rather than remembered: a window taking focus closes popups, as the default layout's windows do on
+		// the first launch, and a prompt believed to be open would then never show again.
+		if (!ImGui::IsPopupOpen(title))
 			ImGui::OpenPopup(title);
-			m_PromptOpened = true;
-		}
 
 		bool close = false;
 		if (ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
@@ -3180,7 +3179,6 @@ namespace Suevite {
 			{
 				ImGui::CloseCurrentPopup();
 				OpenPrompt(PromptKind::NewProject, "");
-				m_PromptOpened = false;
 				ImGui::EndPopup();
 				return;
 			}
@@ -3196,10 +3194,7 @@ namespace Suevite {
 			ImGui::EndPopup();
 		}
 		if (close)
-		{
 			m_Prompt = PromptKind::None;
-			m_PromptOpened = false;
-		}
 	}
 
 	void EditorLayer::UpdateWindowTitle()

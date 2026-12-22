@@ -304,7 +304,6 @@ namespace Suevite {
 		void OpenPrompt(PromptKind kind, std::string path);
 		void BrowseForPromptPath();
 		PromptKind m_Prompt = PromptKind::None;
-		bool m_PromptOpened = false;
 		std::string m_PromptPath;
 		std::string m_PromptName;
 		// New Project: the starter game rather than a basic scene.
