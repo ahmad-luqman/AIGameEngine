@@ -177,6 +177,15 @@ if(Python3_Interpreter_FOUND)
 	add_test(NAME GeneratedDocs
 		COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/scripts/generate_docs.py" --check $<TARGET_FILE:SueviteCLI>)
 	set_tests_properties(GeneratedDocs PROPERTIES LABELS unit TIMEOUT 60)
+	# THIRD_PARTY_NOTICES.txt must hold the license of every dependency, as this build fetched it.
+	set(noticeSources "")
+	foreach(dependency IN ITEMS glfw glm VulkanHeaders nvrhi spdlog entt json jolt sol2 fsr1 lua imgui imguizmo miniaudio meshoptimizer
+			cgltf zstd bc7enc basisu stb enet tracy nativefiledialog)
+		string(TOLOWER "${dependency}" variable)
+		list(APPEND noticeSources --source "${dependency}=${${variable}_SOURCE_DIR}")
+	endforeach()
+	add_test(NAME ThirdPartyNotices COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/Automation/ThirdPartyNotices.py" ${noticeSources})
+	set_tests_properties(ThirdPartyNotices PROPERTIES LABELS unit TIMEOUT 60)
 	add_test(NAME LocalShadowHarness
 		COMMAND "${Python3_EXECUTABLE}" -O "${CMAKE_CURRENT_SOURCE_DIR}/Rendering/LocalShadowsTests.py")
 	set_tests_properties(LocalShadowHarness PROPERTIES LABELS unit TIMEOUT 30)

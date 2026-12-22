@@ -1,5 +1,6 @@
 # Third-party dependencies, fetched at configure time and pinned to exact tags/commits.
 # Never float a dependency on a branch: every entry below must name a tag or a commit SHA.
+# After adding or upgrading one, run scripts/generate_notices.py: exported games ship its license.
 
 include(FetchContent)
 
@@ -90,7 +91,7 @@ FetchContent_Declare(doctest
 # Sources without a usable CMake project: populated only; library targets are defined below where needed.
 # SOURCE_SUBDIR points at a directory that does not exist so FetchContent never calls add_subdirectory.
 # AMD FSR 1.0.2: unmodified MIT-licensed headers. AMD-derived SPIR-V ships in our binaries;
-# retain the AMD notice in LICENSE. This source-only shader dependency has no CMake library target.
+# THIRD_PARTY_NOTICES.txt carries the notice. This source-only shader dependency has no CMake library target.
 FetchContent_Declare(fsr1
 	SYSTEM
 	GIT_REPOSITORY https://github.com/GPUOpen-Effects/FidelityFX-FSR.git

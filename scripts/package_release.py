@@ -302,7 +302,7 @@ def package_engine(build, stage, output, name, options, target, env):
         sign_windows([bin_dir], target)
     shutil.copytree(ROOT / "Docs", folder / "Docs", ignore=IGNORED)
     shutil.copytree(ROOT / "Samples", folder / "Samples", ignore=IGNORED)
-    for document in ("README.md", "LICENSE"):
+    for document in ("README.md", "LICENSE", "THIRD_PARTY_NOTICES.txt"):
         shutil.copy2(ROOT / document, folder)
     path = archive(folder, output / name, options.gzip_level)
     start_tools(folder, target, env)

@@ -195,8 +195,8 @@ one-pixel dimensions. RCAS reads the full output-sized EASU image. Neither pass 
 
 AMD's unmodified MIT-licensed FSR 1.0.2 headers are fetched at the exact commit in
 `cmake/Dependencies.cmake`, with sample/media submodules disabled. The headers are needed at build
-time, and AMD-derived SPIR-V ships embedded in every engine binary. Retain the AMD notice in `LICENSE`
-when distributing those binaries. See [AMD's FSR 1 source and license](https://github.com/GPUOpen-Effects/FidelityFX-FSR/tree/a21ffb8f6c13233ba336352bdff293894c706575)
+time, and AMD-derived SPIR-V ships embedded in every engine binary. `THIRD_PARTY_NOTICES.txt`, which every export holds,
+carries the AMD notice: keep it when distributing those binaries. See [AMD's FSR 1 source and license](https://github.com/GPUOpen-Effects/FidelityFX-FSR/tree/a21ffb8f6c13233ba336352bdff293894c706575)
 and [integration guidance](https://gpuopen.com/fidelityfx-superresolution/).
 
 `FSR1GPU` tests synthetic inputs, poisoned unused texels, tiny render areas, resource reuse and color

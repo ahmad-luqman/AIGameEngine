@@ -44,7 +44,7 @@ if len(everything) != len(set(everything)) or everything != sorted(everything):
 real_source = os.path.realpath(source_dir)
 owned_dirs = [os.path.join(real_source, path) for path in ("Suevite/Source", "Suevite-Editor/Source", "Suevite-Runtime/Source",
     "Suevite-CLI/Source", "Tests/Source", "Tests/Rendering", "Tests/Benchmarks", "Tests/Fuzz")]
-generated = os.path.join(os.path.realpath(build_dir), "Suevite", "EmbeddedShaders", "EmbeddedShaders.cpp")
+generated = [os.path.join(os.path.realpath(build_dir), "Suevite", *path) for path in (("EmbeddedShaders", "EmbeddedShaders.cpp"), ("ThirdPartyNotices.cpp",))]
 
 
 def in_owned_dirs(path):
@@ -52,10 +52,11 @@ def in_owned_dirs(path):
 
 
 for path in everything:
-    if path != generated and not in_owned_dirs(path):
+    if path not in generated and not in_owned_dirs(path):
         fail(f"a file outside Suevite's source directories was selected: {path}")
-if generated not in everything:
-    fail(f"{generated} was not selected")
+for path in generated:
+    if path not in everything:
+        fail(f"{path} was not selected")
 # A coverage floor: a target dropping out of the list (or the filter) would leave its files unchecked.
 with open(os.path.join(build_dir, "compile_commands.json"), encoding="utf-8") as file:
     compiled = {os.path.realpath(os.path.join(entry["directory"], entry["file"])) for entry in json.load(file)}

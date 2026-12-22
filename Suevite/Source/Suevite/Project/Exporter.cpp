@@ -8,6 +8,7 @@
 #include "Suevite/Core/Process.h"
 #include "Suevite/Project/Packaging.h"
 #include "Suevite/Project/Project.h"
+#include "Suevite/Project/ThirdPartyNotices.h"
 
 #include <spdlog/fmt/fmt.h>
 #include <spdlog/fmt/ranges.h>
@@ -897,6 +898,12 @@ namespace Suevite {
 		std::optional<WrittenArchive> archive;
 		if (!CopyProjectFiles(project, projectDirectory, options, archive, result.Warnings, result.Error))
 			return fail();
+		// Before the macOS bundle is signed, which seals every file in it.
+		if (!FileSystem::WriteTextFile(projectDirectory / ThirdPartyNotices::FileName, ThirdPartyNotices::GetText(), result.Error))
+		{
+			result.Error = "cannot write the third-party notices: " + result.Error;
+			return fail();
+		}
 
 		std::filesystem::path executable = executableDirectory / ExecutableFileName(executableName);
 		std::filesystem::create_directories(executableDirectory, error);

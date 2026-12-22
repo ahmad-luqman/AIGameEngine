@@ -38,6 +38,15 @@ the project, and empty or a previous export of the same game (its project file a
 `<Name>.AppDir`).
 Export with a `Dist` build of the tools for distribution.
 
+Every export also holds `THIRD_PARTY_NOTICES.txt` beside the project file (in `Contents/Resources` of a `.app`): the
+licenses of Suevite and of every library its runtime contains, most of which ask for their text wherever the compiled
+code goes. Ship it, or show its text in the game. It does not cover:
+
+- what your `Assets/` bring: a font's or model's license is yours to ship (the samples keep Karla's `Karla-OFL.txt`
+  beside the font);
+- the launcher that `appimagetool` puts at the front of an `.AppImage`, which comes from the AppImage project under
+  licenses of its own (<https://github.com/AppImage/type2-runtime>).
+
 ```bash
 suevite --project MyGame project.export '{"output": "Dist/MyGame", "smokeTestFrames": 120}'                   # a folder
 suevite --project MyGame project.export '{"output": "Dist/MyGame", "package": true, "smokeTestFrames": 120}'  # a package
@@ -292,8 +301,8 @@ threads waiting for it, these limits cannot fire. Opening the report gets 5 seco
 runs `scripts/package_release.py`, which writes:
 
 - `Suevite-<version>-<platform>.zip` (`.tar.gz` on Linux): the editor, runtime and CLI in `bin/`, plus `Docs/`,
-  `Samples/`, `README.md` and `LICENSE`. On macOS it also holds the Vulkan loader and MoltenVK next to the tools, so they
-  run without the Vulkan SDK.
+  `Samples/`, `README.md`, `LICENSE` and `THIRD_PARTY_NOTICES.txt`. On macOS it also holds the Vulkan loader and
+  MoltenVK next to the tools, so they run without the Vulkan SDK.
 - `Suevite-<version>-<Sample>-<platform>.*`: every sample exported as a package with its assets in `Assets.bpak`, and
   smoke-tested headless. These are a
   zipped `.app` (macOS; smoke-tested again after signing), a zipped folder (Windows; smoke-tested again after signing,
