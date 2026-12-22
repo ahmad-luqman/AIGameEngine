@@ -412,15 +412,26 @@ namespace Suevite {
 		return ResolveNativePath(FileSystem::PathFromUtf8(relativePath));
 	}
 
-	bool Project::IsInside(const std::filesystem::path& resolvedPath)
+	bool Project::IsInside(const std::filesystem::path& path)
 	{
 		if (!s_ActiveProject)
 			return true;
 		std::filesystem::path root = s_ActiveProject->m_Directory.lexically_normal();
 		if (!root.has_filename()) // a trailing separator
 			root = root.parent_path();
-		const std::filesystem::path relative = resolvedPath.lexically_normal().lexically_relative(root);
-		return !relative.empty() && *relative.begin() != "..";
+		std::error_code error;
+		const std::filesystem::path absolute = std::filesystem::absolute(path, error).lexically_normal();
+		if (error)
+			return false;
+		const std::filesystem::path relative = absolute.lexically_relative(root);
+		if (!relative.empty() && *relative.begin() != "..")
+			return true;
+		// The project's folder may have other names: another case where the disk ignores case, or a link to it. Only the disk
+		// knows, so it is asked instead of comparing the text less strictly.
+		for (std::filesystem::path folder = absolute; folder.has_relative_path(); folder = folder.parent_path())
+			if (std::filesystem::equivalent(folder, root, error))
+				return true;
+		return false;
 	}
 
 	std::string Project::MakeRelative(const std::filesystem::path& absolutePath)

@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <filesystem>
 #include <map>
 #include <regex>
@@ -811,12 +812,52 @@ TEST_SUITE("Scripting")
 			CHECK(SueviteTest::CountLogMessages(before, "outside the project") >= 1);
 			CHECK(SueviteTest::CountLogMessages(before, "syntax error") == 0);
 		}
+		// A relative template starts at the working directory and may lead into the project. There is none between drives.
+		std::error_code relativeError;
+		const std::filesystem::path relative = std::filesystem::relative(project.GetDirectory(), relativeError);
+		if (!relative.empty())
+		{
+			project.WriteFile("Nearby.lua", "return 'nearby'");
+			CHECK(eval("local old = package.path package.path = '" + FileSystem::PathToGenericUtf8(relative) + "/?.lua' local value = require('Nearby') package.path = old return value") == "nearby");
+		}
 		scene.OnRuntimeStop();
 
 		// Script files and modules that are bytecode, too.
 		std::string error;
 		CHECK_FALSE(ScriptEngine::LoadScriptProperties(project.WriteFile("Assets/Scripts/Binary.lua", "\x1bLua"), error));
 		CHECK_MESSAGE(error.find("binary chunk") != std::string::npos, error);
+	}
+
+	TEST_CASE("Project::IsInside knows the project's folder by any of its names")
+	{
+		SueviteTest::TempProject project("InsideCase");
+		const std::filesystem::path& directory = project.GetDirectory();
+		project.WriteFile("Assets/Scripts/Player.lua", "return {}");
+		CHECK(Project::IsInside(directory / "Assets/Scripts/Player.lua"));
+		CHECK(Project::IsInside(directory / "Assets/Missing.lua"));
+		CHECK(Project::IsInside(directory / "Assets/../Project.bproject"));
+		CHECK_FALSE(Project::IsInside(directory / "../Other.lua"));
+		CHECK_FALSE(Project::IsInside(directory.parent_path()));
+		std::filesystem::path longer = directory;
+		longer += "More";
+		CHECK_FALSE(Project::IsInside(longer / "Player.lua"));
+
+		// Another case names the same folder on some disks, and another one on others.
+		std::string name = FileSystem::PathToUtf8(directory.filename());
+		std::ranges::transform(name, name.begin(), [](unsigned char character) { return static_cast<char>(std::toupper(character)); });
+		const std::filesystem::path upper = directory.parent_path() / FileSystem::PathFromUtf8(name);
+		REQUIRE(upper != directory);
+		const bool ignoresCase = FileSystem::Exists(upper);
+		CHECK(Project::IsInside(upper / "Assets/Scripts/Player.lua") == ignoresCase);
+		CHECK(Project::IsInside(upper / "Assets/Missing.lua") == ignoresCase);
+		CHECK_FALSE(Project::IsInside(upper / "../Other.lua"));
+
+#if !defined(_WIN32)
+		SueviteTest::TempDirectory elsewhere("InsideLink");
+		std::filesystem::create_directory_symlink(directory, elsewhere.GetPath() / "Link");
+		CHECK(Project::IsInside(elsewhere.GetPath() / "Link/Assets/Scripts/Player.lua"));
+		CHECK_FALSE(Project::IsInside(elsewhere.GetPath() / "Player.lua"));
+#endif
 	}
 
 	TEST_CASE("Scripts reach none of the data behind the bindings")
