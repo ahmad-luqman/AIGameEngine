@@ -842,6 +842,13 @@ TEST_SUITE("Archive")
 		result = Exporter::Export(*project, output, options);
 		CHECK_FALSE(result.Success);
 		CHECK_MESSAGE(result.Error.find("'Assets/Linked' is a linked folder") != std::string::npos, result.Error);
+		// The folder export's notices name the licenses in it.
+		temp.WriteFile("../ArchiveExportLinkedFolder/Apache-LICENSE-2.0", "linked license");
+		options.Archive = false;
+		result = Exporter::Export(*project, output, options);
+		REQUIRE_MESSAGE(result.Success, result.Error);
+		CHECK(FileSystem::ReadTextFile(output / ThirdPartyNotices::FileName).value_or("").find("From this game's assets: Assets/Linked/Apache-LICENSE-2.0\n") != std::string::npos);
+		options.Archive = true;
 		std::filesystem::remove(temp.GetDirectory() / "Assets" / "Linked", error);
 
 		// A link to nothing is refused rather than left out; a link to a file is read through, as a folder export copies it.

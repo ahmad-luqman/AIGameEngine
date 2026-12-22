@@ -467,11 +467,13 @@ namespace Suevite {
 			return true;
 		}
 
-		// Whether a file is a license by its name: LICENSE, COPYING.txt, Karla-OFL.txt, but not Profile.txt.
+		// Whether a file is a license by its name: LICENSE, COPYING.txt, Karla-OFL.txt, OFL-1.1, but not Profile.txt.
 		bool IsLicenseFile(const std::filesystem::path& path)
 		{
 			const std::string extension = FileSystem::GetLowercaseExtension(path);
-			if (!extension.empty() && extension != ".txt" && extension != ".md")
+			// A version's last part (Apache-LICENSE-2.0) is no extension.
+			const bool version = extension.find_first_not_of(".0123456789") == std::string::npos;
+			if (!version && extension != ".txt" && extension != ".md")
 				return false;
 			std::string word;
 			for (const char character : FileSystem::PathToUtf8(path.stem()) + ' ')
@@ -489,20 +491,22 @@ namespace Suevite {
 			return false;
 		}
 
-		// Writes the engine's notices into directory, with the license files among the project's assets after them: players
-		// cannot read those inside an archive.
-		bool WriteNotices(const Project& project, const std::filesystem::path& directory, std::string& outError)
+		// Writes the engine's notices into directory, with the license files among the game's assets after them: players
+		// cannot read those inside an archive. CopyProjectFiles ran before: a folder export's own Assets are scanned, where
+		// linked folders, which the scan would not enter, are copies (an archive refuses such links).
+		bool WriteNotices(const Project& project, const std::filesystem::path& directory, bool archive, std::vector<std::string>& outWarnings, std::string& outError)
 		{
 			std::vector<std::pair<std::string, std::filesystem::path>> licenses;
-			std::set<std::string> skipped; // CopyProjectFiles reported them, and none has a name to print here
+			std::set<std::string> skipped;
+			const std::filesystem::path& root = archive ? project.GetDirectory() : directory;
 			std::error_code error;
-			for (auto it = std::filesystem::recursive_directory_iterator(project.GetDirectory() / Project::AssetDirectoryName, error); !error && it != std::filesystem::recursive_directory_iterator(); it.increment(error))
+			for (auto it = std::filesystem::recursive_directory_iterator(root / Project::AssetDirectoryName, error); !error && it != std::filesystem::recursive_directory_iterator(); it.increment(error))
 			{
-				if (FileSystem::SkipNonUtf8Entry(it, project.GetDirectory(), skipped))
+				if (FileSystem::SkipNonUtf8Entry(it, root, skipped))
 					continue;
 				std::error_code statusError;
 				if (it->is_regular_file(statusError) && IsLicenseFile(it->path()))
-					licenses.emplace_back(FileSystem::PathToGenericUtf8(it->path().lexically_relative(project.GetDirectory())), it->path());
+					licenses.emplace_back(FileSystem::PathToGenericUtf8(it->path().lexically_relative(root)), it->path());
 			}
 			if (error)
 			{
@@ -510,15 +514,20 @@ namespace Suevite {
 				return false;
 			}
 			std::sort(licenses.begin(), licenses.end());
+			// Writing the archive reported them already; a folder export copies them without a word.
+			if (!archive)
+				for (const std::string& entry : skipped)
+					outWarnings.push_back(fmt::format("a license in '{}' would be missing from {}: {}", entry, ThirdPartyNotices::FileName, FileSystem::NonUtf8NameProblem));
 
 			std::string text(ThirdPartyNotices::GetText());
 			const std::string rule(80, '=');
 			for (const auto& [key, path] : licenses)
 			{
-				const auto license = FileSystem::ReadTextFile(path);
+				std::string readError;
+				const auto license = FileSystem::ReadTextFile(path, &readError);
 				if (!license)
 				{
-					outError = "cannot read the license file '" + key + "'";
+					outError = fmt::format("cannot read the license file '{}': {}", key, readError);
 					return false;
 				}
 				text += fmt::format("\n{0}\nFrom this game's assets: {1}\n{0}\n\n{2}", rule, key, *license);
@@ -965,7 +974,7 @@ namespace Suevite {
 		if (!CopyProjectFiles(project, projectDirectory, options, archive, result.Warnings, result.Error))
 			return fail();
 		// Before the macOS bundle is signed, which seals every file in it.
-		if (!WriteNotices(project, projectDirectory, result.Error))
+		if (!WriteNotices(project, projectDirectory, options.Archive, result.Warnings, result.Error))
 			return fail();
 
 		std::filesystem::path executable = executableDirectory / ExecutableFileName(executableName);
