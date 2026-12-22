@@ -529,6 +529,12 @@ namespace Suevite {
 		return std::filesystem::exists(path, error);
 	}
 
+	bool FileSystem::IsTaken(const std::filesystem::path& path)
+	{
+		std::error_code error;
+		return std::filesystem::symlink_status(path, error).type() != std::filesystem::file_type::not_found;
+	}
+
 	bool FileSystem::FindSymlink(const std::filesystem::path& root, const std::filesystem::path& relative, std::filesystem::path& outEntry, std::error_code& outError)
 	{
 		outError.clear();

@@ -538,6 +538,16 @@ TEST_SUITE("Automation")
 			CHECK(std::filesystem::is_symlink(directory / file));
 			std::filesystem::remove(directory / file);
 
+			// The project file as well: saving would replace the link, and the files beside it with it.
+			temp.WriteFile(templateName + "/" + file, "my work");
+			std::filesystem::create_symlink(temp.GetDirectory() / "Nowhere", directory / Project::FileName);
+			for (const std::string& any : { templateName, std::string("empty") })
+				CHECK(RunError(registry, session, "project.create", parameters(templateName, "Mine", any)).find("a project already exists") != std::string::npos);
+			CHECK(std::filesystem::is_symlink(directory / Project::FileName));
+			CHECK(FileSystem::ReadTextFile(directory / file) == "my work");
+			std::filesystem::remove(directory / Project::FileName);
+			std::filesystem::remove(directory / file);
+
 			// Assets that is a link elsewhere: nothing in it can be indexed, so the game would not find its scripts.
 			const std::filesystem::path elsewhere = temp.GetDirectory() / (templateName + "Elsewhere");
 			std::filesystem::create_directories(elsewhere);
