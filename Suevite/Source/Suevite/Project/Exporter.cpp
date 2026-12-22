@@ -502,11 +502,18 @@ namespace Suevite {
 			std::error_code error;
 			for (auto it = std::filesystem::recursive_directory_iterator(root / Project::AssetDirectoryName, error); !error && it != std::filesystem::recursive_directory_iterator(); it.increment(error))
 			{
-				if (FileSystem::SkipNonUtf8Entry(it, root, skipped))
-					continue;
 				std::error_code statusError;
-				if (it->is_regular_file(statusError) && IsLicenseFile(it->path()))
-					licenses.emplace_back(FileSystem::PathToGenericUtf8(it->path().lexically_relative(root)), it->path());
+				const std::filesystem::path relative = it->path().lexically_relative(root);
+				const bool mayHoldLicense = it->is_directory(statusError) || IsLicenseFile(relative);
+				if (FileSystem::SkipNonUtf8Entry(it, root, skipped))
+				{
+					// Writing the archive reported it already; a folder export copies it without a word.
+					if (mayHoldLicense && !archive)
+						outWarnings.push_back(fmt::format("a license in '{}' would be missing from {}: {}", FileSystem::DescribePath(relative), ThirdPartyNotices::FileName, FileSystem::NonUtf8NameProblem));
+					continue;
+				}
+				if (it->is_regular_file(statusError) && IsLicenseFile(relative))
+					licenses.emplace_back(FileSystem::PathToGenericUtf8(relative), it->path());
 			}
 			if (error)
 			{
@@ -514,10 +521,6 @@ namespace Suevite {
 				return false;
 			}
 			std::sort(licenses.begin(), licenses.end());
-			// Writing the archive reported them already; a folder export copies them without a word.
-			if (!archive)
-				for (const std::string& entry : skipped)
-					outWarnings.push_back(fmt::format("a license in '{}' would be missing from {}: {}", entry, ThirdPartyNotices::FileName, FileSystem::NonUtf8NameProblem));
 
 			std::string text(ThirdPartyNotices::GetText());
 			const std::string rule(80, '=');

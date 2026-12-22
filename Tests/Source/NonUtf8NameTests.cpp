@@ -658,11 +658,19 @@ TEST_SUITE("Unicode")
 			CHECK(keys == std::vector<std::string>{ "Assets/Good.png", RealReplacementKey, "Assets/Scenes/Main.bscene" });
 		}
 
-		// A folder copy keeps the bytes it was given, and says nothing itself: validation reports the names.
+		// A folder copy keeps the bytes it was given. Validation reports the names; the export itself names only folders, as
+		// the notices cannot list a license in one.
 		options.Archive = false;
 		const ExportResult folder = Exporter::Export(*Project::GetActive(), output, options);
 		REQUIRE_MESSAGE(folder.Success, folder.Error);
-		CHECK(std::none_of(folder.Warnings.begin(), folder.Warnings.end(), [](const std::string& warning) { return Contains(warning, FileSystem::NonUtf8NameProblem); }));
+		std::set<std::string> named;
+		for (const std::string& warning : folder.Warnings)
+			if (Contains(warning, FileSystem::NonUtf8NameProblem))
+				named.insert(warning);
+		std::set<std::string> folders;
+		for (const std::string& entry : NonUtf8Project::Folders())
+			folders.insert("a license in '" + entry + "' would be missing from THIRD_PARTY_NOTICES.txt: " + FileSystem::NonUtf8NameProblem);
+		CHECK(named == folders);
 		std::error_code error;
 		for (const std::filesystem::path& copied : { NonUtf8Name("Bad", ".png"), NonUtf8Name("Bad", ".png.meta"), NonUtf8Name("Clash", ".txt", 0), NonUtf8Name("Clash", ".txt", 1), NonUtf8Name("Folder") / "Inner.lua" })
 			CHECK(std::filesystem::is_regular_file(output / "Assets" / copied, error));
