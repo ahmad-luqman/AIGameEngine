@@ -44,7 +44,8 @@ def response(text):
 def main():
     cli = Path(sys.argv[1]).resolve()
     runtime = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
-    with tempfile.TemporaryDirectory(prefix="SueviteUnicode-") as temp:
+    # Windows can keep a program that just ran open for a moment (a virus scanner): that must not fail the test.
+    with tempfile.TemporaryDirectory(prefix="SueviteUnicode-", ignore_cleanup_errors=True) as temp:
         root = Path(temp)
         env = dict(os.environ, SUEVITE_USER_DATA_DIR=str(root / "UserData"))
         # CJK ideographs only: no characters that Unicode normalization changes (macOS file systems compare normalized).
