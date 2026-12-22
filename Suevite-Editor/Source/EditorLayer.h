@@ -307,6 +307,8 @@ namespace Suevite {
 		bool m_PromptOpened = false;
 		std::string m_PromptPath;
 		std::string m_PromptName;
+		// New Project: the starter game rather than a basic scene.
+		bool m_PromptStarter = true;
 		// Export prompt: smoke-test the exported game (project.export smokeTestFrames).
 		bool m_ExportSmokeTest = true;
 		int m_ExportSmokeFrames = 120;

@@ -63,7 +63,8 @@ namespace Suevite {
 	Ref<Project> Project::Create(const std::filesystem::path& directory, const std::string& name, std::string& outError)
 	{
 		std::error_code error;
-		const std::filesystem::path absolute = std::filesystem::absolute(directory, error);
+		// Normal, since "missing/../Game" exists only once the folders below are made: the checks would find nothing there.
+		const std::filesystem::path absolute = std::filesystem::absolute(directory, error).lexically_normal();
 		if (error)
 		{
 			outError = "invalid project directory '" + FileSystem::PathToUtf8(directory) + "'";
@@ -80,6 +81,12 @@ namespace Suevite {
 			outError = "'" + FileSystem::PathToUtf8(absolute / InputFileName) + "' already exists (move it away to create a project here)";
 			return nullptr;
 		}
+
+		// Before anything is written: Load would refuse such a project.
+		ProjectConfig config;
+		config.Name = name;
+		if (!ValidateProjectText(config, outError))
+			return nullptr;
 
 		for (const char* sub : { "Assets", "Assets/Scenes", "Assets/Scripts", "Assets/Prefabs", "Assets/Models", "Assets/Textures", "Assets/Audio", "Assets/Environments" })
 		{
@@ -123,9 +130,8 @@ namespace Suevite {
 		Ref<Project> project = CreateRef<Project>();
 		project->m_Directory = absolute;
 		project->m_Assets = AssetRegistry(absolute);
-		project->m_Config.Name = name;
-		// A project Load would refuse must not be written in the first place.
-		if (!ValidateProjectText(project->m_Config, outError) || !project->Save(outError))
+		project->m_Config = std::move(config);
+		if (!project->Save(outError))
 			return nullptr;
 		return project;
 	}

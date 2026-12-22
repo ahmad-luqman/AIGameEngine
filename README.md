@@ -26,6 +26,7 @@ macOS with Homebrew: development builds load Homebrew's Vulkan validation layer 
 ## Use
 
 ```bash
+build/bin/suevite project.create '{"path": "MyGame", "name": "My Game", "template": "starter"}'   # a small game to change
 build/bin/SueviteEditor --project Samples/Tetris          # editor (automation server on 127.0.0.1:7420)
 build/bin/SueviteRuntime --project Samples/Tetris         # play a project
 build/bin/SueviteRuntime --project P --frames 60 --offscreen --screenshot shot.png

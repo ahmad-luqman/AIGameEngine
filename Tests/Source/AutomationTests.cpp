@@ -14,6 +14,7 @@
 #include <Suevite/Core/Log.h>
 #include <Suevite/Core/Platform.h>
 #include <Suevite/Project/Project.h>
+#include <Suevite/Project/ProjectTemplates.h>
 #include <Suevite/Scene/Entity.h>
 #include <Suevite/Scene/Scene.h>
 #include <Suevite/UI/GameUI.h>
@@ -453,6 +454,177 @@ TEST_SUITE("Automation")
 		CHECK(Run(registry, reopened, "project.info")["physicsLayers"] == layers);
 
 		CHECK(RunError(registry, reopened, "render.screenshot", { { "path", "x.png" } }).find("GPU host") != std::string::npos);
+	}
+
+	TEST_CASE("project.create starts from an empty, basic or starter template")
+	{
+		SueviteTest::TempProject temp("ProjectTemplates");
+		Project::SetActive(nullptr);
+		CommandRegistry registry;
+		AutomationSession session;
+		const auto create = [&](const char* name, const json& templateName) {
+			return Run(registry, session, "project.create", { { "path", FileSystem::PathToUtf8(temp.GetDirectory() / name) }, { "name", name }, { "template", templateName } });
+		};
+
+		CHECK(create("Empty", nullptr)["scene"] == "");
+		CHECK(session.GetScenePath().empty());
+		CHECK(session.GetEditScene()->GetEntityCount() == 0);
+
+		CHECK(create("Basic", "basic")["scene"] == "Assets/Scenes/Main.bscene");
+		CHECK(session.GetScenePath() == "Assets/Scenes/Main.bscene");
+		CHECK_FALSE(session.IsDirty());
+		CHECK(Project::GetActive()->GetConfig().StartScene == "Assets/Scenes/Main.bscene");
+		CHECK(Run(registry, session, "entity.list")["entities"].size() == 4);
+		// The files are the session's own, not changes someone made.
+		CHECK(Run(registry, session, "asset.refresh")["changes"].empty());
+		// The ground's top is at height 0, and things land on it.
+		Run(registry, session, "entity.create", { { "name", "Ball" }, { "components", { { "Transform", { { "Translation", { 0, 2, 0 } } } }, { "RigidBody", { { "Type", "Dynamic" } } }, { "SphereCollider", { { "Radius", 0.5 } } } } } });
+		Run(registry, session, "play.start");
+		Run(registry, session, "play.step", { { "frames", 180 } });
+		Run(registry, session, "assert.component", { { "entity", "Ball" }, { "component", "Transform" }, { "fields", { { "Translation", { 0, 0.5, 0 } } } }, { "tolerance", 0.05 } });
+		Run(registry, session, "play.stop");
+
+		CHECK(create("My Game", "starter")["scene"] == "Assets/Scenes/Main.bscene");
+		const Ref<Project>& starter = Project::GetActive();
+		CHECK(starter->GetConfig().Name == "My Game");
+		CHECK(starter->GetConfig().InputActions.ToJson()["Actions"].size() == 4);
+		CHECK(session.GetEditScene()->FindEntityByName("Player"));
+		for (const ProjectTemplates::File& file : ProjectTemplates::GetStarterFiles())
+		{
+			const auto written = FileSystem::ReadTextFile(starter->GetDirectory() / FileSystem::PathFromUtf8(file.Path));
+			CHECK_MESSAGE(written, file.Path);
+			CHECK_MESSAGE((file.Path == Project::FileName || written == file.Contents), file.Path);
+			CHECK_MESSAGE(!file.Path.ends_with(".gitignore"), file.Path);
+			CHECK_MESSAGE(file.Contents.find('\r') == std::string_view::npos, file.Path);
+		}
+		// Saved under the new name, not only in memory.
+		std::string error;
+		const Ref<Project> reloaded = Project::Load(starter->GetDirectory(), error);
+		REQUIRE_MESSAGE(reloaded, error);
+		CHECK(reloaded->GetConfig().Name == "My Game");
+	}
+
+	TEST_CASE("Project templates overwrite nothing")
+	{
+		SueviteTest::TempProject temp("ProjectTemplateConflicts");
+		CommandRegistry registry;
+		AutomationSession session;
+		const auto parameters = [&](const std::string& folder, const std::string& name, const std::string& templateName) -> json {
+			return { { "path", FileSystem::PathToUtf8(temp.GetDirectory() / folder) }, { "name", name }, { "template", templateName } };
+		};
+		for (const auto& [templateName, file] : { std::pair(std::string("starter"), "README.md"), std::pair(std::string("basic"), "Assets/Scenes/Main.bscene") })
+		{
+			CAPTURE(templateName);
+			const std::filesystem::path directory = temp.GetDirectory() / templateName;
+			temp.WriteFile(templateName + "/" + file, "my work");
+			const json create = parameters(templateName, "Mine", templateName);
+			CHECK(RunError(registry, session, "project.create", create).find("already exists (move it away") != std::string::npos);
+			CHECK(FileSystem::ReadTextFile(directory / file) == "my work");
+			CHECK_FALSE(FileSystem::Exists(directory / Project::FileName));
+			CHECK_FALSE(FileSystem::Exists(directory / "Assets/Scripts"));
+
+			// The same place through a folder that is only made on the way.
+			json roundabout = create;
+			roundabout["path"] = FileSystem::PathToUtf8(temp.GetDirectory() / "Missing" / ".." / templateName);
+			CHECK(RunError(registry, session, "project.create", roundabout).find("already exists (move it away") != std::string::npos);
+			CHECK(FileSystem::ReadTextFile(directory / file) == "my work");
+
+			std::filesystem::remove(directory / file);
+#if !defined(_WIN32)
+			// A link to nothing (an unmounted disk) is someone's too.
+			std::filesystem::create_directories((directory / file).parent_path());
+			std::filesystem::create_symlink(temp.GetDirectory() / "Nowhere", directory / file);
+			CHECK(RunError(registry, session, "project.create", create).find("already exists (move it away") != std::string::npos);
+			CHECK(std::filesystem::is_symlink(directory / file));
+			std::filesystem::remove(directory / file);
+
+			// Assets that is a link elsewhere: nothing in it can be indexed, so the game would not find its scripts.
+			const std::filesystem::path elsewhere = temp.GetDirectory() / (templateName + "Elsewhere");
+			std::filesystem::create_directories(elsewhere);
+			std::filesystem::remove_all(directory / "Assets");
+			std::filesystem::create_directory_symlink(elsewhere, directory / "Assets");
+			CHECK(RunError(registry, session, "project.create", create).find("cannot be indexed") != std::string::npos);
+			CHECK_FALSE(FileSystem::Exists(elsewhere / "Scenes/Main.bscene"));
+			CHECK_FALSE(FileSystem::Exists(directory / Project::FileName));
+			std::filesystem::remove(directory / "Assets");
+#endif
+			Run(registry, session, "project.create", create);
+			CHECK(RunError(registry, session, "project.create", create).find("a project already exists") != std::string::npos);
+		}
+
+		const std::string longName(ProjectConfig::MaxTextLength + 1, 'x');
+		CHECK(RunError(registry, session, "project.create", parameters("Long", longName, "starter")).find("Name must be at most") != std::string::npos);
+		CHECK_FALSE(FileSystem::Exists(temp.GetDirectory() / "Long"));
+		CHECK(RunError(registry, session, "project.create", parameters("Odd", "Odd", "huge")).find("template") != std::string::npos);
+	}
+
+	TEST_CASE("A template that cannot be completed leaves the open project alone and nothing behind")
+	{
+		SueviteTest::TempProject temp("ProjectTemplateFailures");
+		CommandRegistry registry;
+		AutomationSession session;
+		Run(registry, session, "scene.new");
+		Run(registry, session, "scene.save", { { "path", "Assets/Scenes/Open.bscene" } });
+		Ref<Project> open; // a copy: the active project changes below
+		open = Project::GetActive();
+		// Files already there that stop the project once its own are written: a copy of another starter's scene, whose UUID
+		// is the new one's too, and a start scene's sidecar that is none.
+		for (const ProjectTemplates::File& file : ProjectTemplates::GetStarterFiles())
+		{
+			if (file.Path.starts_with("Assets/Scenes/"))
+				temp.WriteFile("starter/Assets/Backup/" + std::string(file.Path.substr(file.Path.rfind('/') + 1)), std::string(file.Contents));
+		}
+		temp.WriteFile("basic/Assets/Scenes/Main.bscene.meta", "not a sidecar");
+		for (const auto& [templateName, blocker, existing] : { std::tuple(std::string("starter"), "Assets/Backup", 2), std::tuple(std::string("basic"), "Assets/Scenes/Main.bscene.meta", 1) })
+		{
+			CAPTURE(templateName);
+			const std::filesystem::path directory = temp.GetDirectory() / templateName;
+			const json create = { { "path", FileSystem::PathToUtf8(directory) }, { "name", "Broken" }, { "template", templateName } };
+			CHECK(RunError(registry, session, "project.create", create).find("Main.bscene") != std::string::npos);
+			CHECK(Project::GetActive() == open);
+			CHECK(session.GetScenePath() == "Assets/Scenes/Open.bscene");
+			int files = 0;
+			for (const auto& entry : std::filesystem::recursive_directory_iterator(directory))
+				files += entry.is_regular_file() && entry.path().filename() != ".gitignore" ? 1 : 0;
+			CHECK(files == existing);
+
+			std::filesystem::remove_all(directory / blocker);
+			CHECK(Run(registry, session, "project.create", create)["scene"] == ProjectTemplates::StartScene);
+			Project::SetActive(open);
+			Run(registry, session, "scene.open", { { "path", "Assets/Scenes/Open.bscene" } });
+		}
+	}
+
+	TEST_CASE("A project whose start scene does not load opens without the previous project's scene")
+	{
+		SueviteTest::TempProject temp("ProjectOpenBrokenScene");
+		CommandRegistry registry;
+		AutomationSession session;
+		const std::string other = FileSystem::PathToUtf8(temp.GetDirectory() / "Other");
+		Run(registry, session, "project.create", { { "path", other }, { "template", "basic" } });
+		Run(registry, session, "project.create", { { "path", FileSystem::PathToUtf8(temp.GetDirectory() / "First") }, { "template", "starter" } });
+		temp.WriteFile("Other/Assets/Scenes/Main.bscene", "{");
+		CHECK_FALSE(RunError(registry, session, "project.open", { { "path", other } }).empty());
+		CHECK(session.GetScenePath().empty());
+		CHECK(session.GetEditScene()->GetEntityCount() == 0);
+	}
+
+	TEST_CASE("scene.new adds a ground only when asked")
+	{
+		SueviteTest::TempProject temp("SceneNewGround");
+		CommandRegistry registry;
+		AutomationSession session;
+		CHECK(Run(registry, session, "scene.new")["entities"] == 3);
+		CHECK(session.GetEditScene()->FindEntityByName("Camera").HasComponent<CameraComponent>());
+		CHECK(session.GetEditScene()->FindEntityByName("Sun").HasComponent<DirectionalLightComponent>());
+		CHECK(session.GetEditScene()->FindEntityByName("Sky").HasComponent<SkyLightComponent>());
+		CHECK(Run(registry, session, "scene.new", { { "ground", true } })["entities"] == 4);
+		Entity ground = session.GetEditScene()->FindEntityByName("Ground");
+		CHECK(ground.HasComponent<BoxColliderComponent>());
+		CHECK(ground.GetComponent<MeshComponent>().Mesh == "builtin://Cube");
+		CHECK(ground.GetTransform().Scale == glm::vec3(20.0f, 1.0f, 20.0f));
+		CHECK(Run(registry, session, "scene.new", { { "empty", true } })["entities"] == 0);
+		CHECK(RunError(registry, session, "scene.new", { { "empty", true }, { "ground", true } }).find("not both") != std::string::npos);
 	}
 
 	// CJK names have no representation in Windows CI's ANSI code page (1252), so each step below fails there when UTF-8

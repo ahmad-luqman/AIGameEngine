@@ -1,0 +1,2116 @@
+{
+	"Entities": [
+		{
+			"Components": {
+				"AudioListener": {
+					"Active": true
+				},
+				"Camera": {
+					"FOV": 55.0,
+					"Far": 1000.0,
+					"FixedAspectRatio": false,
+					"Near": 0.10000000149011612,
+					"OrthoFar": 100.0,
+					"OrthoNear": -100.0,
+					"OrthoSize": 10.0,
+					"Primary": true,
+					"Projection": "Perspective"
+				},
+				"Script": {
+					"Properties": {},
+					"Script": {
+						"Path": "Assets/Scripts/FollowCamera.lua",
+						"UUID": "11375262189331964223"
+					}
+				},
+				"Transform": {
+					"Rotation": [
+						-28.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						6.0,
+						13.0
+					]
+				}
+			},
+			"ID": 16642708358728339609,
+			"Name": "Camera",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"DirectionalLight": {
+					"CastShadows": true,
+					"Color": [
+						1.0,
+						0.949999988079071,
+						0.8600000143051147
+					],
+					"Intensity": 3.0,
+					"ShadowSoftness": 1.0
+				},
+				"Transform": {
+					"Rotation": [
+						-50.00000762939453,
+						30.000001907348633,
+						-2.0289476196921896e-06
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 18213257600913853888,
+			"Name": "Sun",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"SkyLight": {
+					"EnvironmentMap": "",
+					"Intensity": 0.6000000238418579,
+					"Rotation": 0.0,
+					"ShowBackground": true
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 11819704387230431636,
+			"Name": "Sky",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Script": {
+					"Properties": {},
+					"Script": {
+						"Path": "Assets/Scripts/Game.lua",
+						"UUID": "3011787993179434776"
+					}
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 12382402948086109134,
+			"Name": "Game",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"BoxCollider": {
+					"Friction": 0.5,
+					"HalfExtents": [
+						0.5,
+						0.5,
+						0.5
+					],
+					"Offset": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Restitution": 0.0
+				},
+				"Material": {
+					"AlbedoColor": [
+						0.36000001430511475,
+						0.6200000047683716,
+						0.3199999928474426,
+						1.0
+					],
+					"AlbedoMap": "",
+					"Clearcoat": 0.0,
+					"ClearcoatMap": "",
+					"ClearcoatNormalMap": "",
+					"ClearcoatRoughness": 0.0,
+					"ClearcoatRoughnessMap": "",
+					"EmissiveColor": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"EmissiveIntensity": 1.0,
+					"EmissiveMap": "",
+					"Material": "",
+					"Metallic": 0.0,
+					"MetallicRoughnessMap": "",
+					"NormalMap": "",
+					"OcclusionMap": "",
+					"Roughness": 0.8500000238418579,
+					"Transmission": 0.0,
+					"TransmissionMap": "",
+					"UVOffset": [
+						0.0,
+						0.0
+					],
+					"UVRotation": 0.0,
+					"UVScale": [
+						1.0,
+						1.0
+					]
+				},
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": "builtin://Cube",
+					"MeshIndex": 0
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": false,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Static"
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						20.0,
+						1.0,
+						20.0
+					],
+					"Translation": [
+						0.0,
+						-0.5,
+						0.0
+					]
+				}
+			},
+			"ID": 5434562548642174556,
+			"Name": "Ground",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"BoxCollider": {
+					"Friction": 0.5,
+					"HalfExtents": [
+						0.5,
+						0.5,
+						0.5
+					],
+					"Offset": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Restitution": 0.0
+				},
+				"Material": {
+					"AlbedoColor": [
+						0.550000011920929,
+						0.550000011920929,
+						0.6000000238418579,
+						1.0
+					],
+					"AlbedoMap": "",
+					"Clearcoat": 0.0,
+					"ClearcoatMap": "",
+					"ClearcoatNormalMap": "",
+					"ClearcoatRoughness": 0.0,
+					"ClearcoatRoughnessMap": "",
+					"EmissiveColor": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"EmissiveIntensity": 1.0,
+					"EmissiveMap": "",
+					"Material": "",
+					"Metallic": 0.0,
+					"MetallicRoughnessMap": "",
+					"NormalMap": "",
+					"OcclusionMap": "",
+					"Roughness": 0.8500000238418579,
+					"Transmission": 0.0,
+					"TransmissionMap": "",
+					"UVOffset": [
+						0.0,
+						0.0
+					],
+					"UVRotation": 0.0,
+					"UVScale": [
+						1.0,
+						1.0
+					]
+				},
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": "builtin://Cube",
+					"MeshIndex": 0
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": false,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Static"
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						3.0,
+						1.0,
+						3.0
+					],
+					"Translation": [
+						-5.0,
+						0.5,
+						-4.0
+					]
+				}
+			},
+			"ID": 9388988833714061270,
+			"Name": "LowBlock",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"BoxCollider": {
+					"Friction": 0.5,
+					"HalfExtents": [
+						0.5,
+						0.5,
+						0.5
+					],
+					"Offset": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Restitution": 0.0
+				},
+				"Material": {
+					"AlbedoColor": [
+						0.550000011920929,
+						0.550000011920929,
+						0.6000000238418579,
+						1.0
+					],
+					"AlbedoMap": "",
+					"Clearcoat": 0.0,
+					"ClearcoatMap": "",
+					"ClearcoatNormalMap": "",
+					"ClearcoatRoughness": 0.0,
+					"ClearcoatRoughnessMap": "",
+					"EmissiveColor": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"EmissiveIntensity": 1.0,
+					"EmissiveMap": "",
+					"Material": "",
+					"Metallic": 0.0,
+					"MetallicRoughnessMap": "",
+					"NormalMap": "",
+					"OcclusionMap": "",
+					"Roughness": 0.8500000238418579,
+					"Transmission": 0.0,
+					"TransmissionMap": "",
+					"UVOffset": [
+						0.0,
+						0.0
+					],
+					"UVRotation": 0.0,
+					"UVScale": [
+						1.0,
+						1.0
+					]
+				},
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": "builtin://Cube",
+					"MeshIndex": 0
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": false,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Static"
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						3.0,
+						2.0,
+						3.0
+					],
+					"Translation": [
+						-5.0,
+						1.0,
+						-7.5
+					]
+				}
+			},
+			"ID": 12946708179249697248,
+			"Name": "HighBlock",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"CapsuleCollider": {
+					"Friction": 0.5,
+					"HalfHeight": 0.6000000238418579,
+					"Offset": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Radius": 0.4000000059604645,
+					"Restitution": 0.0
+				},
+				"CharacterController": {
+					"GravityFactor": 1.0,
+					"JumpGrace": 0.0,
+					"Layer": "Default",
+					"Mass": 70.0,
+					"MaxStrength": 100.0,
+					"SlopeLimit": 45.0,
+					"StepHeight": 0.30000001192092896
+				},
+				"Script": {
+					"Properties": {},
+					"Script": {
+						"Path": "Assets/Scripts/Player.lua",
+						"UUID": "17706839587933191015"
+					}
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						1.0,
+						4.0
+					]
+				}
+			},
+			"ID": 17479201192882514180,
+			"Name": "Player",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Material": {
+					"AlbedoColor": [
+						0.15000000596046448,
+						0.44999998807907104,
+						0.949999988079071,
+						1.0
+					],
+					"AlbedoMap": "",
+					"Clearcoat": 0.0,
+					"ClearcoatMap": "",
+					"ClearcoatNormalMap": "",
+					"ClearcoatRoughness": 0.0,
+					"ClearcoatRoughnessMap": "",
+					"EmissiveColor": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"EmissiveIntensity": 1.0,
+					"EmissiveMap": "",
+					"Material": "",
+					"Metallic": 0.0,
+					"MetallicRoughnessMap": "",
+					"NormalMap": "",
+					"OcclusionMap": "",
+					"Roughness": 0.4000000059604645,
+					"Transmission": 0.0,
+					"TransmissionMap": "",
+					"UVOffset": [
+						0.0,
+						0.0
+					],
+					"UVRotation": 0.0,
+					"UVScale": [
+						1.0,
+						1.0
+					]
+				},
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": "builtin://Capsule",
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						0.800000011920929,
+						1.0,
+						0.800000011920929
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 8046412040028160617,
+			"Name": "PlayerBody",
+			"Parent": 17479201192882514180
+		},
+		{
+			"Components": {
+				"Prefab": {
+					"Baseline": {
+						"15936936277490044328": {
+							"Components": {
+								"RigidBody": {
+									"AllowSleeping": true,
+									"AngularDamping": 0.05000000074505806,
+									"Continuous": false,
+									"FixedRotation": false,
+									"Friction": 0.5,
+									"FrictionCombine": "Default",
+									"GravityFactor": 1.0,
+									"IsTrigger": true,
+									"Layer": "Default",
+									"LinearDamping": 0.05000000074505806,
+									"Mass": 1.0,
+									"Restitution": 0.0,
+									"RestitutionCombine": "Default",
+									"Type": "Kinematic"
+								},
+								"Script": {
+									"Properties": {},
+									"Script": {
+										"Path": "Assets/Scripts/Coin.lua",
+										"UUID": "2592447693821231420"
+									}
+								},
+								"SphereCollider": {
+									"Friction": 0.5,
+									"Offset": [
+										0.0,
+										0.0,
+										0.0
+									],
+									"OverrideMaterial": false,
+									"Radius": 0.5,
+									"Restitution": 0.0
+								},
+								"Transform": {
+									"Rotation": [
+										0.0,
+										0.0,
+										0.0
+									],
+									"Scale": [
+										1.0,
+										1.0,
+										1.0
+									],
+									"Translation": [
+										-2.0,
+										1.0,
+										1.0
+									]
+								}
+							},
+							"ID": 15936936277490044328,
+							"Name": "Coin",
+							"Parent": 0
+						},
+						"6668035537707967816": {
+							"Components": {
+								"Material": {
+									"AlbedoColor": [
+										1.0,
+										0.7799999713897705,
+										0.20000000298023224,
+										1.0
+									],
+									"AlbedoMap": "",
+									"Clearcoat": 0.0,
+									"ClearcoatMap": "",
+									"ClearcoatNormalMap": "",
+									"ClearcoatRoughness": 0.0,
+									"ClearcoatRoughnessMap": "",
+									"EmissiveColor": [
+										1.0,
+										0.6000000238418579,
+										0.10000000149011612
+									],
+									"EmissiveIntensity": 0.6000000238418579,
+									"EmissiveMap": "",
+									"Material": "",
+									"Metallic": 0.8999999761581421,
+									"MetallicRoughnessMap": "",
+									"NormalMap": "",
+									"OcclusionMap": "",
+									"Roughness": 0.30000001192092896,
+									"Transmission": 0.0,
+									"TransmissionMap": "",
+									"UVOffset": [
+										0.0,
+										0.0
+									],
+									"UVRotation": 0.0,
+									"UVScale": [
+										1.0,
+										1.0
+									]
+								},
+								"Mesh": {
+									"CastShadows": true,
+									"LODDistance": 0.0,
+									"Mesh": "builtin://Cylinder",
+									"MeshIndex": 0
+								},
+								"Transform": {
+									"Rotation": [
+										90.0,
+										0.0,
+										0.0
+									],
+									"Scale": [
+										0.699999988079071,
+										0.07999999821186066,
+										0.699999988079071
+									],
+									"Translation": [
+										0.0,
+										0.0,
+										0.0
+									]
+								}
+							},
+							"ID": 6668035537707967816,
+							"Name": "CoinFace",
+							"Parent": 15936936277490044328
+						}
+					},
+					"Members": {
+						"15936936277490044328": 12926824484585339767,
+						"6668035537707967816": 10094029830660850428
+					},
+					"Prefab": {
+						"Path": "Assets/Prefabs/Coin.bprefab",
+						"UUID": "10133293391649191707"
+					}
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": true,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Kinematic"
+				},
+				"Script": {
+					"Properties": {},
+					"Script": {
+						"Path": "Assets/Scripts/Coin.lua",
+						"UUID": "2592447693821231420"
+					}
+				},
+				"SphereCollider": {
+					"Friction": 0.5,
+					"Offset": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Radius": 0.5,
+					"Restitution": 0.0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						1.0,
+						-1.0
+					]
+				}
+			},
+			"ID": 12926824484585339767,
+			"Name": "Coin",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Material": {
+					"AlbedoColor": [
+						1.0,
+						0.7799999713897705,
+						0.20000000298023224,
+						1.0
+					],
+					"AlbedoMap": "",
+					"Clearcoat": 0.0,
+					"ClearcoatMap": "",
+					"ClearcoatNormalMap": "",
+					"ClearcoatRoughness": 0.0,
+					"ClearcoatRoughnessMap": "",
+					"EmissiveColor": [
+						1.0,
+						0.6000000238418579,
+						0.10000000149011612
+					],
+					"EmissiveIntensity": 0.6000000238418579,
+					"EmissiveMap": "",
+					"Material": "",
+					"Metallic": 0.8999999761581421,
+					"MetallicRoughnessMap": "",
+					"NormalMap": "",
+					"OcclusionMap": "",
+					"Roughness": 0.30000001192092896,
+					"Transmission": 0.0,
+					"TransmissionMap": "",
+					"UVOffset": [
+						0.0,
+						0.0
+					],
+					"UVRotation": 0.0,
+					"UVScale": [
+						1.0,
+						1.0
+					]
+				},
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": "builtin://Cylinder",
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						90.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						0.699999988079071,
+						0.07999999821186066,
+						0.699999988079071
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 10094029830660850428,
+			"Name": "CoinFace",
+			"Parent": 12926824484585339767
+		},
+		{
+			"Components": {
+				"Prefab": {
+					"Baseline": {
+						"15936936277490044328": {
+							"Components": {
+								"RigidBody": {
+									"AllowSleeping": true,
+									"AngularDamping": 0.05000000074505806,
+									"Continuous": false,
+									"FixedRotation": false,
+									"Friction": 0.5,
+									"FrictionCombine": "Default",
+									"GravityFactor": 1.0,
+									"IsTrigger": true,
+									"Layer": "Default",
+									"LinearDamping": 0.05000000074505806,
+									"Mass": 1.0,
+									"Restitution": 0.0,
+									"RestitutionCombine": "Default",
+									"Type": "Kinematic"
+								},
+								"Script": {
+									"Properties": {},
+									"Script": {
+										"Path": "Assets/Scripts/Coin.lua",
+										"UUID": "2592447693821231420"
+									}
+								},
+								"SphereCollider": {
+									"Friction": 0.5,
+									"Offset": [
+										0.0,
+										0.0,
+										0.0
+									],
+									"OverrideMaterial": false,
+									"Radius": 0.5,
+									"Restitution": 0.0
+								},
+								"Transform": {
+									"Rotation": [
+										0.0,
+										0.0,
+										0.0
+									],
+									"Scale": [
+										1.0,
+										1.0,
+										1.0
+									],
+									"Translation": [
+										-2.0,
+										1.0,
+										1.0
+									]
+								}
+							},
+							"ID": 15936936277490044328,
+							"Name": "Coin",
+							"Parent": 0
+						},
+						"6668035537707967816": {
+							"Components": {
+								"Material": {
+									"AlbedoColor": [
+										1.0,
+										0.7799999713897705,
+										0.20000000298023224,
+										1.0
+									],
+									"AlbedoMap": "",
+									"Clearcoat": 0.0,
+									"ClearcoatMap": "",
+									"ClearcoatNormalMap": "",
+									"ClearcoatRoughness": 0.0,
+									"ClearcoatRoughnessMap": "",
+									"EmissiveColor": [
+										1.0,
+										0.6000000238418579,
+										0.10000000149011612
+									],
+									"EmissiveIntensity": 0.6000000238418579,
+									"EmissiveMap": "",
+									"Material": "",
+									"Metallic": 0.8999999761581421,
+									"MetallicRoughnessMap": "",
+									"NormalMap": "",
+									"OcclusionMap": "",
+									"Roughness": 0.30000001192092896,
+									"Transmission": 0.0,
+									"TransmissionMap": "",
+									"UVOffset": [
+										0.0,
+										0.0
+									],
+									"UVRotation": 0.0,
+									"UVScale": [
+										1.0,
+										1.0
+									]
+								},
+								"Mesh": {
+									"CastShadows": true,
+									"LODDistance": 0.0,
+									"Mesh": "builtin://Cylinder",
+									"MeshIndex": 0
+								},
+								"Transform": {
+									"Rotation": [
+										90.0,
+										0.0,
+										0.0
+									],
+									"Scale": [
+										0.699999988079071,
+										0.07999999821186066,
+										0.699999988079071
+									],
+									"Translation": [
+										0.0,
+										0.0,
+										0.0
+									]
+								}
+							},
+							"ID": 6668035537707967816,
+							"Name": "CoinFace",
+							"Parent": 15936936277490044328
+						}
+					},
+					"Members": {
+						"15936936277490044328": 16301729770582141414,
+						"6668035537707967816": 14739835280913587035
+					},
+					"Prefab": {
+						"Path": "Assets/Prefabs/Coin.bprefab",
+						"UUID": "10133293391649191707"
+					}
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": true,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Kinematic"
+				},
+				"Script": {
+					"Properties": {},
+					"Script": {
+						"Path": "Assets/Scripts/Coin.lua",
+						"UUID": "2592447693821231420"
+					}
+				},
+				"SphereCollider": {
+					"Friction": 0.5,
+					"Offset": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Radius": 0.5,
+					"Restitution": 0.0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						5.0,
+						1.0,
+						-1.0
+					]
+				}
+			},
+			"ID": 16301729770582141414,
+			"Name": "Coin",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Material": {
+					"AlbedoColor": [
+						1.0,
+						0.7799999713897705,
+						0.20000000298023224,
+						1.0
+					],
+					"AlbedoMap": "",
+					"Clearcoat": 0.0,
+					"ClearcoatMap": "",
+					"ClearcoatNormalMap": "",
+					"ClearcoatRoughness": 0.0,
+					"ClearcoatRoughnessMap": "",
+					"EmissiveColor": [
+						1.0,
+						0.6000000238418579,
+						0.10000000149011612
+					],
+					"EmissiveIntensity": 0.6000000238418579,
+					"EmissiveMap": "",
+					"Material": "",
+					"Metallic": 0.8999999761581421,
+					"MetallicRoughnessMap": "",
+					"NormalMap": "",
+					"OcclusionMap": "",
+					"Roughness": 0.30000001192092896,
+					"Transmission": 0.0,
+					"TransmissionMap": "",
+					"UVOffset": [
+						0.0,
+						0.0
+					],
+					"UVRotation": 0.0,
+					"UVScale": [
+						1.0,
+						1.0
+					]
+				},
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": "builtin://Cylinder",
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						90.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						0.699999988079071,
+						0.07999999821186066,
+						0.699999988079071
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 14739835280913587035,
+			"Name": "CoinFace",
+			"Parent": 16301729770582141414
+		},
+		{
+			"Components": {
+				"Prefab": {
+					"Baseline": {
+						"15936936277490044328": {
+							"Components": {
+								"RigidBody": {
+									"AllowSleeping": true,
+									"AngularDamping": 0.05000000074505806,
+									"Continuous": false,
+									"FixedRotation": false,
+									"Friction": 0.5,
+									"FrictionCombine": "Default",
+									"GravityFactor": 1.0,
+									"IsTrigger": true,
+									"Layer": "Default",
+									"LinearDamping": 0.05000000074505806,
+									"Mass": 1.0,
+									"Restitution": 0.0,
+									"RestitutionCombine": "Default",
+									"Type": "Kinematic"
+								},
+								"Script": {
+									"Properties": {},
+									"Script": {
+										"Path": "Assets/Scripts/Coin.lua",
+										"UUID": "2592447693821231420"
+									}
+								},
+								"SphereCollider": {
+									"Friction": 0.5,
+									"Offset": [
+										0.0,
+										0.0,
+										0.0
+									],
+									"OverrideMaterial": false,
+									"Radius": 0.5,
+									"Restitution": 0.0
+								},
+								"Transform": {
+									"Rotation": [
+										0.0,
+										0.0,
+										0.0
+									],
+									"Scale": [
+										1.0,
+										1.0,
+										1.0
+									],
+									"Translation": [
+										-2.0,
+										1.0,
+										1.0
+									]
+								}
+							},
+							"ID": 15936936277490044328,
+							"Name": "Coin",
+							"Parent": 0
+						},
+						"6668035537707967816": {
+							"Components": {
+								"Material": {
+									"AlbedoColor": [
+										1.0,
+										0.7799999713897705,
+										0.20000000298023224,
+										1.0
+									],
+									"AlbedoMap": "",
+									"Clearcoat": 0.0,
+									"ClearcoatMap": "",
+									"ClearcoatNormalMap": "",
+									"ClearcoatRoughness": 0.0,
+									"ClearcoatRoughnessMap": "",
+									"EmissiveColor": [
+										1.0,
+										0.6000000238418579,
+										0.10000000149011612
+									],
+									"EmissiveIntensity": 0.6000000238418579,
+									"EmissiveMap": "",
+									"Material": "",
+									"Metallic": 0.8999999761581421,
+									"MetallicRoughnessMap": "",
+									"NormalMap": "",
+									"OcclusionMap": "",
+									"Roughness": 0.30000001192092896,
+									"Transmission": 0.0,
+									"TransmissionMap": "",
+									"UVOffset": [
+										0.0,
+										0.0
+									],
+									"UVRotation": 0.0,
+									"UVScale": [
+										1.0,
+										1.0
+									]
+								},
+								"Mesh": {
+									"CastShadows": true,
+									"LODDistance": 0.0,
+									"Mesh": "builtin://Cylinder",
+									"MeshIndex": 0
+								},
+								"Transform": {
+									"Rotation": [
+										90.0,
+										0.0,
+										0.0
+									],
+									"Scale": [
+										0.699999988079071,
+										0.07999999821186066,
+										0.699999988079071
+									],
+									"Translation": [
+										0.0,
+										0.0,
+										0.0
+									]
+								}
+							},
+							"ID": 6668035537707967816,
+							"Name": "CoinFace",
+							"Parent": 15936936277490044328
+						}
+					},
+					"Members": {
+						"15936936277490044328": 14078456653501105142,
+						"6668035537707967816": 12556815380271372107
+					},
+					"Prefab": {
+						"Path": "Assets/Prefabs/Coin.bprefab",
+						"UUID": "10133293391649191707"
+					}
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": true,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Kinematic"
+				},
+				"Script": {
+					"Properties": {},
+					"Script": {
+						"Path": "Assets/Scripts/Coin.lua",
+						"UUID": "2592447693821231420"
+					}
+				},
+				"SphereCollider": {
+					"Friction": 0.5,
+					"Offset": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Radius": 0.5,
+					"Restitution": 0.0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						6.0,
+						1.0,
+						-7.0
+					]
+				}
+			},
+			"ID": 14078456653501105142,
+			"Name": "Coin",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Material": {
+					"AlbedoColor": [
+						1.0,
+						0.7799999713897705,
+						0.20000000298023224,
+						1.0
+					],
+					"AlbedoMap": "",
+					"Clearcoat": 0.0,
+					"ClearcoatMap": "",
+					"ClearcoatNormalMap": "",
+					"ClearcoatRoughness": 0.0,
+					"ClearcoatRoughnessMap": "",
+					"EmissiveColor": [
+						1.0,
+						0.6000000238418579,
+						0.10000000149011612
+					],
+					"EmissiveIntensity": 0.6000000238418579,
+					"EmissiveMap": "",
+					"Material": "",
+					"Metallic": 0.8999999761581421,
+					"MetallicRoughnessMap": "",
+					"NormalMap": "",
+					"OcclusionMap": "",
+					"Roughness": 0.30000001192092896,
+					"Transmission": 0.0,
+					"TransmissionMap": "",
+					"UVOffset": [
+						0.0,
+						0.0
+					],
+					"UVRotation": 0.0,
+					"UVScale": [
+						1.0,
+						1.0
+					]
+				},
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": "builtin://Cylinder",
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						90.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						0.699999988079071,
+						0.07999999821186066,
+						0.699999988079071
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 12556815380271372107,
+			"Name": "CoinFace",
+			"Parent": 14078456653501105142
+		},
+		{
+			"Components": {
+				"Prefab": {
+					"Baseline": {
+						"15936936277490044328": {
+							"Components": {
+								"RigidBody": {
+									"AllowSleeping": true,
+									"AngularDamping": 0.05000000074505806,
+									"Continuous": false,
+									"FixedRotation": false,
+									"Friction": 0.5,
+									"FrictionCombine": "Default",
+									"GravityFactor": 1.0,
+									"IsTrigger": true,
+									"Layer": "Default",
+									"LinearDamping": 0.05000000074505806,
+									"Mass": 1.0,
+									"Restitution": 0.0,
+									"RestitutionCombine": "Default",
+									"Type": "Kinematic"
+								},
+								"Script": {
+									"Properties": {},
+									"Script": {
+										"Path": "Assets/Scripts/Coin.lua",
+										"UUID": "2592447693821231420"
+									}
+								},
+								"SphereCollider": {
+									"Friction": 0.5,
+									"Offset": [
+										0.0,
+										0.0,
+										0.0
+									],
+									"OverrideMaterial": false,
+									"Radius": 0.5,
+									"Restitution": 0.0
+								},
+								"Transform": {
+									"Rotation": [
+										0.0,
+										0.0,
+										0.0
+									],
+									"Scale": [
+										1.0,
+										1.0,
+										1.0
+									],
+									"Translation": [
+										-2.0,
+										1.0,
+										1.0
+									]
+								}
+							},
+							"ID": 15936936277490044328,
+							"Name": "Coin",
+							"Parent": 0
+						},
+						"6668035537707967816": {
+							"Components": {
+								"Material": {
+									"AlbedoColor": [
+										1.0,
+										0.7799999713897705,
+										0.20000000298023224,
+										1.0
+									],
+									"AlbedoMap": "",
+									"Clearcoat": 0.0,
+									"ClearcoatMap": "",
+									"ClearcoatNormalMap": "",
+									"ClearcoatRoughness": 0.0,
+									"ClearcoatRoughnessMap": "",
+									"EmissiveColor": [
+										1.0,
+										0.6000000238418579,
+										0.10000000149011612
+									],
+									"EmissiveIntensity": 0.6000000238418579,
+									"EmissiveMap": "",
+									"Material": "",
+									"Metallic": 0.8999999761581421,
+									"MetallicRoughnessMap": "",
+									"NormalMap": "",
+									"OcclusionMap": "",
+									"Roughness": 0.30000001192092896,
+									"Transmission": 0.0,
+									"TransmissionMap": "",
+									"UVOffset": [
+										0.0,
+										0.0
+									],
+									"UVRotation": 0.0,
+									"UVScale": [
+										1.0,
+										1.0
+									]
+								},
+								"Mesh": {
+									"CastShadows": true,
+									"LODDistance": 0.0,
+									"Mesh": "builtin://Cylinder",
+									"MeshIndex": 0
+								},
+								"Transform": {
+									"Rotation": [
+										90.0,
+										0.0,
+										0.0
+									],
+									"Scale": [
+										0.699999988079071,
+										0.07999999821186066,
+										0.699999988079071
+									],
+									"Translation": [
+										0.0,
+										0.0,
+										0.0
+									]
+								}
+							},
+							"ID": 6668035537707967816,
+							"Name": "CoinFace",
+							"Parent": 15936936277490044328
+						}
+					},
+					"Members": {
+						"15936936277490044328": 12870071617143488190,
+						"6668035537707967816": 11376954610772620111
+					},
+					"Prefab": {
+						"Path": "Assets/Prefabs/Coin.bprefab",
+						"UUID": "10133293391649191707"
+					}
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": true,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Kinematic"
+				},
+				"Script": {
+					"Properties": {},
+					"Script": {
+						"Path": "Assets/Scripts/Coin.lua",
+						"UUID": "2592447693821231420"
+					}
+				},
+				"SphereCollider": {
+					"Friction": 0.5,
+					"Offset": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Radius": 0.5,
+					"Restitution": 0.0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-5.0,
+						1.899999976158142,
+						-4.0
+					]
+				}
+			},
+			"ID": 12870071617143488190,
+			"Name": "Coin",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Material": {
+					"AlbedoColor": [
+						1.0,
+						0.7799999713897705,
+						0.20000000298023224,
+						1.0
+					],
+					"AlbedoMap": "",
+					"Clearcoat": 0.0,
+					"ClearcoatMap": "",
+					"ClearcoatNormalMap": "",
+					"ClearcoatRoughness": 0.0,
+					"ClearcoatRoughnessMap": "",
+					"EmissiveColor": [
+						1.0,
+						0.6000000238418579,
+						0.10000000149011612
+					],
+					"EmissiveIntensity": 0.6000000238418579,
+					"EmissiveMap": "",
+					"Material": "",
+					"Metallic": 0.8999999761581421,
+					"MetallicRoughnessMap": "",
+					"NormalMap": "",
+					"OcclusionMap": "",
+					"Roughness": 0.30000001192092896,
+					"Transmission": 0.0,
+					"TransmissionMap": "",
+					"UVOffset": [
+						0.0,
+						0.0
+					],
+					"UVRotation": 0.0,
+					"UVScale": [
+						1.0,
+						1.0
+					]
+				},
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": "builtin://Cylinder",
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						90.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						0.699999988079071,
+						0.07999999821186066,
+						0.699999988079071
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 11376954610772620111,
+			"Name": "CoinFace",
+			"Parent": 12870071617143488190
+		},
+		{
+			"Components": {
+				"Prefab": {
+					"Baseline": {
+						"15936936277490044328": {
+							"Components": {
+								"RigidBody": {
+									"AllowSleeping": true,
+									"AngularDamping": 0.05000000074505806,
+									"Continuous": false,
+									"FixedRotation": false,
+									"Friction": 0.5,
+									"FrictionCombine": "Default",
+									"GravityFactor": 1.0,
+									"IsTrigger": true,
+									"Layer": "Default",
+									"LinearDamping": 0.05000000074505806,
+									"Mass": 1.0,
+									"Restitution": 0.0,
+									"RestitutionCombine": "Default",
+									"Type": "Kinematic"
+								},
+								"Script": {
+									"Properties": {},
+									"Script": {
+										"Path": "Assets/Scripts/Coin.lua",
+										"UUID": "2592447693821231420"
+									}
+								},
+								"SphereCollider": {
+									"Friction": 0.5,
+									"Offset": [
+										0.0,
+										0.0,
+										0.0
+									],
+									"OverrideMaterial": false,
+									"Radius": 0.5,
+									"Restitution": 0.0
+								},
+								"Transform": {
+									"Rotation": [
+										0.0,
+										0.0,
+										0.0
+									],
+									"Scale": [
+										1.0,
+										1.0,
+										1.0
+									],
+									"Translation": [
+										-2.0,
+										1.0,
+										1.0
+									]
+								}
+							},
+							"ID": 15936936277490044328,
+							"Name": "Coin",
+							"Parent": 0
+						},
+						"6668035537707967816": {
+							"Components": {
+								"Material": {
+									"AlbedoColor": [
+										1.0,
+										0.7799999713897705,
+										0.20000000298023224,
+										1.0
+									],
+									"AlbedoMap": "",
+									"Clearcoat": 0.0,
+									"ClearcoatMap": "",
+									"ClearcoatNormalMap": "",
+									"ClearcoatRoughness": 0.0,
+									"ClearcoatRoughnessMap": "",
+									"EmissiveColor": [
+										1.0,
+										0.6000000238418579,
+										0.10000000149011612
+									],
+									"EmissiveIntensity": 0.6000000238418579,
+									"EmissiveMap": "",
+									"Material": "",
+									"Metallic": 0.8999999761581421,
+									"MetallicRoughnessMap": "",
+									"NormalMap": "",
+									"OcclusionMap": "",
+									"Roughness": 0.30000001192092896,
+									"Transmission": 0.0,
+									"TransmissionMap": "",
+									"UVOffset": [
+										0.0,
+										0.0
+									],
+									"UVRotation": 0.0,
+									"UVScale": [
+										1.0,
+										1.0
+									]
+								},
+								"Mesh": {
+									"CastShadows": true,
+									"LODDistance": 0.0,
+									"Mesh": "builtin://Cylinder",
+									"MeshIndex": 0
+								},
+								"Transform": {
+									"Rotation": [
+										90.0,
+										0.0,
+										0.0
+									],
+									"Scale": [
+										0.699999988079071,
+										0.07999999821186066,
+										0.699999988079071
+									],
+									"Translation": [
+										0.0,
+										0.0,
+										0.0
+									]
+								}
+							},
+							"ID": 6668035537707967816,
+							"Name": "CoinFace",
+							"Parent": 15936936277490044328
+						}
+					},
+					"Members": {
+						"15936936277490044328": 17024555499623204824,
+						"6668035537707967816": 17696773724550086126
+					},
+					"Prefab": {
+						"Path": "Assets/Prefabs/Coin.bprefab",
+						"UUID": "10133293391649191707"
+					}
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": true,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Kinematic"
+				},
+				"Script": {
+					"Properties": {},
+					"Script": {
+						"Path": "Assets/Scripts/Coin.lua",
+						"UUID": "2592447693821231420"
+					}
+				},
+				"SphereCollider": {
+					"Friction": 0.5,
+					"Offset": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Radius": 0.5,
+					"Restitution": 0.0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-5.0,
+						2.9000000953674316,
+						-7.5
+					]
+				}
+			},
+			"ID": 17024555499623204824,
+			"Name": "Coin",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Material": {
+					"AlbedoColor": [
+						1.0,
+						0.7799999713897705,
+						0.20000000298023224,
+						1.0
+					],
+					"AlbedoMap": "",
+					"Clearcoat": 0.0,
+					"ClearcoatMap": "",
+					"ClearcoatNormalMap": "",
+					"ClearcoatRoughness": 0.0,
+					"ClearcoatRoughnessMap": "",
+					"EmissiveColor": [
+						1.0,
+						0.6000000238418579,
+						0.10000000149011612
+					],
+					"EmissiveIntensity": 0.6000000238418579,
+					"EmissiveMap": "",
+					"Material": "",
+					"Metallic": 0.8999999761581421,
+					"MetallicRoughnessMap": "",
+					"NormalMap": "",
+					"OcclusionMap": "",
+					"Roughness": 0.30000001192092896,
+					"Transmission": 0.0,
+					"TransmissionMap": "",
+					"UVOffset": [
+						0.0,
+						0.0
+					],
+					"UVRotation": 0.0,
+					"UVScale": [
+						1.0,
+						1.0
+					]
+				},
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": "builtin://Cylinder",
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						90.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						0.699999988079071,
+						0.07999999821186066,
+						0.699999988079071
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 17696773724550086126,
+			"Name": "CoinFace",
+			"Parent": 17024555499623204824
+		},
+		{
+			"Components": {
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				"UIRect": {
+					"AnchorMax": [
+						0.0,
+						0.0
+					],
+					"AnchorMin": [
+						0.0,
+						0.0
+					],
+					"ClipChildren": false,
+					"Pivot": [
+						0.0,
+						0.0
+					],
+					"Position": [
+						32.0,
+						24.0
+					],
+					"Rotation": 0.0,
+					"Scale": [
+						1.0,
+						1.0
+					],
+					"Size": [
+						600.0,
+						60.0
+					],
+					"Visible": true
+				},
+				"UIText": {
+					"Color": [
+						1.0,
+						0.8500000238418579,
+						0.30000001192092896,
+						1.0
+					],
+					"Font": "",
+					"FontSize": 40.0,
+					"HorizontalAlign": "Left",
+					"Shadow": true,
+					"Text": "Coins",
+					"VerticalAlign": "Middle",
+					"Wrap": true
+				}
+			},
+			"ID": 12369068206523681766,
+			"Name": "CoinText",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				"UIRect": {
+					"AnchorMax": [
+						0.5,
+						0.5
+					],
+					"AnchorMin": [
+						0.5,
+						0.5
+					],
+					"ClipChildren": false,
+					"Pivot": [
+						0.5,
+						0.5
+					],
+					"Position": [
+						0.0,
+						0.0
+					],
+					"Rotation": 0.0,
+					"Scale": [
+						1.0,
+						1.0
+					],
+					"Size": [
+						1400.0,
+						100.0
+					],
+					"Visible": true
+				},
+				"UIText": {
+					"Color": [
+						1.0,
+						1.0,
+						1.0,
+						1.0
+					],
+					"Font": "",
+					"FontSize": 56.0,
+					"HorizontalAlign": "Center",
+					"Shadow": true,
+					"Text": "",
+					"VerticalAlign": "Middle",
+					"Wrap": true
+				}
+			},
+			"ID": 6550948147966508733,
+			"Name": "MessageText",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				"UIRect": {
+					"AnchorMax": [
+						0.5,
+						1.0
+					],
+					"AnchorMin": [
+						0.5,
+						1.0
+					],
+					"ClipChildren": false,
+					"Pivot": [
+						0.5,
+						1.0
+					],
+					"Position": [
+						0.0,
+						-24.0
+					],
+					"Rotation": 0.0,
+					"Scale": [
+						1.0,
+						1.0
+					],
+					"Size": [
+						1400.0,
+						56.0
+					],
+					"Visible": true
+				},
+				"UIText": {
+					"Color": [
+						1.0,
+						1.0,
+						1.0,
+						0.8500000238418579
+					],
+					"Font": "",
+					"FontSize": 28.0,
+					"HorizontalAlign": "Center",
+					"Shadow": true,
+					"Text": "WASD to move, Space to jump",
+					"VerticalAlign": "Middle",
+					"Wrap": true
+				}
+			},
+			"ID": 2627419576342842528,
+			"Name": "HintText",
+			"Parent": 0
+		}
+	],
+	"Format": "SueviteScene",
+	"Name": "Main",
+	"Physics": {
+		"Gravity": [
+			0.0,
+			-9.8100004196167,
+			0.0
+		],
+		"MaxStepsPerFrame": 8
+	},
+	"Renderer": {
+		"AmbientColor": [
+			0.029999999329447746,
+			0.029999999329447746,
+			0.03500000014901161
+		],
+		"CascadeSplitLambda": 0.8500000238418579,
+		"Exposure": 1.0,
+		"FSR1Enabled": false,
+		"FSR1Sharpness": 0.20000000298023224,
+		"SSAOBias": 0.02500000037252903,
+		"SSAOEnabled": true,
+		"SSAOIntensity": 1.0,
+		"SSAORadius": 0.5,
+		"ShadowBias": 0.001500000013038516,
+		"ShadowDistance": 60.0,
+		"ShadowNormalBias": 0.019999999552965164,
+		"ShadowsEnabled": true,
+		"Tonemapper": "ACES"
+	},
+	"Version": 4
+}
