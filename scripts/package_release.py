@@ -302,6 +302,9 @@ def package_engine(build, stage, output, name, options, target, env):
         # The folder: every executable and library bin/ holds.
         sign_windows([bin_dir], target)
     shutil.copytree(ROOT / "Docs", folder / "Docs", ignore=IGNORED)
+    # Connects MCP clients to the running editor (Docs/MCP.md).
+    (folder / "scripts").mkdir()
+    shutil.copy2(ROOT / "scripts" / "mcp_editor.py", folder / "scripts")
     shutil.copytree(ROOT / "Samples", folder / "Samples", ignore=IGNORED)
     for document in ("README.md", "LICENSE", "THIRD_PARTY_NOTICES.txt"):
         shutil.copy2(ROOT / document, folder)

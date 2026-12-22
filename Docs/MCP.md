@@ -7,7 +7,8 @@ use the same validation path.
 
 ## Headless MCP server
 
-Build Suevite, then configure an MCP client to launch the absolute path to `build/bin/suevite`:
+Configure an MCP client to launch `suevite` by its absolute path: `bin/suevite` in a download, `build/bin/suevite` when you
+built it:
 
 ```json
 {
@@ -37,7 +38,8 @@ non-MCP response to stdout.
 ## Running editor
 
 The editor's existing `127.0.0.1:7420` server also accepts MCP, including all `editor.*` tools. It remains
-a **custom TCP transport**, not an HTTP endpoint. Standard stdio clients can use the included bridge:
+a **custom TCP transport**, not an HTTP endpoint. Standard stdio clients can use the included bridge
+(`scripts/mcp_editor.py`, also in the downloads; it needs Python 3):
 
 ```json
 {

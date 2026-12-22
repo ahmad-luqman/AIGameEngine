@@ -530,6 +530,8 @@ Other rules:
 
 ## Documentation
 
+- Tutorial: `Docs/GettingStarted.md`, for people who never used Suevite. The `GettingStarted` ctest runs its `bash` blocks
+  and puts its `lua` blocks into the starter game; the editor steps are checked by hand when that UI changes.
 - CI: `Docs/CI.md` (the workflows and their shared setup action, caches, what CI does not check).
 - Networking: `Docs/Networking.md` (sessions, the handshake and disconnect reasons, replication, authority, the transport).
 - Shipping: `Docs/Shipping.md` (project identity, export and platform packages, signing, the release pipeline).
