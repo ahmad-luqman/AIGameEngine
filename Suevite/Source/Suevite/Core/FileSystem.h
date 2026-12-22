@@ -101,6 +101,9 @@ namespace Suevite {
 
 		// Also true for a mounted archive's files and the folders that hold them.
 		static bool Exists(const std::filesystem::path& path);
+		// Whether anything on disk is at the path, a link to nothing included, which Exists misses: for what must not replace
+		// it. A path that cannot be looked at counts too.
+		static bool IsTaken(const std::filesystem::path& path);
 		// Inspects root/relative one component at a time, so a linked ancestor directory counts too. Returns true and
 		// sets outEntry at the first symlink, or at the first entry that cannot be inspected (outError set; a
 		// missing entry is not an error). False when the whole path is free of links.

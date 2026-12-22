@@ -9,14 +9,6 @@ namespace Suevite {
 
 	namespace {
 
-		// Whether anything is there, a link to nothing included: neither writing nor cleaning up may replace it. A path that
-		// cannot be looked at counts too.
-		bool IsTaken(const std::filesystem::path& path)
-		{
-			std::error_code error;
-			return std::filesystem::symlink_status(path, error).type() != std::filesystem::file_type::not_found;
-		}
-
 		Ref<Project> WriteProject(const std::filesystem::path& directory, const std::string& name, std::span<const ProjectTemplates::File> files, std::string& outError)
 		{
 			for (const ProjectTemplates::File& file : files)
@@ -63,12 +55,12 @@ namespace Suevite {
 		}
 		std::vector<std::filesystem::path> created{ directory / Project::FileName };
 		// Project::Create refuses an existing project itself, and says so better than the first file in the way would.
-		if (!IsTaken(directory / Project::FileName))
+		if (!FileSystem::IsTaken(directory / Project::FileName))
 		{
 			for (const File& file : files)
 			{
 				const std::filesystem::path target = directory / FileSystem::PathFromUtf8(file.Path);
-				if (IsTaken(target))
+				if (FileSystem::IsTaken(target))
 				{
 					outError = "'" + FileSystem::PathToUtf8(target) + "' already exists (move it away to create the project here)";
 					return nullptr;
@@ -77,7 +69,7 @@ namespace Suevite {
 				// Saving the project gives an asset without a sidecar one.
 				std::filesystem::path sidecar = target;
 				sidecar += ".meta";
-				if (!IsTaken(sidecar))
+				if (!FileSystem::IsTaken(sidecar))
 					created.push_back(sidecar);
 			}
 		}

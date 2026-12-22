@@ -70,13 +70,13 @@ namespace Suevite {
 			outError = "invalid project directory '" + FileSystem::PathToUtf8(directory) + "'";
 			return nullptr;
 		}
-		if (FileSystem::Exists(absolute / FileName))
+		if (FileSystem::IsTaken(absolute / FileName))
 		{
 			outError = "a project already exists in '" + FileSystem::PathToUtf8(absolute) + "'";
 			return nullptr;
 		}
 		// A new project has no actions, so Save writes no input file: one left there would be loaded as its own.
-		if (FileSystem::Exists(absolute / InputFileName))
+		if (FileSystem::IsTaken(absolute / InputFileName))
 		{
 			outError = "'" + FileSystem::PathToUtf8(absolute / InputFileName) + "' already exists (move it away to create a project here)";
 			return nullptr;
