@@ -205,8 +205,8 @@ namespace Suevite {
 	// tests encode invalid records on purpose), so producers check their records with the same functions.
 	namespace NetProtocol {
 
-		// "BRNT", first in a Hello: anything else is not a Suevite client.
-		inline constexpr uint32_t Magic = 0x544E5242u;
+		// "SVNT", first in a Hello: anything else is not a Suevite client.
+		inline constexpr uint32_t Magic = 0x544E5653u;
 		// Bump with every change to the format below.
 		inline constexpr uint32_t Version = 2;
 		// Longest game name or version in a Hello (ProjectConfig::MaxTextLength, checked where both are known).
