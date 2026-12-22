@@ -19,6 +19,7 @@ from EditorGameView import check_game_view
 from EditorThumbnails import EXPECTED_ERRORS, check_thumbnails
 from EditorUI import check_ui
 from EditorAnimationAuthoring import check_animation_authoring
+from EditorFirstLaunch import check_first_launch
 from EditorRagdolls import check_ragdolls
 from PrefabEditing import check_nesting, check_prefabs
 
@@ -31,6 +32,7 @@ def require(value, message):
 def main():
     editor, cli, output = map(lambda value: str(Path(value).resolve()), sys.argv[1:4])
     Path(output).mkdir(parents=True, exist_ok=True)
+    check_first_launch(editor, require, output)
     with tempfile.TemporaryDirectory(prefix="SueviteViewport-") as temp:
         created = subprocess.run([cli, "project.create", json.dumps({"path": temp})], capture_output=True, text=True, timeout=30)
         require(created.returncode == 0, created.stderr)
