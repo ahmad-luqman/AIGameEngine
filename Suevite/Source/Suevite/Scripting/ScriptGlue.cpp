@@ -136,12 +136,17 @@ namespace Suevite {
 
 	}
 
+	std::string GetErrorText(const sol::protected_function_result& result)
+	{
+		const char* text = lua_tostring(result.lua_state(), result.stack_index());
+		return text ? text : "an error that is not text";
+	}
+
 	bool ScriptOwnerScope::Failed(const sol::protected_function_result& result, std::string& outError) const
 	{
 		if (!result.valid())
 		{
-			const sol::error error = result;
-			outError = error.what();
+			outError = GetErrorText(result);
 			return true;
 		}
 		if (const char* stop = m_Context.Budget.GetStop())
@@ -1020,9 +1025,12 @@ namespace Suevite {
 			scene["Instantiate"] = [&context](sol::this_state state, const std::string& prefab, sol::optional<glm::vec3> position, sol::optional<ScriptEntity> parent) -> sol::object {
 				Scene& activeScene = RequireScene(context);
 				Entity parentEntity = parent ? parent->ResolveOrThrow() : Entity{};
+				const std::filesystem::path path = Project::ResolvePath(prefab);
+				if (!Project::IsInside(path))
+					throw std::runtime_error("cannot read prefab '" + prefab + "' (it is outside the project)");
 				std::string error;
 				std::vector<std::string> warnings;
-				Entity root = SceneSerializer::InstantiatePrefab(activeScene, Project::ResolvePath(prefab), prefab, parentEntity, error, &warnings);
+				Entity root = SceneSerializer::InstantiatePrefab(activeScene, path, prefab, parentEntity, error, &warnings);
 				if (!root)
 					throw std::runtime_error(error);
 				// Spawning can repeat every frame: once per prefab and scene says it.
@@ -1931,8 +1939,7 @@ namespace Suevite {
 		const sol::protected_function_result metatable = factory(scriptClass);
 		if (metatable.valid())
 			return metatable.get<sol::table>();
-		const sol::error error = metatable;
-		outError = error.what();
+		outError = GetErrorText(metatable);
 		return std::nullopt;
 	}
 

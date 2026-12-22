@@ -412,6 +412,17 @@ namespace Suevite {
 		return ResolveNativePath(FileSystem::PathFromUtf8(relativePath));
 	}
 
+	bool Project::IsInside(const std::filesystem::path& resolvedPath)
+	{
+		if (!s_ActiveProject)
+			return true;
+		std::filesystem::path root = s_ActiveProject->m_Directory.lexically_normal();
+		if (!root.has_filename()) // a trailing separator
+			root = root.parent_path();
+		const std::filesystem::path relative = resolvedPath.lexically_normal().lexically_relative(root);
+		return !relative.empty() && *relative.begin() != "..";
+	}
+
 	std::string Project::MakeRelative(const std::filesystem::path& absolutePath)
 	{
 		if (!s_ActiveProject)

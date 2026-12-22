@@ -70,10 +70,12 @@ return Player
   ignore collider materials.
 - Destroying entities from any callback is safe: destruction is deferred until the current update ends.
 - `require("Assets.Scripts.Lib.Util")` loads project modules; module names may use any UTF-8 characters on every
-  platform. `package.searchpath` is Lua's own and does not follow the engine's rules: it misses modules inside an
-  exported game's archive and, on Windows, any module whose path (the project folder included) is outside the ANSI code
-  page. `io`, `os`, `dofile` and `loadfile` are
-  not available (scripts cannot touch the file system).
+  platform. Only files inside the project load, whatever `package.path` says.
+- Scripts are kept inside the game: `io`, `os`, `debug`, `dofile`, `loadfile`, `package.loadlib` and
+  `package.searchpath` are not available, native modules do not load, and `load`, `require` and script files take Lua
+  source only, never bytecode. Scripts and prefabs outside the project do not load. Do not change the engine's types
+  (`Vec3`, `Entity` and so on): assigning to them is an error, and `getmetatable` returns `false` for them. Other assets may be named by a path
+  outside the project while you develop; `project.validate` reports them.
 
 ### Hot reload
 
@@ -259,8 +261,7 @@ its base's does unless `position` is given.
 ### Switching scenes
 
 `Scene.Load(path)` replaces the playing scene with the scene file `path` (a project-relative `.bscene`
-inside the project; absolute paths and `..` escapes are rejected, stricter than `Scene.Instantiate`,
-because a scene switch replaces the whole game) at the **end of the current frame**:
+inside the project; absolute paths and `..` escapes are rejected) at the **end of the current frame**:
 
 1. Every entity that is not persistent is destroyed (its `OnDestroy` runs). Entities that `OnDestroy`
    spawns are destroyed too; if they keep spawning more, the survivors are kept after 8 passes and a

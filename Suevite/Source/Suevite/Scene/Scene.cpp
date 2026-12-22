@@ -908,8 +908,8 @@ namespace Suevite {
 			return false;
 		}
 
-		// Only scenes inside the project (stricter than Scene.Instantiate): a scene switch replaces the whole
-		// game, so it must not come from outside it.
+		// Only scenes inside the project, named relative to it (stricter than Scene.Instantiate): a scene switch replaces
+		// the whole game.
 		const std::filesystem::path relative = FileSystem::PathFromUtf8(path).lexically_normal();
 		if (relative.empty() || relative.has_root_name() || relative.has_root_directory() || *relative.begin() == "..")
 		{

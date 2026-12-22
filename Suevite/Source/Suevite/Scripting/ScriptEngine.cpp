@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <cstring>
 #include <exception>
 #include <optional>
 #include <set>
@@ -114,6 +115,7 @@ namespace Suevite {
 		// dots made '/') that names a file in a mounted archive (an exported game's Assets.bpak) or on disk, in template
 		// order (as FileSystem reads one path: the archive's copy first). package.path is UTF-8 (OpenSafeLibraries) and read
 		// through FileSystem, where Lua's own searcher would fopen narrow text, which Windows reads in the ANSI code page.
+		// Scripts may change it, so a file outside the project counts as missing: its text would show in the syntax error.
 		// outNotFound, when given, gets require's "no file" line for each template that names nothing. Runs no Lua.
 		ModuleSearch FindModulePath(std::string_view name, std::string_view templates, std::string* outNotFound)
 		{
@@ -130,7 +132,8 @@ namespace Suevite {
 					candidate.replace(mark, 1, module);
 				const std::filesystem::path file = FileSystem::PathFromUtf8(candidate);
 				std::error_code error;
-				if (FileSystem::FindMounted(file) || std::filesystem::is_regular_file(file, error))
+				const bool inside = Project::IsInside(file);
+				if (inside && (FileSystem::FindMounted(file) || std::filesystem::is_regular_file(file, error)))
 					return { candidate, {} };
 				// Only errors that may hide a file are problems. Others name no module, as a folder named like the template does
 				// ("Tool.lua/", no error): a path through a file ("Tool" a file, probed as "Tool/init.lua"), a name the file
@@ -144,6 +147,8 @@ namespace Suevite {
 					if (!outNotFound->empty())
 						*outNotFound += "\n\t";
 					*outNotFound += "no file '" + candidate + "'";
+					if (!inside)
+						*outNotFound += " (outside the project)";
 				}
 			}
 			return {};
@@ -175,7 +180,7 @@ namespace Suevite {
 					return failed(readError);
 				const std::string_view chunk = SkipFilePrefix(std::string_view(reinterpret_cast<const char*>(source->data()), source->size()));
 				const std::string chunkName = "@" + file;
-				if (luaL_loadbuffer(state, chunk.data(), chunk.size(), chunkName.c_str()) != LUA_OK)
+				if (luaL_loadbufferx(state, chunk.data(), chunk.size(), chunkName.c_str(), "t") != LUA_OK)
 				{
 					const char* message = lua_tostring(state, -1);
 					const std::string reason = message ? message : "?";
@@ -232,6 +237,132 @@ namespace Suevite {
 			return outcome == ModuleOutcome::Loaded ? 2 : 1;
 		}
 
+		// load without binary chunks: Lua runs bytecode unverified, so a crafted one corrupts memory. Upvalue 1 is Lua's own
+		// load. Holds no C++ object, as that may raise an error.
+		int LoadText(lua_State* state)
+		{
+			if (lua_gettop(state) < 3)
+				lua_settop(state, 3); // not more: a fourth argument, even nil, sets the chunk's environment
+			const char* mode = luaL_optstring(state, 3, "bt");
+			lua_pushstring(state, std::strchr(mode, 't') ? "t" : ""); // the empty mode refuses text too, as "b" does
+			lua_replace(state, 3);
+			lua_pushvalue(state, lua_upvalueindex(1));
+			lua_insert(state, 1);
+			lua_call(state, lua_gettop(state) - 1, LUA_MULTRET);
+			return lua_gettop(state);
+		}
+
+		// Reads a script's source. Only from the project: the text would show in a syntax error, and its code would run.
+		std::optional<std::string> ReadScript(const std::string& scriptPath, std::string& outError)
+		{
+			const std::filesystem::path path = Project::ResolvePath(scriptPath);
+			std::string readError = "it is outside the project";
+			std::optional<std::string> source;
+			if (Project::IsInside(path))
+				source = FileSystem::ReadTextFile(path, &readError);
+			if (!source)
+				outError = "cannot read script '" + scriptPath + "' (" + readError + ")";
+			return source;
+		}
+
+		// A type's __gc: scripts can read it off a value and call it on anything. Upvalues: sol2's destructor, the metatable,
+		// and the one that destroyed values get.
+		int DestroyOnce(lua_State* state)
+		{
+			if (lua_type(state, 1) != LUA_TUSERDATA || !lua_getmetatable(state, 1) || !lua_rawequal(state, -1, lua_upvalueindex(2)))
+				return 0;
+			// The value is no longer of its type, for bindings and for the collector. Not without a metatable: sol2 takes such
+			// userdata for any type.
+			lua_pushvalue(state, lua_upvalueindex(3));
+			lua_setmetatable(state, 1);
+			lua_pushvalue(state, lua_upvalueindex(1));
+			lua_pushvalue(state, 1);
+			lua_call(state, 1, 0);
+			return 0;
+		}
+
+		int RefuseTypeChange(lua_State* state)
+		{
+			return luaL_error(state, "the engine's types cannot be changed");
+		}
+
+		// Puts sol2's own data out of scripts' reach, once every binding is registered. It keeps each type's storage in a
+		// global, which bindings point into: a script that cleared it would leave them dangling. Its metatables hold native
+		// pointers, which it would call as whatever a script stored them as; an index a type lacks reads its metatable, so
+		// hiding that is not enough. Only casts between bound base classes need the pointers, and no binding has any.
+		// Its two error handlers stay, as it looks them up as globals: with these pointers gone, a script can only take the
+		// native one away, and the other is an ordinary function.
+		void SealBindings(lua_State* state)
+		{
+			const auto isInternal = [state](int key) {
+				return lua_type(state, key) == LUA_TSTRING && std::string_view(lua_tostring(state, key)).starts_with("sol.");
+			};
+			// Seals the metatable on top. Raw: sol2 lists a type's own table among them, which refuses changes by then.
+			const auto seal = [state](bool readOnly) {
+				const int metatable = lua_gettop(state);
+				for (lua_pushnil(state); lua_next(state, metatable) != 0; lua_pop(state, 1))
+				{
+					if (lua_type(state, -1) != LUA_TLIGHTUSERDATA)
+						continue;
+					lua_pushvalue(state, -2);
+					lua_pushnil(state);
+					lua_rawset(state, metatable);
+				}
+				lua_pushliteral(state, "__gc");
+				if (lua_rawget(state, metatable) == LUA_TFUNCTION && lua_tocfunction(state, -1) != &DestroyOnce)
+				{
+					lua_pushvalue(state, metatable);
+					lua_newtable(state);
+					lua_pushboolean(state, 0);
+					lua_setfield(state, -2, "__metatable");
+					lua_pushcclosure(state, &DestroyOnce, 3);
+					lua_pushliteral(state, "__gc");
+					lua_insert(state, -2);
+					lua_rawset(state, metatable);
+				}
+				lua_settop(state, metatable);
+				lua_pushliteral(state, "__metatable");
+				lua_pushboolean(state, 0);
+				lua_rawset(state, -3);
+				if (readOnly)
+				{
+					lua_pushliteral(state, "__newindex");
+					lua_pushcfunction(state, &RefuseTypeChange);
+					lua_rawset(state, -3);
+				}
+			};
+
+			lua_newtable(state);
+			const int kept = lua_gettop(state);
+			lua_pushglobaltable(state);
+			const int globals = lua_gettop(state);
+			for (lua_pushnil(state); lua_next(state, globals) != 0; lua_pop(state, 1))
+			{
+				if (isInternal(-2) && lua_type(state, -1) == LUA_TUSERDATA)
+				{
+					lua_pushvalue(state, -2);
+					lua_pushvalue(state, -2);
+					lua_rawset(state, kept);
+					// Clearing a field that exists is allowed while iterating.
+					lua_pushvalue(state, -2);
+					lua_pushnil(state);
+					lua_rawset(state, globals);
+				}
+				else if (lua_type(state, -1) == LUA_TTABLE && lua_getmetatable(state, -1))
+				{
+					// A type's own table (Vec3, Entity).
+					seal(true);
+					lua_pop(state, 1);
+				}
+			}
+			lua_pop(state, 1);
+			lua_setfield(state, LUA_REGISTRYINDEX, "Suevite.BindingStorage");
+
+			for (lua_pushnil(state); lua_next(state, LUA_REGISTRYINDEX) != 0; lua_pop(state, 1))
+				if (isInternal(-2) && lua_type(state, -1) == LUA_TTABLE)
+					seal(false);
+		}
+
 		void OpenSafeLibraries(sol::state& lua, LuaWarnings& warnings)
 		{
 			lua_setwarnf(lua.lua_state(), &LuaWarnings::Receive, &warnings);
@@ -242,21 +373,33 @@ namespace Suevite {
 			lua["dofile"] = sol::lua_nil;
 			lua["loadfile"] = sol::lua_nil;
 
-			// UTF-8, which only the engine's searcher (FindModulePath) reads correctly. Lua's own package.searchpath, if a script
-			// calls it, misses modules inside a mounted archive everywhere and, on Windows, any module whose path (the project
-			// folder included) is outside the ANSI code page.
+			// loadlib calls into any native library, and searchpath tells which files exist anywhere (and knows neither archives
+			// nor, on Windows, UTF-8).
+			lua["package"]["loadlib"] = sol::lua_nil;
+			lua["package"]["searchpath"] = sol::lua_nil;
+
+			// UTF-8, which only the engine's searcher (FindModulePath) reads correctly.
 			const std::string base = FileSystem::PathToGenericUtf8(Project::ResolvePath(".").lexically_normal());
 			lua["package"]["path"] = base + "/?.lua;" + base + "/?/init.lua";
 			lua["package"]["cpath"] = "";
-			// Replaces package.searchers[2], Lua's file searcher (after the preload one, before the C ones, which an empty cpath
-			// leaves with nothing to find). Left behind ours, it would add misleading "no file" lines for names it misreads on
-			// Windows, and FindModulePath must stay the one way from a module name to a file, so hot reload finds the same file.
+			// Replaces package.searchers[2], Lua's file searcher (after the preload one). Left behind ours, it would add
+			// misleading "no file" lines for names it misreads on Windows, and FindModulePath must stay the one way from a
+			// module name to a file, so hot reload finds the same file. The two after it load native libraries from
+			// package.cpath, which a script can set, so they go.
 			lua_State* state = lua.lua_state();
+			lua_getglobal(state, "load");
+			lua_pushcclosure(state, &LoadText, 1);
+			lua_setglobal(state, "load");
 			lua_getglobal(state, "package");
 			lua_getfield(state, -1, "searchers");
 			lua_pushvalue(state, -2);
 			lua_pushcclosure(state, &SearchModules, 1);
 			lua_rawseti(state, -2, 2);
+			for (const lua_Integer native : { 4, 3 })
+			{
+				lua_pushnil(state);
+				lua_rawseti(state, -2, native);
+			}
 			lua_pop(state, 2);
 		}
 
@@ -264,15 +407,11 @@ namespace Suevite {
 		std::optional<sol::table> LoadScriptClass(ScriptContext& context, sol::state& lua, UUID owner, const char* callback, const std::string& scriptPath, std::string& outError)
 		{
 			ScriptOwnerScope scope(context, owner, callback);
-			std::string readError;
-			const auto source = FileSystem::ReadTextFile(Project::ResolvePath(scriptPath), &readError);
+			const auto source = ReadScript(scriptPath, outError);
 			if (!source)
-			{
-				outError = "cannot read script '" + scriptPath + "' (" + readError + ")";
 				return std::nullopt;
-			}
 
-			sol::load_result chunk = lua.load(*source, "@" + scriptPath);
+			sol::load_result chunk = lua.load(*source, "@" + scriptPath, sol::load_mode::text);
 			if (!chunk.valid())
 			{
 				const sol::error error = chunk;
@@ -730,8 +869,7 @@ namespace Suevite {
 					Release(engine, owner->second);
 					impl.ModuleOwners.erase(owner);
 				}
-				const sol::error error = result;
-				throw std::runtime_error(error.what());
+				throw std::runtime_error(GetErrorText(result));
 			}
 			impl.FailedRequires.erase(module);
 			sol::variadic_results values;
@@ -931,6 +1069,7 @@ namespace Suevite {
 		m_Impl->Context.ResetRandom(scene->GetRandomSeed());
 		m_Impl->Context.Host = m_Impl.get();
 		RegisterScriptBindings(m_Impl->Lua, m_Impl->Context);
+		SealBindings(m_Impl->Lua.lua_state());
 
 		// A module runs its top level once, for whichever script requires it first: what that code starts belongs to the
 		// module (ScriptClassLoader::Require), not to that script's class, so reloading the class does not end it. The
@@ -1636,9 +1775,9 @@ namespace Suevite {
 	{
 		sol::state& lua = m_Impl->Lua;
 		// Try as an expression first so "Scene.GetEntityCount()" returns its value.
-		sol::load_result chunk = lua.load("return " + code, "=console");
+		sol::load_result chunk = lua.load("return " + code, "=console", sol::load_mode::text);
 		if (!chunk.valid())
-			chunk = lua.load(code, "=console");
+			chunk = lua.load(code, "=console", sol::load_mode::text);
 		if (!chunk.valid())
 		{
 			const sol::error error = chunk;
@@ -1664,15 +1803,11 @@ namespace Suevite {
 
 	bool ScriptEngine::CheckSyntax(const std::string& scriptPath, std::string& outError)
 	{
-		std::string readError;
-		const auto source = FileSystem::ReadTextFile(Project::ResolvePath(scriptPath), &readError);
+		const auto source = ReadScript(scriptPath, outError);
 		if (!source)
-		{
-			outError = "cannot read script '" + scriptPath + "' (" + readError + ")";
 			return false;
-		}
 		sol::state lua{ sol::default_at_panic, &MemoryTracker::LuaAllocator };
-		const sol::load_result chunk = lua.load(*source, "@" + scriptPath);
+		const sol::load_result chunk = lua.load(*source, "@" + scriptPath, sol::load_mode::text);
 		if (!chunk.valid())
 		{
 			const sol::error error = chunk;
@@ -1691,6 +1826,7 @@ namespace Suevite {
 		// Running the file is how its Properties are found, which the inspector, component.set and project.validate ask for.
 		context.Budget.Install(lua, GetInstructionLimit());
 		RegisterScriptBindings(lua, context);
+		SealBindings(lua.lua_state());
 
 		const auto scriptClass = LoadScriptClass(context, lua, UUID(0), "property discovery", scriptPath, outError);
 		if (!scriptClass)
