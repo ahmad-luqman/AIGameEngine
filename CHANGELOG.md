@@ -23,4 +23,5 @@ them) and please report what goes wrong.
   with checks an agent can assert on.
 - **Export** to a macOS app, a Windows executable or a Linux AppImage (made with `appimagetool`), with the licenses of the
   third-party code in it.
-- **A starter game** for new projects and a [tutorial](Docs/GettingStarted.md).
+- **A starter game** for new projects, which the editor offers to open or create when it starts without one, and a
+  [tutorial](Docs/GettingStarted.md).
