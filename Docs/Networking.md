@@ -1,6 +1,6 @@
 # Networking
 
-Breccia's multiplayer is client-server with an authoritative host. The host owns the shared state: it runs the game,
+Suevite's multiplayer is client-server with an authoritative host. The host owns the shared state: it runs the game,
 admits clients, and sends each of them the entities marked `Networked` as snapshots. Clients show that state and send
 back only what they have authority over, the inputs of the characters they predict, and script messages. This page covers
 the transport, sessions and replication, interpolation, prediction and lag compensation, and the `net.*` automation
@@ -14,16 +14,16 @@ The runtime hosts or joins a session from its command line:
 
 ```bash
 # A listen server: the game in a window, hosting on UDP port 7777.
-BrecciaRuntime --project MyGame --host 7777
+SueviteRuntime --project MyGame --host 7777
 # A dedicated server: no window or GPU, paced to the frame rate.
-BrecciaRuntime --project MyGame --headless --host 7777
+SueviteRuntime --project MyGame --headless --host 7777
 # A client. The port defaults to the project's Network.Port.
-BrecciaRuntime --project MyGame --connect 192.168.1.20:7777
+SueviteRuntime --project MyGame --connect 192.168.1.20:7777
 ```
 
 Scripts start sessions too (`Network.Host`, `Network.Connect`, `Network.Disconnect`), and the editor's Play can host or
 join over UDP (the toolbar's Network button), so the editor and runtimes play together. `Game.IsHeadless()` says the
-game renders nothing and has no window (`--headless`, or the `breccia` CLI); with `Network.IsHost()` it tells a dedicated
+game renders nothing and has no window (`--headless`, or the `suevite` CLI); with `Network.IsHost()` it tells a dedicated
 server, where a game usually spawns no player for the host. `--host 0` lets the system pick a
 free port; the log says which (`Network: hosting on UDP port N`). Headless runs with a
 network session sleep out the rest of each frame instead of spinning a core. With `--frames`, a client that is not
@@ -293,5 +293,5 @@ version 2 (`NetProtocol::Version`): Networking I's peers are refused with `Proto
 the wall clock and seeded, so a fixed-timestep test replays exactly. `Tests/Source/NetworkTests.cpp` runs a host and
 several clients in one process over it, covering spawns, updates, despawns, ownership, refusals, timeouts, a lossy
 reordering link, the bandwidth budget and kinematic driving; `NetworkGameplayTests.cpp` covers script messages and RPCs,
-connection events, interpolation, prediction, lag compensation, the Lua API and the `net.*` commands. The `NetworkSession` ctest runs two `BrecciaRuntime`
+connection events, interpolation, prediction, lag compensation, the Lua API and the `net.*` commands. The `NetworkSession` ctest runs two `SueviteRuntime`
 processes over real UDP on a port the system picks.

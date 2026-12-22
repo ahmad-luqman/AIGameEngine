@@ -1,12 +1,12 @@
 #include <doctest/doctest.h>
 
-#include <Breccia/Asset/AssetManager.h>
-#include <Breccia/Core/JobSystem.h>
-#include <Breccia/Core/MemoryTracker.h>
+#include <Suevite/Asset/AssetManager.h>
+#include <Suevite/Core/JobSystem.h>
+#include <Suevite/Core/MemoryTracker.h>
 
 #include <sol/sol.hpp>
 
-using namespace Breccia;
+using namespace Suevite;
 
 TEST_SUITE("Memory")
 {

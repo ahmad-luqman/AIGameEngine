@@ -1,23 +1,23 @@
 #include <doctest/doctest.h>
 
-#include <Breccia/Asset/AssetManager.h>
-#include <Breccia/Core/JobSystem.h>
-#include <Breccia/Core/JsonUtils.h>
-#include <Breccia/Core/Log.h>
-#include <Breccia/Core/Platform.h>
-#include <Breccia/Physics/DirtySet.h>
-#include <Breccia/Physics/PhysicsJobs.h>
-#include <Breccia/Physics/PhysicsLayers.h>
-#include <Breccia/Physics/PhysicsWorld.h>
-#include <Breccia/Physics/WarningLog.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/Scene.h>
+#include <Suevite/Asset/AssetManager.h>
+#include <Suevite/Core/JobSystem.h>
+#include <Suevite/Core/JsonUtils.h>
+#include <Suevite/Core/Log.h>
+#include <Suevite/Core/Platform.h>
+#include <Suevite/Physics/DirtySet.h>
+#include <Suevite/Physics/PhysicsJobs.h>
+#include <Suevite/Physics/PhysicsLayers.h>
+#include <Suevite/Physics/PhysicsWorld.h>
+#include <Suevite/Physics/WarningLog.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/Scene.h>
 
 #include "TestUtils.h"
 
 #include <nlohmann/json.hpp>
 
-#if !defined(BR_PLATFORM_WINDOWS)
+#if !defined(SV_PLATFORM_WINDOWS)
 	#include <pthread.h>
 	#include <signal.h>
 #endif
@@ -42,7 +42,7 @@
 #include <thread>
 #include <vector>
 
-using namespace Breccia;
+using namespace Suevite;
 
 namespace {
 
@@ -125,7 +125,7 @@ namespace {
 	// Log messages containing text since the history's total count was `since`.
 
 	// Writes a glTF with one triangle-list primitive. Returns its asset key.
-	std::string WriteMeshGltf(const BrecciaTest::TempProject& project, const std::string& file, const std::vector<float>& positions, const std::vector<uint16_t>& indices)
+	std::string WriteMeshGltf(const SueviteTest::TempProject& project, const std::string& file, const std::vector<float>& positions, const std::vector<uint16_t>& indices)
 	{
 		std::string buffer(reinterpret_cast<const char*>(positions.data()), positions.size() * sizeof(float));
 		const size_t indexOffset = buffer.size();
@@ -145,7 +145,7 @@ namespace {
 
 		const nlohmann::json gltf = {
 			{ "asset", { { "version", "2.0" } } },
-			{ "buffers", { { { "byteLength", buffer.size() }, { "uri", "data:application/octet-stream;base64," + BrecciaTest::Base64(buffer.data(), buffer.size()) } } } },
+			{ "buffers", { { { "byteLength", buffer.size() }, { "uri", "data:application/octet-stream;base64," + SueviteTest::Base64(buffer.data(), buffer.size()) } } } },
 			{ "bufferViews", { { { "buffer", 0 }, { "byteOffset", 0 }, { "byteLength", indexOffset } }, { { "buffer", 0 }, { "byteOffset", indexOffset }, { "byteLength", buffer.size() - indexOffset } } } },
 			{ "accessors", { { { "bufferView", 0 }, { "componentType", 5126 }, { "count", positions.size() / 3 }, { "type", "VEC3" }, { "min", { min.x, min.y, min.z } }, { "max", { max.x, max.y, max.z } } }, { { "bufferView", 1 }, { "componentType", 5123 }, { "count", indices.size() }, { "type", "SCALAR" } } } },
 			{ "meshes", { { { "primitives", { { { "attributes", { { "POSITION", 0 } } }, { "indices", 1 } } } } } } },
@@ -158,7 +158,7 @@ namespace {
 
 	// Writes a glTF holding a unit cube spanning x = 0.5..1.5 (off-centre, so mirroring shows) plus one vertex at
 	// x = 10 that no triangle uses. Returns its asset key.
-	std::string WriteOffsetCubeGltf(const BrecciaTest::TempProject& project)
+	std::string WriteOffsetCubeGltf(const SueviteTest::TempProject& project)
 	{
 		std::vector<float> positions;
 		for (int i = 0; i < 8; i++)
@@ -217,7 +217,7 @@ TEST_SUITE("Physics")
 	{
 		// PhysicsJobFailure ctest runs each mode in a subprocess; a regression must time out/fail,
 		// never kill the main unit-test process. Initialize Jolt globals without creating a scene/world.
-		const auto mode = Platform::GetEnvVar("BRECCIA_TEST_PHYSICS_FAILURE");
+		const auto mode = Platform::GetEnvVar("SUEVITE_TEST_PHYSICS_FAILURE");
 		if (!mode)
 		{
 			MESSAGE("Fatal physics paths require the PhysicsJobFailure subprocess ctest (Python3)");
@@ -362,7 +362,7 @@ TEST_SUITE("Physics")
 		PhysicsInternal::ReleaseJolt();
 	}
 
-#if !defined(BR_PLATFORM_WINDOWS)
+#if !defined(SV_PLATFORM_WINDOWS)
 	namespace {
 
 		std::atomic<int> s_SignalsHandled = 0;
@@ -436,9 +436,9 @@ TEST_SUITE("Physics")
 		// Called directly: the breakpoint is in JPH_ASSERT, which acts on the returned true.
 		CHECK(JPH::AssertFailed("count > 0", "no bodies", "Jolt/Physics/Body.cpp", 7));
 		CHECK(JPH::AssertFailed("index < size", nullptr, "Jolt/Core/Array.h", 9));
-		CHECK(BrecciaTest::CountLogMessages(since, "[Jolt] Assertion 'count > 0' failed at Jolt/Physics/Body.cpp:7: no bodies") == 1);
-		CHECK(BrecciaTest::CountLogMessages(since, "[Jolt] Assertion 'index < size' failed at Jolt/Core/Array.h:9") == 1);
-		CHECK(BrecciaTest::CountLogMessages(since, "Jolt/Core/Array.h:9:") == 0);
+		CHECK(SueviteTest::CountLogMessages(since, "[Jolt] Assertion 'count > 0' failed at Jolt/Physics/Body.cpp:7: no bodies") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "[Jolt] Assertion 'index < size' failed at Jolt/Core/Array.h:9") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "Jolt/Core/Array.h:9:") == 0);
 		PhysicsInternal::ReleaseJolt();
 	}
 #endif
@@ -464,15 +464,15 @@ TEST_SUITE("Physics")
 		fewPairs.MaxBodyPairs = 4;
 		fewPairs.MaxContactConstraints = 4;
 		run(fewPairs);
-		CHECK(BrecciaTest::CountLogMessages(since, "too many body pairs touching at once (MaxBodyPairs is 4)") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "too many body pairs touching at once (MaxBodyPairs is 4)") == 1);
 
 		PhysicsCapacity fewContacts;
 		fewContacts.MaxContactConstraints = 4;
 		run(fewContacts);
-		CHECK(BrecciaTest::CountLogMessages(since, "too many contact constraints touching at once (MaxContactConstraints is 4)") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "too many contact constraints touching at once (MaxContactConstraints is 4)") == 1);
 		// Each world reports for itself.
 		run(fewContacts);
-		CHECK(BrecciaTest::CountLogMessages(since, "too many contact constraints touching at once (MaxContactConstraints is 4)") == 2);
+		CHECK(SueviteTest::CountLogMessages(since, "too many contact constraints touching at once (MaxContactConstraints is 4)") == 2);
 	}
 
 	TEST_CASE("A floor covered in boxes keeps every contact")
@@ -493,7 +493,7 @@ TEST_SUITE("Physics")
 		world.Start();
 		for (int i = 0; i < 6; i++)
 			world.Step(Step);
-		CHECK(BrecciaTest::CountLogMessages(since, "too many") == 0);
+		CHECK(SueviteTest::CountLogMessages(since, "too many") == 0);
 		// 0.05 m below where they rest by now, had they lost the floor.
 		CHECK(std::ranges::all_of(boxes, [](Entity box) { return box.GetTransform().Translation.y > 0.48f; }));
 	}
@@ -514,7 +514,7 @@ TEST_SUITE("Physics")
 		for (int i = 0; i < 10; i++)
 			world.Step(Step);
 		CHECK(world.GetBodyCount() == 9);
-		CHECK(BrecciaTest::CountLogMessages(since, "(MaxContactConstraints is 4)") >= 1);
+		CHECK(SueviteTest::CountLogMessages(since, "(MaxContactConstraints is 4)") >= 1);
 	}
 
 	TEST_CASE("A step that outgrows its working memory block carries on with malloc")
@@ -543,19 +543,19 @@ TEST_SUITE("Physics")
 			joined.Report(entity, { "first", "second" });
 			perLine.Report(entity, { "first", "second" });
 		}
-		CHECK(BrecciaTest::CountLogMessages(since, "Physics: entity 'Warned': first; second") == 1);
-		CHECK(BrecciaTest::CountLogMessages(since, "Physics: joint on 'Warned': first") == 1);
-		CHECK(BrecciaTest::CountLogMessages(since, "Physics: joint on 'Warned': second") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "Physics: entity 'Warned': first; second") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "Physics: joint on 'Warned': first") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "Physics: joint on 'Warned': second") == 1);
 
 		// A different set is logged; clearing and repeating logs the same set again.
 		joined.Report(entity, { "third" });
 		joined.Report(entity, {});
 		joined.Report(entity, { "third" });
-		CHECK(BrecciaTest::CountLogMessages(since, "Physics: entity 'Warned': third") == 2);
+		CHECK(SueviteTest::CountLogMessages(since, "Physics: entity 'Warned': third") == 2);
 		// Forgetting the entity (it was destroyed) also logs the next report.
 		perLine.Forget(entity.GetUUID());
 		perLine.Report(entity, { "first", "second" });
-		CHECK(BrecciaTest::CountLogMessages(since, "Physics: joint on 'Warned': first") == 2);
+		CHECK(SueviteTest::CountLogMessages(since, "Physics: joint on 'Warned': first") == 2);
 	}
 
 	TEST_CASE("RecreateBody rejects foreign entities with matching UUIDs and different registry handles")
@@ -638,7 +638,7 @@ TEST_SUITE("Physics")
 
 	TEST_CASE("Shape resize reports lost compound children once and again after recovery")
 	{
-		BrecciaTest::TempProject project("ResizeWarnings");
+		SueviteTest::TempProject project("ResizeWarnings");
 		for (bool character : { false, true })
 		{
 			Scene scene;
@@ -661,14 +661,14 @@ TEST_SUITE("Physics")
 				entity.GetTransform().Scale = glm::vec3(scale);
 				scene.OnUpdate(Step);
 			}
-			CHECK(BrecciaTest::CountLogMessages(since, "Physics: resized entity 'ResizedCompound': MeshCollider ignored") == 1);
+			CHECK(SueviteTest::CountLogMessages(since, "Physics: resized entity 'ResizedCompound': MeshCollider ignored") == 1);
 			mesh.Mesh = "builtin://Cube";
 			entity.GetTransform().Scale = glm::vec3(1.0f);
 			scene.OnUpdate(Step);
 			mesh.Mesh = "Assets/Models/Missing.gltf";
 			entity.GetTransform().Scale = glm::vec3(2.0f);
 			scene.OnUpdate(Step);
-			CHECK(BrecciaTest::CountLogMessages(since, "Physics: resized entity 'ResizedCompound': MeshCollider ignored") == 2);
+			CHECK(SueviteTest::CountLogMessages(since, "Physics: resized entity 'ResizedCompound': MeshCollider ignored") == 2);
 			CHECK((character ? scene.GetPhysicsWorld()->HasCharacter(entity) : scene.GetPhysicsWorld()->HasBody(entity)));
 			scene.OnSimulationStop();
 		}
@@ -765,7 +765,7 @@ TEST_SUITE("Physics")
 
 	TEST_CASE("Physics uses the active project's layers unless the scene overrides them")
 	{
-		BrecciaTest::TempProject temp("PhysicsProjectLayers");
+		SueviteTest::TempProject temp("PhysicsProjectLayers");
 		REQUIRE(temp.IsValid());
 		std::string error;
 		PhysicsLayers& projectLayers = Project::GetActive()->GetConfig().Physics;
@@ -789,7 +789,7 @@ TEST_SUITE("Physics")
 		overridden.SetPhysicsLayers(PhysicsLayers());
 		const uint64_t since = Log::GetHistory().GetTotalCount();
 		CHECK(fall(overridden) == doctest::Approx(0.5f).epsilon(0.02));
-		CHECK(BrecciaTest::CountLogMessages(since, "unknown physics layer 'Ghost'") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "unknown physics layer 'Ghost'") == 1);
 		const Ref<Scene> source = CreateRef<Scene>();
 		source->SetPhysicsLayers(PhysicsLayers());
 		CHECK(Scene::Copy(source)->GetPhysicsLayers().has_value());
@@ -821,7 +821,7 @@ TEST_SUITE("Physics")
 
 	TEST_CASE("A running world keeps the layers it started with")
 	{
-		BrecciaTest::TempProject temp("PhysicsLayersSnapshot");
+		SueviteTest::TempProject temp("PhysicsLayersSnapshot");
 		REQUIRE(temp.IsValid());
 		Scene scene;
 		CreateGround(scene);
@@ -854,7 +854,7 @@ TEST_SUITE("Physics")
 			box.AddOrReplaceComponent<RigidBodyComponent>(box.GetComponent<RigidBodyComponent>());
 			Simulate(scene, Step);
 		}
-		CHECK(BrecciaTest::CountLogMessages(since, "unknown physics layer 'Missing'") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "unknown physics layer 'Missing'") == 1);
 		Simulate(scene, 1.0f);
 		CHECK(box.GetTransform().Translation.y == doctest::Approx(0.5f).epsilon(0.02));
 
@@ -956,7 +956,7 @@ TEST_SUITE("Physics")
 		const uint64_t since = Log::GetHistory().GetTotalCount();
 		scene.OnSimulationStart();
 		Simulate(scene, 3.0f);
-		CHECK(BrecciaTest::CountLogMessages(since, "AllowSleeping only affects dynamic and kinematic bodies") == 2);
+		CHECK(SueviteTest::CountLogMessages(since, "AllowSleeping only affects dynamic and kinematic bodies") == 2);
 		// Triggers never sleep, whatever the setting (the dynamic triggers float in place: they collide with nothing).
 		CHECK_FALSE(scene.GetPhysicsWorld()->IsBodySleeping(trigger));
 		CHECK_FALSE(scene.GetPhysicsWorld()->IsBodySleeping(defaultTrigger));
@@ -990,7 +990,7 @@ TEST_SUITE("Physics")
 		const uint64_t since = Log::GetHistory().GetTotalCount();
 		scene.OnSimulationStart();
 		Simulate(scene, 0.1f);
-		CHECK(BrecciaTest::CountLogMessages(since, "Continuous only affects dynamic bodies") == 2);
+		CHECK(SueviteTest::CountLogMessages(since, "Continuous only affects dynamic bodies") == 2);
 		scene.OnSimulationStop();
 	}
 
@@ -1285,8 +1285,8 @@ TEST_SUITE("Physics")
 
 		const uint64_t since = Log::GetHistory().GetTotalCount();
 		scene.OnSimulationStart();
-		CHECK(BrecciaTest::CountLogMessages(since, "Restitution must be between 0 and 1") == 1);
-		CHECK(BrecciaTest::CountLogMessages(since, "Friction must not be negative") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "Restitution must be between 0 and 1") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "Friction must not be negative") == 1);
 		float highest = 0.0f;
 		for (int i = 0; i < 240; i++)
 		{
@@ -1422,9 +1422,9 @@ TEST_SUITE("Physics")
 
 		const uint64_t since = Log::GetHistory().GetTotalCount();
 		scene.OnSimulationStart();
-		CHECK(BrecciaTest::CountLogMessages(since, "BoxCollider Friction must not be negative") == 1);
-		CHECK(BrecciaTest::CountLogMessages(since, "BoxCollider Restitution must be between 0 and 1") == 1);
-		CHECK(BrecciaTest::CountLogMessages(since, "SphereCollider") == 0);
+		CHECK(SueviteTest::CountLogMessages(since, "BoxCollider Friction must not be negative") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "BoxCollider Restitution must be between 0 and 1") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "SphereCollider") == 0);
 		scene.OnSimulationStop();
 	}
 
@@ -1690,7 +1690,7 @@ TEST_SUITE("Physics")
 		spinner.GetTransform().Scale = glm::vec3(0.0f);
 		parent.GetTransform().Scale = glm::vec3(0.0f);
 		Simulate(scene, 0.5f);
-		CHECK(BrecciaTest::CountLogMessages(since, "'Box' has a degenerate transform (e.g. a zero scale); its body keeps its shape") == 2);
+		CHECK(SueviteTest::CountLogMessages(since, "'Box' has a degenerate transform (e.g. a zero scale); its body keeps its shape") == 2);
 		CHECK(physics.HasBody(spinner));
 		// Composing a pose under a zero-scaled parent would invert a singular matrix.
 		const glm::vec3 childAt = child.GetTransform().Translation;
@@ -2037,13 +2037,13 @@ TEST_SUITE("Physics")
 			scene.OnUpdate(Step);
 		}
 		CHECK(scene.GetPhysicsWorld()->HasJoint(ball));
-		CHECK(BrecciaTest::CountLogMessages(before, "MotorMode has no effect on point joints") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "missing entity 999") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "MotorMode has no effect on point joints") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "missing entity 999") == 1);
 
 		// A different problem is reported again.
 		SetJoint(orphan, [](JointComponent& joint) { joint.ConnectedEntity = 998; });
 		scene.OnUpdate(Step);
-		CHECK(BrecciaTest::CountLogMessages(before, "missing entity 998") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "missing entity 998") == 1);
 		scene.OnSimulationStop();
 	}
 
@@ -2088,9 +2088,9 @@ TEST_SUITE("Physics")
 		REQUIRE(physics.HasJoint(excludesRest));
 		REQUIRE(physics.HasJoint(slider));
 		REQUIRE(physics.HasJoint(weight));
-		CHECK(BrecciaTest::CountLogMessages(before, "must satisfy -180") == 2);
-		CHECK(BrecciaTest::CountLogMessages(before, "must satisfy LimitMin <= 0") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "must satisfy 0 <= LimitMin") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "must satisfy -180") == 2);
+		CHECK(SueviteTest::CountLogMessages(before, "must satisfy LimitMin <= 0") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "must satisfy 0 <= LimitMin") == 1);
 
 		physics.SetLinearVelocity(slider, { -2.0f, 0.0f, 0.0f });
 		Simulate(scene, 1.0f);
@@ -2108,8 +2108,8 @@ TEST_SUITE("Physics")
 		});
 		scene.OnUpdate(Step);
 		CHECK(physics.HasJoint(inverted));
-		CHECK(BrecciaTest::CountLogMessages(during, "must satisfy -180") == 1);
-		CHECK(BrecciaTest::CountLogMessages(during, "pull the anchors together") == 1);
+		CHECK(SueviteTest::CountLogMessages(during, "must satisfy -180") == 1);
+		CHECK(SueviteTest::CountLogMessages(during, "pull the anchors together") == 1);
 		scene.OnSimulationStop();
 	}
 
@@ -2478,9 +2478,9 @@ TEST_SUITE("Physics")
 		PhysicsWorld& physics = *scene.GetPhysicsWorld();
 		Simulate(scene, 2.0f);
 		CHECK(physics.GetJointPosition(pendulum).value() == doctest::Approx(-30.0f).epsilon(0.05));
-		CHECK(BrecciaTest::CountLogMessages(before, "no effect on point joints") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "LimitSpringFrequency, LimitSpringDamping have no effect without UseLimits") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "LimitSpringDamping -1 is negative") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "no effect on point joints") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "LimitSpringFrequency, LimitSpringDamping have no effect without UseLimits") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "LimitSpringDamping -1 is negative") == 1);
 
 		// Softening the limit keeps the rest pose (a rebuild would measure from the current angle): the
 		// pendulum sinks past -30 degrees and its angle is still measured from where it started.
@@ -2531,7 +2531,7 @@ TEST_SUITE("Physics")
 		CHECK(coneMax == doctest::Approx(20.0f).epsilon(0.1));
 		CHECK(freeMax > 60.0f);
 		CHECK(physics.HasJoint(clamped));
-		CHECK(BrecciaTest::CountLogMessages(before, "LimitMin has no effect on cone joints") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "LimitMin has no effect on cone joints") == 1);
 		CHECK(physics.GetJointPosition(cone) == std::nullopt);
 
 		// Widening the cone in place lets the next push swing further.
@@ -2620,7 +2620,7 @@ TEST_SUITE("Physics")
 		CHECK(twistMax == doctest::Approx(20.0f).epsilon(0.1));
 		CHECK(glm::degrees(glm::angle(freeTwist.GetTransform().Rotation)) > 90.0f);
 		CHECK(swingMax == doctest::Approx(30.0f).epsilon(0.1));
-		CHECK(BrecciaTest::CountLogMessages(before, "six-DOF swing") == 0);
+		CHECK(SueviteTest::CountLogMessages(before, "six-DOF swing") == 0);
 		CHECK(physics.GetJointPosition(twist) == std::nullopt);
 		scene.OnSimulationStop();
 	}
@@ -2681,10 +2681,10 @@ TEST_SUITE("Physics")
 		CHECK(rigidPeak == doctest::Approx(1.0f).epsilon(0.05));
 		CHECK(softPeak > 1.2f);
 		CHECK(physics.HasJoint(odd));
-		CHECK(BrecciaTest::CountLogMessages(before, "SecondaryAxis is zero or parallel to Axis") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "LimitMax has no effect on six-DOF joints") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "six-DOF linear X limits [0.5, 0] must satisfy") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "six-DOF swing (angular Y) limits [-10, 30] must be a symmetric half angle") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "SecondaryAxis is zero or parallel to Axis") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "LimitMax has no effect on six-DOF joints") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "six-DOF linear X limits [0.5, 0] must satisfy") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "six-DOF swing (angular Y) limits [-10, 30] must be a symmetric half angle") == 1);
 
 		// Widening a limit updates the live joint: the next push carries the box further along X.
 		SetJoint(rigid, [](JointComponent& joint) { joint.LinearLimitMax.x = 3.0f; });
@@ -2744,7 +2744,7 @@ TEST_SUITE("Physics")
 		CHECK(carriage.GetTransform().Translation.x == doctest::Approx(12.0f).epsilon(0.01));
 		CHECK(physics.GetLinearVelocity(carriage).y == doctest::Approx(0.5f).epsilon(0.02));
 		CHECK(std::abs(carriage.GetTransform().Translation.z) < 0.01f);
-		CHECK(BrecciaTest::CountLogMessages(before, "six-DOF") == 0);
+		CHECK(SueviteTest::CountLogMessages(before, "six-DOF") == 0);
 
 		// Retargeting through the registry updates the live joint: it keeps measuring from the first rest
 		// pose instead of being rebuilt at the current one.
@@ -2859,8 +2859,8 @@ TEST_SUITE("Physics")
 		Simulate(scene, 0.5f);
 		// Capped by the 0.2 force cap, it barely turns.
 		CHECK(physics.GetJointPosition(hinge).value() < 15.0f);
-		CHECK(BrecciaTest::CountLogMessages(since, "MotorMaxTorque -5 is negative; using MotorMaxForce") == 1);
-		CHECK(BrecciaTest::CountLogMessages(since, "MotorMaxTorque -7 is negative") == 0);
+		CHECK(SueviteTest::CountLogMessages(since, "MotorMaxTorque -5 is negative; using MotorMaxForce") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "MotorMaxTorque -7 is negative") == 0);
 		scene.OnSimulationStop();
 	}
 
@@ -2897,11 +2897,11 @@ TEST_SUITE("Physics")
 		CHECK(box.GetTransform().Translation.x > 3.0f);
 		CHECK(box.GetTransform().Translation.y == doctest::Approx(0.5f).epsilon(0.05));
 		CHECK(glm::length(locked.GetTransform().Translation - glm::vec3(0.0f, 0.0f, 5.0f)) < 0.01f);
-		CHECK(BrecciaTest::CountLogMessages(before, "six-DOF linear X limits are ignored: the axis is free (FreeLinearAxes)") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "six-DOF linear Z motor has no effect: the axis is locked") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "six-DOF angular Y motor has no effect: the axis is locked") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "six-DOF linear Y motor has no effect: the axis is locked (translation is locked without UseLimits)") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "MotorSpringFrequency -1 must be greater than 0; using 2") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "six-DOF linear X limits are ignored: the axis is free (FreeLinearAxes)") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "six-DOF linear Z motor has no effect: the axis is locked") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "six-DOF angular Y motor has no effect: the axis is locked") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "six-DOF linear Y motor has no effect: the axis is locked (translation is locked without UseLimits)") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "MotorSpringFrequency -1 must be greater than 0; using 2") == 1);
 		CHECK(physics.HasJoint(box));
 		CHECK(physics.HasJoint(locked));
 
@@ -3028,7 +3028,7 @@ TEST_SUITE("Physics")
 		scene.OnSimulationStart();
 		Simulate(scene, 3.0f);
 		CHECK(scene.GetPhysicsWorld()->GetJointPosition(arm).value() == doctest::Approx(45.0f).epsilon(0.02));
-		CHECK(BrecciaTest::CountLogMessages(before, "MotorSpringFrequency 0 must be greater than 0; using 2") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "MotorSpringFrequency 0 must be greater than 0; using 2") == 1);
 		scene.OnSimulationStop();
 	}
 
@@ -3165,9 +3165,9 @@ TEST_SUITE("Physics")
 		CHECK_FALSE(physics.HasJoint(holder));
 		CHECK_FALSE(physics.HasJoint(missing));
 		CHECK_FALSE(physics.HasJoint(selfHolder));
-		CHECK(BrecciaTest::CountLogMessages(before, "its BodyEntity 'Body' has no RigidBody") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "its BodyEntity 4242 is missing") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "connects to its own body's entity") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "its BodyEntity 'Body' has no RigidBody") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "its BodyEntity 4242 is missing") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "connects to its own body's entity") == 1);
 
 		// The joint is built once the body exists, and holds it up.
 		body.AddComponent<RigidBodyComponent>().Type = RigidBodyType::Dynamic;
@@ -3209,7 +3209,7 @@ TEST_SUITE("Physics")
 			Simulate(scene, 0.5f);
 			CHECK_FALSE(physics.HasJoint(holder));
 			CHECK(holder.HasComponent<JointComponent>());
-			CHECK(BrecciaTest::CountLogMessages(before, destroy ? "its BodyEntity 777 is missing" : "its BodyEntity 'Body' has no RigidBody") == 1);
+			CHECK(SueviteTest::CountLogMessages(before, destroy ? "its BodyEntity 777 is missing" : "its BodyEntity 'Body' has no RigidBody") == 1);
 
 			// A body with the same UUID (or the same entity's body again) gets the joint back.
 			if (destroy)
@@ -3341,8 +3341,8 @@ TEST_SUITE("Physics")
 			scene.OnUpdate(Step);
 		}
 		CHECK(scene.GetPhysicsWorld()->HasJoint(box));
-		CHECK(BrecciaTest::CountLogMessages(before, "SecondaryAxis is zero or parallel to Axis") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "LimitSpringFrequency has no effect on a six-DOF joint without a limited translation axis") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "SecondaryAxis is zero or parallel to Axis") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "LimitSpringFrequency has no effect on a six-DOF joint without a limited translation axis") == 1);
 		scene.OnSimulationStop();
 	}
 
@@ -3383,7 +3383,7 @@ TEST_SUITE("Physics")
 			CHECK(physics.HasJoint(boxes[b]));
 			CHECK(maxTilt[b] > 60.0f);
 		}
-		CHECK(BrecciaTest::CountLogMessages(before, "cone half angle LimitMax 200 must be within [0, 180] degrees") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "cone half angle LimitMax 200 must be within [0, 180] degrees") == 1);
 		scene.OnSimulationStop();
 	}
 
@@ -3408,10 +3408,10 @@ TEST_SUITE("Physics")
 		const uint64_t before = Log::GetHistory().GetTotalCount();
 		scene.OnSimulationStart();
 		Simulate(scene, 0.1f);
-		CHECK(BrecciaTest::CountLogMessages(before, "Axis, MotorMode, BreakTorque have no effect on point joints") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "BreakTorque has no effect without UseLimits") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "AngularLimitMax has no effect without UseLimits") == 1);
-		CHECK(BrecciaTest::CountLogMessages(before, "LinearLimitMax has no effect on hinge joints") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "Axis, MotorMode, BreakTorque have no effect on point joints") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "BreakTorque has no effect without UseLimits") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "AngularLimitMax has no effect without UseLimits") == 1);
+		CHECK(SueviteTest::CountLogMessages(before, "LinearLimitMax has no effect on hinge joints") == 1);
 		// The joints are still built.
 		for (Entity entity : { ball, cone, sixDOF, hinge })
 			CHECK(scene.GetPhysicsWorld()->HasJoint(entity));
@@ -3593,7 +3593,7 @@ TEST_SUITE("PhysicsLayers")
 
 	TEST_CASE("Projects save and load their physics layers")
 	{
-		BrecciaTest::TempProject temp("PhysicsLayersProject");
+		SueviteTest::TempProject temp("PhysicsLayersProject");
 		REQUIRE(temp.IsValid());
 		const Ref<Project>& project = Project::GetActive();
 		std::string error;
@@ -3615,7 +3615,7 @@ TEST_SUITE("Physics")
 {
 	TEST_CASE("The simulation steps at the project's fixed timestep unless the scene sets its own")
 	{
-		BrecciaTest::TempProject temp("PhysicsProjectStep");
+		SueviteTest::TempProject temp("PhysicsProjectStep");
 		REQUIRE(temp.IsValid());
 		const auto heightAfterFiveFrames = [](float projectStep, float sceneStep) {
 			Project::GetActive()->GetConfig().FixedTimestep = projectStep;
@@ -3788,15 +3788,15 @@ TEST_SUITE("Physics")
 			Simulate(scene, Step);
 		}
 		CHECK(scene.GetPhysicsWorld()->GetBodyCount() == 0);
-		CHECK(BrecciaTest::CountLogMessages(since, "cannot load mesh 'builtin://Teapot'") == 1);
-		CHECK(BrecciaTest::CountLogMessages(since, "has no mesh 3 (it has 1)") == 1);
-		CHECK(BrecciaTest::CountLogMessages(since, "no Mesh and the entity has no MeshComponent") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "cannot load mesh 'builtin://Teapot'") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "has no mesh 3 (it has 1)") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "no Mesh and the entity has no MeshComponent") == 1);
 		scene.OnSimulationStop();
 	}
 
 	TEST_CASE("Meshes that load but cannot be cooked warn once and are not cooked again")
 	{
-		BrecciaTest::TempProject project("PhysicsDegenerateMesh");
+		SueviteTest::TempProject project("PhysicsDegenerateMesh");
 		REQUIRE(project.IsValid());
 		// Three points on a line: no triangle survives Jolt's degenerate-triangle removal and no hull exists.
 		const std::string line = WriteMeshGltf(project, "Line.gltf", { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 2.0f, 0.0f, 0.0f }, { 0, 1, 2 });
@@ -3828,9 +3828,9 @@ TEST_SUITE("Physics")
 		CHECK(scene.GetPhysicsWorld()->GetBodyCount() == 0);
 		// The failures are cached like shapes.
 		CHECK(PhysicsWorld::GetMeshShapeCookCount() == cooked + 3);
-		CHECK(BrecciaTest::CountLogMessages(since, "'Triangles': MeshCollider ignored: cannot build a triangle mesh") == 1);
-		CHECK(BrecciaTest::CountLogMessages(since, "'Hull': MeshCollider ignored: cannot build a convex hull") == 1);
-		CHECK(BrecciaTest::CountLogMessages(since, "'Broken': MeshCollider ignored: the mesh has a non-finite vertex position") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "'Triangles': MeshCollider ignored: cannot build a triangle mesh") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "'Hull': MeshCollider ignored: cannot build a convex hull") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "'Broken': MeshCollider ignored: the mesh has a non-finite vertex position") == 1);
 		scene.OnSimulationStop();
 	}
 
@@ -3867,16 +3867,16 @@ TEST_SUITE("Physics")
 		scene.OnSimulationStart();
 		PhysicsWorld& physics = *scene.GetPhysicsWorld();
 		CHECK(physics.GetBodyCount() == 4);
-		CHECK(BrecciaTest::CountLogMessages(since, "'Rock': a dynamic body collides by the convex hull of its MeshCollider; set Convex") == 1);
-		CHECK(BrecciaTest::CountLogMessages(since, "'ConvexRock'") == 0);
-		CHECK(BrecciaTest::CountLogMessages(since, "'Borrowed': MeshCollider MeshIndex is ignored without its own Mesh") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "'Rock': a dynamic body collides by the convex hull of its MeshCollider; set Convex") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "'ConvexRock'") == 0);
+		CHECK(SueviteTest::CountLogMessages(since, "'Borrowed': MeshCollider MeshIndex is ignored without its own Mesh") == 1);
 		CHECK(physics.OverlapSphere({ 0.0f, 0.0f, 20.0f }, 0.1f, { .IncludeTriggers = true }) == std::vector<UUID>{ zone.GetUUID() });
 		scene.OnSimulationStop();
 	}
 
 	TEST_CASE("MeshColliders keep a mirroring scale and hull only the drawn vertices")
 	{
-		BrecciaTest::TempProject project("PhysicsOffsetCube");
+		SueviteTest::TempProject project("PhysicsOffsetCube");
 		REQUIRE(project.IsValid());
 		const std::string key = WriteOffsetCubeGltf(project);
 		REQUIRE_MESSAGE(AssetManager::GetMesh(key), AssetManager::GetError(key));

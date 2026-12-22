@@ -1794,7 +1794,7 @@
 			"Parent": 9089899709899933038
 		}
 	],
-	"Format": "BrecciaScene",
+	"Format": "SueviteScene",
 	"Name": "Arena",
 	"Physics": {
 		"Gravity": [

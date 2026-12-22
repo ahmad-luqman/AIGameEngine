@@ -4,11 +4,11 @@
 // for minutes.
 #include "FuzzCommon.h"
 
-#include <Breccia/Automation/AutomationSession.h>
-#include <Breccia/Automation/CommandRegistry.h>
-#include <Breccia/Core/Input.h>
-#include <Breccia/Core/JsonUtils.h>
-#include <Breccia/Renderer/GraphicsSettings.h>
+#include <Suevite/Automation/AutomationSession.h>
+#include <Suevite/Automation/CommandRegistry.h>
+#include <Suevite/Core/Input.h>
+#include <Suevite/Core/JsonUtils.h>
+#include <Suevite/Renderer/GraphicsSettings.h>
 
 #include <set>
 #include <string>
@@ -46,18 +46,18 @@ namespace {
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
-	BrecciaFuzz::Init();
-	static const Breccia::CommandRegistry registry;
-	nlohmann::json request = Breccia::ParseJson(BrecciaFuzz::AsText(data, size));
+	SueviteFuzz::Init();
+	static const Suevite::CommandRegistry registry;
+	nlohmann::json request = Suevite::ParseJson(SueviteFuzz::AsText(data, size));
 	if (request.is_discarded())
 		return 0;
 	// Exercise the project/Lua graphics parser without allowing project.set to write files.
 	if (request.is_object() && request.contains("params") && request["params"].is_object() && request["params"].contains("graphics"))
 	{
-		Breccia::GraphicsSettings graphics;
+		Suevite::GraphicsSettings graphics;
 		std::string error;
-		if (Breccia::PatchGraphicsSettings(request["params"]["graphics"], graphics, error))
-			Breccia::SerializeGraphicsSettings(graphics);
+		if (Suevite::PatchGraphicsSettings(request["params"]["graphics"], graphics, error))
+			Suevite::SerializeGraphicsSettings(graphics);
 	}
 	if (request.is_array())
 	{
@@ -72,10 +72,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 		return 0;
 	}
 
-	Breccia::AutomationSession session;
+	Suevite::AutomationSession session;
 	registry.HandleRequest(session, request);
 	session.StopPlay();
-	Breccia::Input::Reset();
-	Breccia::Input::ForgetInjectedGamepads();
+	Suevite::Input::Reset();
+	Suevite::Input::ForgetInjectedGamepads();
 	return 0;
 }

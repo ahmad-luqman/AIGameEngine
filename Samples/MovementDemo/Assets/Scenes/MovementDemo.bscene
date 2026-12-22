@@ -2656,7 +2656,7 @@
 			"Parent": 0
 		}
 	],
-	"Format": "BrecciaScene",
+	"Format": "SueviteScene",
 	"Name": "MovementDemo",
 	"Physics": {
 		"Gravity": [

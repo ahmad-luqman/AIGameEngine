@@ -1,14 +1,14 @@
-# Breccia Lua Scripting API
+# Suevite Lua Scripting API
 
 Gameplay code is written in Lua 5.4. A script is attached to an entity with a `Script` component
 (`{"Script": "Assets/Scripts/Player.lua"}`). The feature test (`Tests/Data/FeatureTest/Assets/Scripts/FeatureTest.lua`)
 calls every function on this page (checking its effect wherever it can be observed headlessly) and is the
 best executable reference.
 
-**Editor support.** [`breccia.d.lua`](breccia.d.lua) declares the whole API (and every component's fields) for
+**Editor support.** [`suevite.d.lua`](suevite.d.lua) declares the whole API (and every component's fields) for
 [lua-language-server](https://luals.github.io/): completion, hover docs and type checks in VS Code, Neovim and other
 editors. The repository's `.luarc.json` loads it; in a game project add the file to `workspace.library` and annotate a
-script class with `---@class Player: BrecciaScript` (new scripts from the editor's content browser start that way). The
+script class with `---@class Player: SueviteScript` (new scripts from the editor's content browser start that way). The
 `LuaTypeDefinitions` unit test fails when a binding is added without a declaration, and `scripts/generate_docs.py`
 regenerates the component section.
 
@@ -122,7 +122,7 @@ the line it reached.
 - Set the limit with `project.set scriptInstructionLimit`, from the next play (reading a script's properties uses it at once). 0
   removes it and its overhead, which depends on the script: about 5% for one moving 2,000 entities through bindings, and up to
   2.7 times for tight arithmetic, so profile with it off.
-- `BrecciaRuntime`, and so every exported game, never applies the limit, and can hang.
+- `SueviteRuntime`, and so every exported game, never applies the limit, and can hang.
 
 Also not limited: time inside a C function (a slow `string.find` pattern), and how much one allocates; `__gc` finalizers; and, as
 Lua keeps hooks off after this error until a `pcall` restores them, an `xpcall` message handler the stop itself calls and the
@@ -231,7 +231,7 @@ reflection; refraction and volume absorption are not modeled. See [AssetPipeline
 asset has not loaded or when it cannot); `""` returns to the inline fields. Other paths are rejected. See
 [AssetPipeline.md](AssetPipeline.md#material-assets).
 
-Component names and fields are listed by `breccia component.types` (and in Docs/Components.md).
+Component names and fields are listed by `suevite component.types` (and in Docs/Components.md).
 Vectors in component tables are arrays (`{1, 2, 3}`); rotations are Euler degrees.
 
 ## Scene
@@ -386,7 +386,7 @@ end
 - The file is `SaveData.json` in a per-game directory named after the project (characters that are not
   safe in a file name become `_`, and then a short hash of the name is appended): `%APPDATA%\<Project>`
   (Windows), `~/Library/Application Support/<Project>` (macOS), `$XDG_DATA_HOME/<Project>` or
-  `~/.local/share/<Project>` (Linux). The environment variable `BRECCIA_USER_DATA_DIR` replaces the
+  `~/.local/share/<Project>` (Linux). The environment variable `SUEVITE_USER_DATA_DIR` replaces the
   platform directory (tests and tools use it; set to a relative path, `Storage` raises an error rather than
   falling back). Scripts never choose a path, so the file-system sandbox stays intact. The editor's play
   mode and the exported game share the file.
@@ -442,7 +442,7 @@ in Project Settings > Input Actions, or with `project.set inputActions`; it is e
 
 ```json
 {
-	"Format": "BrecciaInput",
+	"Format": "SueviteInput",
 	"Version": 1,
 	"Actions": [
 		{ "Name": "Jump", "Type": "Button", "Bindings": [{ "Key": "Space" }, { "GamepadButton": "A" }] },
@@ -842,7 +842,7 @@ skipped; non-finite spot directions also warn once until the transforms recover.
 
 ## Networking
 
-Multiplayer is client-server: one peer hosts (a listen server, or `BrecciaRuntime --headless --host`) and the others join
+Multiplayer is client-server: one peer hosts (a listen server, or `SueviteRuntime --headless --host`) and the others join
 it. The host decides the shared state and sends it to every client (`Docs/Networking.md`). Scripts run on every peer, so
 a script asks the `Network` table which peer it is on and what it may decide.
 
@@ -886,7 +886,7 @@ port defaults to the project's `Network.Port`. Both return `true`, or `false` an
 used, a session is active, or a session change or scene load already waits for the end of the frame (one change a frame).
 The session starts at the end of the frame, and `Network.Disconnect()` ends one at the end of the frame (peers are told).
 From such a call until then, `Network.*` acts as if there were no session. A client whose session ended may connect again:
-it rejoins as a new peer. A game started by the runtime uses UDP, and so does the editor's Play; under the `breccia` CLI,
+it rejoins as a new peer. A game started by the runtime uses UDP, and so does the editor's Play; under the `suevite` CLI,
 scripts' sessions run on the automation session's in-process network, so a test can add clients with `net.connect`.
 
 **Queries.** Without a session every entity is the peer's own and the role is `nil`.
@@ -1336,7 +1336,7 @@ end
 - `Game.GetInfo()` — `{Name, Version, Company}` from the project settings (`project.set name/version/company`),
   for title screens and credits
 - `Game.IsHeadless()` — `true` when the game renders nothing and has no window, so nobody plays at this machine: the
-  runtime's `--headless` (a dedicated server or a headless client) and the `breccia` CLI; `false` whenever it renders:
+  runtime's `--headless` (a dedicated server or a headless client) and the `suevite` CLI; `false` whenever it renders:
   the editor, a windowed runtime and an `--offscreen` one (no window, but it renders, as the GPU tests do). With
   `Network.IsHost()` it tells a dedicated server, where a game usually spawns no player for the host
 

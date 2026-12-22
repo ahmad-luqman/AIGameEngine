@@ -1,16 +1,16 @@
 #include <doctest/doctest.h>
 
-#include <Breccia/Animation/PropertyAnimation.h>
+#include <Suevite/Animation/PropertyAnimation.h>
 
 #include "AnimationTestUtils.h"
 #include "TestUtils.h"
 
-#include <Breccia/Animation/AnimatedModel.h>
-#include <Breccia/Physics/PhysicsWorld.h>
-#include <Breccia/Physics/RagdollRules.h>
-#include <Breccia/Scene/ComponentRegistry.h>
-#include <Breccia/Scene/SceneSerializer.h>
-#include <Breccia/Scene/SceneEventListener.h>
+#include <Suevite/Animation/AnimatedModel.h>
+#include <Suevite/Physics/PhysicsWorld.h>
+#include <Suevite/Physics/RagdollRules.h>
+#include <Suevite/Scene/ComponentRegistry.h>
+#include <Suevite/Scene/SceneSerializer.h>
+#include <Suevite/Scene/SceneEventListener.h>
 
 #include <glm/gtc/constants.hpp>
 
@@ -20,8 +20,8 @@
 #include <map>
 #include <optional>
 
-using namespace Breccia;
-using namespace BrecciaTest;
+using namespace Suevite;
+using namespace SueviteTest;
 using namespace AnimationTest;
 using json = nlohmann::json;
 

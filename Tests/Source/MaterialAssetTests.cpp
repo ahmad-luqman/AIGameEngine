@@ -1,19 +1,19 @@
 #include <doctest/doctest.h>
 #include <spdlog/fmt/fmt.h>
 
-#include <Breccia/Asset/AssetKey.h>
-#include <Breccia/Asset/AssetManager.h>
-#include <Breccia/Asset/AssetRegistry.h>
-#include <Breccia/Asset/ImageUtils.h>
-#include <Breccia/Asset/MaterialAsset.h>
-#include <Breccia/Asset/Thumbnails.h>
-#include <Breccia/Automation/CommandRegistry.h>
-#include <Breccia/Core/JobSystem.h>
-#include <Breccia/Core/JsonUtils.h>
-#include <Breccia/Core/Log.h>
-#include <Breccia/Project/ProjectValidator.h>
-#include <Breccia/Scene/ComponentRegistry.h>
-#include <Breccia/Scene/SceneSerializer.h>
+#include <Suevite/Asset/AssetKey.h>
+#include <Suevite/Asset/AssetManager.h>
+#include <Suevite/Asset/AssetRegistry.h>
+#include <Suevite/Asset/ImageUtils.h>
+#include <Suevite/Asset/MaterialAsset.h>
+#include <Suevite/Asset/Thumbnails.h>
+#include <Suevite/Automation/CommandRegistry.h>
+#include <Suevite/Core/JobSystem.h>
+#include <Suevite/Core/JsonUtils.h>
+#include <Suevite/Core/Log.h>
+#include <Suevite/Project/ProjectValidator.h>
+#include <Suevite/Scene/ComponentRegistry.h>
+#include <Suevite/Scene/SceneSerializer.h>
 
 #include "AnimationTestUtils.h"
 #include "AutomationTestUtils.h"
@@ -26,13 +26,13 @@
 #include <limits>
 #include <set>
 
-using namespace Breccia;
+using namespace Suevite;
 using json = nlohmann::json;
 using AnimationTest::ClearAssetCache;
-using BrecciaTest::Contains;
-using BrecciaTest::Run;
-using BrecciaTest::RunError;
-using BrecciaTest::TempProject;
+using SueviteTest::Contains;
+using SueviteTest::Run;
+using SueviteTest::RunError;
+using SueviteTest::TempProject;
 
 namespace {
 
@@ -108,7 +108,7 @@ namespace {
 	{
 		const auto root = project.GetDirectory() / "Assets" / "Models";
 		std::filesystem::create_directories(root);
-		BrecciaTest::WriteSphereGltf(root);
+		SueviteTest::WriteSphereGltf(root);
 		WritePixel("Assets/Models/Paint.png");
 		json data = ParseJson(*FileSystem::ReadTextFile(root / "Sphere.gltf"));
 		data["extensionsUsed"] = { "KHR_texture_transform" };
@@ -409,8 +409,8 @@ TEST_SUITE("MaterialAsset")
 		const auto unresolved = AssetManager::GetMaterial("Assets/Materials/Rock.bmaterial");
 		REQUIRE(unresolved);
 		CHECK(AssetRegistry::IsUnresolvedKey(unresolved->AlbedoMap));
-		CHECK(BrecciaTest::CountLogMessages(since, "unresolved asset UUID") == 1);
-		CHECK(BrecciaTest::CountLogMessages(since, "(hint: Assets/Textures/Rock.png)") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "unresolved asset UUID") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "(hint: Assets/Textures/Rock.png)") == 1);
 		const auto report = ValidateProject(*Project::GetActive());
 		CHECK(std::any_of(report.GetIssues().begin(), report.GetIssues().end(), [](const ValidationIssue& issue) { return issue.File == "Assets/Materials/Rock.bmaterial" && issue.Message.find("unresolved asset UUID") != std::string::npos; }));
 		WritePixel(texture);
@@ -458,7 +458,7 @@ TEST_SUITE("MaterialAsset")
 		const auto since = Log::GetHistory().GetTotalCount();
 		CHECK_FALSE(AssetManager::GetMaterial(path));
 		CHECK_FALSE(AssetManager::GetMaterial(path));
-		CHECK(BrecciaTest::CountLogMessages(since, "Clearcoat 9 must be in [0, 1]") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "Clearcoat 9 must be in [0, 1]") == 1);
 		CHECK(AssetManager::GetError(path).find("Clearcoat") != std::string::npos);
 		REQUIRE(FileSystem::WriteTextFile(Project::ResolvePath(path), R"({"Version": 1, "Metallic": 1})"));
 		AssetManager::ReloadChanged({ path });

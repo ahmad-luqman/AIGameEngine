@@ -1,10 +1,10 @@
 // MCP envelope, lifecycle, discovery and schema validation with only read-only engine tools allowed.
 #include "FuzzCommon.h"
 
-#include <Breccia/Automation/AutomationSession.h>
-#include <Breccia/Automation/CommandRegistry.h>
-#include <Breccia/Automation/McpServer.h>
-#include <Breccia/Core/JsonUtils.h>
+#include <Suevite/Automation/AutomationSession.h>
+#include <Suevite/Automation/CommandRegistry.h>
+#include <Suevite/Automation/McpServer.h>
+#include <Suevite/Core/JsonUtils.h>
 
 namespace {
 
@@ -21,11 +21,11 @@ namespace {
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
-	BrecciaFuzz::Init();
-	static const Breccia::CommandRegistry registry;
-	Breccia::AutomationSession session;
-	Breccia::McpServer server;
-	const auto request = Breccia::ParseJson(BrecciaFuzz::AsText(data, size));
+	SueviteFuzz::Init();
+	static const Suevite::CommandRegistry registry;
+	Suevite::AutomationSession session;
+	Suevite::McpServer server;
+	const auto request = Suevite::ParseJson(SueviteFuzz::AsText(data, size));
 	if (!IsSafe(request))
 		return 0;
 	server.HandleRequest(registry, session, request);

@@ -3,15 +3,15 @@
 
 #include "GPUFixture.h"
 
-#include <Breccia/Core/Log.h>
-#include <Breccia/Renderer/Fsr1Settings.h>
-#include <Breccia/Renderer/Fsr1Upscaler.h>
-#include <Breccia/Renderer/GraphicsDevice.h>
-#include <Breccia/Renderer/SceneRenderer.h>
-#include <Breccia/Renderer/ShaderUtils.h>
-#include <Breccia/Renderer/VulkanLoader.h>
-#include <Breccia/Scene/Scene.h>
-#include <Breccia/Scene/Entity.h>
+#include <Suevite/Core/Log.h>
+#include <Suevite/Renderer/Fsr1Settings.h>
+#include <Suevite/Renderer/Fsr1Upscaler.h>
+#include <Suevite/Renderer/GraphicsDevice.h>
+#include <Suevite/Renderer/SceneRenderer.h>
+#include <Suevite/Renderer/ShaderUtils.h>
+#include <Suevite/Renderer/VulkanLoader.h>
+#include <Suevite/Scene/Scene.h>
+#include <Suevite/Scene/Entity.h>
 
 #include <glm/gtc/packing.hpp>
 
@@ -20,7 +20,7 @@
 #include <limits>
 #include <vector>
 
-using namespace Breccia;
+using namespace Suevite;
 
 TEST_CASE("FSR 1 clamps every tap to the active area including degenerate dimensions")
 {

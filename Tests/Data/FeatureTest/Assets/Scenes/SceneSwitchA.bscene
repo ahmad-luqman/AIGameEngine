@@ -1,5 +1,5 @@
 {
-	"Format": "BrecciaScene",
+	"Format": "SueviteScene",
 	"Version": 1,
 	"Name": "SceneSwitchA",
 	"Renderer": { "Exposure": 1.0, "SSAOEnabled": false },

@@ -99,8 +99,8 @@ else
 	fi
 
 	cmake -S . -B "$buildDir" -G Ninja -DCMAKE_BUILD_TYPE=Debug "${compiler[@]}" \
-		-DBRECCIA_FUZZ=ON -DBRECCIA_SANITIZE="address;undefined" \
-		-DBRECCIA_BUILD_EDITOR=OFF -DBRECCIA_BUILD_RUNTIME=OFF -DBRECCIA_BUILD_TESTS=OFF > /dev/null
+		-DSUEVITE_FUZZ=ON -DSUEVITE_SANITIZE="address;undefined" \
+		-DSUEVITE_BUILD_EDITOR=OFF -DSUEVITE_BUILD_RUNTIME=OFF -DSUEVITE_BUILD_TESTS=OFF > /dev/null
 	cmake --build "$buildDir" --target "${selected[@]}"
 	if [[ "$mode" == build ]]; then
 		echo "Built ${#selected[@]} targets in $buildDir/bin"

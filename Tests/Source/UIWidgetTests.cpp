@@ -1,18 +1,18 @@
 #include <doctest/doctest.h>
 
-#include <Breccia/Core/Input.h>
-#include <Breccia/Core/Log.h>
-#include <Breccia/Events/KeyEvent.h>
-#include <Breccia/Project/Project.h>
-#include <Breccia/Scene/ComponentRegistry.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/Scene.h>
-#include <Breccia/Scripting/ScriptEngine.h>
-#include <Breccia/UI/GameUI.h>
-#include <Breccia/UI/UIInteraction.h>
-#include <Breccia/UI/UILayout.h>
-#include <Breccia/UI/UIRules.h>
-#include <Breccia/UI/UIWidgets.h>
+#include <Suevite/Core/Input.h>
+#include <Suevite/Core/Log.h>
+#include <Suevite/Events/KeyEvent.h>
+#include <Suevite/Project/Project.h>
+#include <Suevite/Scene/ComponentRegistry.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/Scene.h>
+#include <Suevite/Scripting/ScriptEngine.h>
+#include <Suevite/UI/GameUI.h>
+#include <Suevite/UI/UIInteraction.h>
+#include <Suevite/UI/UILayout.h>
+#include <Suevite/UI/UIRules.h>
+#include <Suevite/UI/UIWidgets.h>
 
 #include "TestUtils.h"
 #include "UITestUtils.h"
@@ -23,8 +23,8 @@
 #include <string>
 #include <vector>
 
-using namespace Breccia;
-using namespace BrecciaTest;
+using namespace Suevite;
+using namespace SueviteTest;
 
 namespace {
 
@@ -1325,7 +1325,7 @@ TEST_SUITE("UIWidgets")
 		WidgetInputScope input;
 		TempProject project("UISceneLoad");
 		project.WriteFile("Assets/Scenes/Level.bscene", R"({
-			"Format": "BrecciaScene", "Version": 1, "Name": "Level",
+			"Format": "SueviteScene", "Version": 1, "Name": "Level",
 			"Entities": [ { "ID": 7, "Name": "LevelButton", "Components": { "UIRect": { "AnchorMin": [0, 0], "AnchorMax": [0, 0], "Pivot": [0, 0], "Position": [100, 100], "Size": [200, 80] }, "UIButton": { "OnClick": "" } } } ]
 		})");
 		const std::string script = project.WriteFile("Assets/Scripts/Loader.lua", R"(
@@ -1361,7 +1361,7 @@ TEST_SUITE("UIWidgets")
 	{
 		WidgetInputScope input;
 		TempProject project("UISceneLoadImmediate");
-		project.WriteFile("Assets/Scenes/Empty.bscene", R"({ "Format": "BrecciaScene", "Version": 1, "Name": "Empty", "Entities": [] })");
+		project.WriteFile("Assets/Scenes/Empty.bscene", R"({ "Format": "SueviteScene", "Version": 1, "Name": "Empty", "Entities": [] })");
 		Scene scene;
 		AddScripted(scene, project, "Menu", "Assets/Scripts/Menu.lua", R"(
 			local Menu = {}

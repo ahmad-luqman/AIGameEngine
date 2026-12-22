@@ -2,15 +2,15 @@
 #include "JointAssetDraft.h"
 #include "TestUtils.h"
 
-#include <Breccia/Asset/AssetManager.h>
-#include <Breccia/Core/FileSystem.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/Scene.h>
+#include <Suevite/Asset/AssetManager.h>
+#include <Suevite/Core/FileSystem.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/Scene.h>
 
 #include <doctest/doctest.h>
 
-using namespace Breccia;
-using namespace BrecciaTest;
+using namespace Suevite;
+using namespace SueviteTest;
 
 using AnimationTest::FixturePath;
 using AnimationTest::LoadModel;

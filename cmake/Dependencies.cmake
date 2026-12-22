@@ -7,13 +7,13 @@ set(FETCHCONTENT_QUIET ON)
 set(FETCHCONTENT_UPDATES_DISCONNECTED ON)
 
 include(DependencySources)
-breccia_use_dependency_sources("${CMAKE_CURRENT_LIST_FILE}")
+suevite_use_dependency_sources("${CMAKE_CURRENT_LIST_FILE}")
 
 # Some dependencies still declare cmake_minimum_required < 3.5, which CMake 4.x rejects.
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 
 # A compiler launcher (ccache, sccache in CI) cannot cache MSVC objects that write their debug information into a shared
-# PDB (/Zi): embed it in each object (/Z7) instead. Set before any target exists, it applies to dependencies and Breccia
+# PDB (/Zi): embed it in each object (/Z7) instead. Set before any target exists, it applies to dependencies and Suevite
 # alike.
 if(MSVC AND CMAKE_CXX_COMPILER_LAUNCHER AND NOT DEFINED CMAKE_MSVC_DEBUG_INFORMATION_FORMAT)
 	set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
@@ -96,27 +96,27 @@ FetchContent_Declare(fsr1
 	GIT_REPOSITORY https://github.com/GPUOpen-Effects/FidelityFX-FSR.git
 	GIT_TAG a21ffb8f6c13233ba336352bdff293894c706575
 	GIT_SUBMODULES "" # sample applications/media are not needed
-	SOURCE_SUBDIR _BrecciaNoCMake)
+	SOURCE_SUBDIR _SueviteNoCMake)
 
 FetchContent_Declare(lua
 	SYSTEM
 	GIT_REPOSITORY https://github.com/lua/lua.git
 	GIT_TAG v5.4.9
 	GIT_SHALLOW TRUE
-	SOURCE_SUBDIR _BrecciaNoCMake)
+	SOURCE_SUBDIR _SueviteNoCMake)
 
 FetchContent_Declare(imgui
 	SYSTEM
 	GIT_REPOSITORY https://github.com/ocornut/imgui.git
 	GIT_TAG v1.92.9-docking
 	GIT_SHALLOW TRUE
-	SOURCE_SUBDIR _BrecciaNoCMake)
+	SOURCE_SUBDIR _SueviteNoCMake)
 
 FetchContent_Declare(imguizmo
 	SYSTEM
 	GIT_REPOSITORY https://github.com/CedricGuillemet/ImGuizmo.git
 	GIT_TAG 18cef5e031d8c6973d80284c67f60549fafd78c1
-	SOURCE_SUBDIR _BrecciaNoCMake)
+	SOURCE_SUBDIR _SueviteNoCMake)
 
 # dev branch after 0.11.25 (bug fixes only): 0.11.25 reads a freed resource-manager node whenever a
 # sound fails to load (found by ASan). Move back to a release tag once 0.11.26 ships.
@@ -124,7 +124,7 @@ FetchContent_Declare(miniaudio
 	SYSTEM
 	GIT_REPOSITORY https://github.com/mackron/miniaudio.git
 	GIT_TAG 78c8a43a5f99980fa4cbf34ac5720c3f77073c4d
-	SOURCE_SUBDIR _BrecciaNoCMake)
+	SOURCE_SUBDIR _SueviteNoCMake)
 
 FetchContent_Declare(meshoptimizer
 	SYSTEM
@@ -137,7 +137,7 @@ FetchContent_Declare(cgltf
 	GIT_REPOSITORY https://github.com/jkuhlmann/cgltf.git
 	GIT_TAG v1.15
 	GIT_SHALLOW TRUE
-	SOURCE_SUBDIR _BrecciaNoCMake)
+	SOURCE_SUBDIR _SueviteNoCMake)
 
 # Basis bundles Zstd 1.4.9, which mishandles Tests/Data/Textures/ZstdRegression.ktx2 (a fuzz find), so the
 # transcoder links this pinned libzstd instead. It still compiles against Basis's bundled zstd.h, which is fine: the
@@ -162,18 +162,18 @@ set(ZSTD_BUILD_DICTBUILDER OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(bc7enc SYSTEM
 	GIT_REPOSITORY https://github.com/richgel999/bc7enc_rdo.git
 	GIT_TAG b9438627eef73a1157e84201b6fa6eb2ffd6d9f0
-	SOURCE_SUBDIR _BrecciaNoCMake)
+	SOURCE_SUBDIR _SueviteNoCMake)
 FetchContent_Declare(basisu SYSTEM
 	GIT_REPOSITORY https://github.com/BinomialLLC/basis_universal.git
 	GIT_TAG v1_60_snapshot_final # c54f46f8aaa44eff1bc6e1d919e61e18b2b8f7d1; fixes LP64 debug overloads
 	GIT_SHALLOW TRUE
-	SOURCE_SUBDIR _BrecciaNoCMake)
+	SOURCE_SUBDIR _SueviteNoCMake)
 
 FetchContent_Declare(stb
 	SYSTEM
 	GIT_REPOSITORY https://github.com/nothings/stb.git
 	GIT_TAG 2c980bb59875b0d32144a71867fbdebb2f77cd20
-	SOURCE_SUBDIR _BrecciaNoCMake)
+	SOURCE_SUBDIR _SueviteNoCMake)
 
 # ENet (UDP with reliable and unreliable channels), master after 1.3.18: it adds bounds checks on unreliable fragments
 # (657eaf9), fixes undefined behaviour in the fragment count (7c07702) and the byte order of fragment offsets on big-endian
@@ -184,7 +184,7 @@ FetchContent_Declare(enet
 	SYSTEM
 	GIT_REPOSITORY https://github.com/lsalzman/enet.git
 	GIT_TAG 5a9c537fd464b3c6d3c55e1d3bd47588faf71b42
-	SOURCE_SUBDIR _BrecciaNoCMake)
+	SOURCE_SUBDIR _SueviteNoCMake)
 
 # ---------------------------------------------------------------------------------------------
 # Options for CMake-based dependencies
@@ -240,7 +240,7 @@ set(JPH_USE_CPU_COMPUTE OFF CACHE BOOL "" FORCE)
 # MSVC) and makes a few vector operations deterministic, at roughly 8% speed. It only holds when every
 # platform builds the same Jolt source with the same defines, hence the exact pin above.
 set(CROSS_PLATFORM_DETERMINISTIC ON CACHE BOOL "" FORCE)
-# 32-bit object layers: Breccia packs motion type, collision layer and collision mask into them.
+# 32-bit object layers: Suevite packs motion type, collision layer and collision mask into them.
 set(OBJECT_LAYER_BITS 32 CACHE STRING "" FORCE)
 # Jolt adds /Zi to every MSVC configuration, which a compiler launcher cannot cache (see above). Its Debug builds keep
 # the debug information CMake's own setting selects; its Release and Dist builds now have none, like the rest.
@@ -272,20 +272,20 @@ endif()
 # ---------------------------------------------------------------------------------------------
 
 # Lua 5.4 (compiled as C)
-file(GLOB BRECCIA_LUA_SOURCES "${lua_SOURCE_DIR}/l*.c")
-list(REMOVE_ITEM BRECCIA_LUA_SOURCES "${lua_SOURCE_DIR}/lua.c" "${lua_SOURCE_DIR}/luac.c" "${lua_SOURCE_DIR}/ltests.c" "${lua_SOURCE_DIR}/onelua.c")
-add_library(BrecciaLua STATIC ${BRECCIA_LUA_SOURCES})
-target_include_directories(BrecciaLua SYSTEM PUBLIC "${lua_SOURCE_DIR}")
-set_target_properties(BrecciaLua PROPERTIES LINKER_LANGUAGE C POSITION_INDEPENDENT_CODE ON)
+file(GLOB SUEVITE_LUA_SOURCES "${lua_SOURCE_DIR}/l*.c")
+list(REMOVE_ITEM SUEVITE_LUA_SOURCES "${lua_SOURCE_DIR}/lua.c" "${lua_SOURCE_DIR}/luac.c" "${lua_SOURCE_DIR}/ltests.c" "${lua_SOURCE_DIR}/onelua.c")
+add_library(SueviteLua STATIC ${SUEVITE_LUA_SOURCES})
+target_include_directories(SueviteLua SYSTEM PUBLIC "${lua_SOURCE_DIR}")
+set_target_properties(SueviteLua PROPERTIES LINKER_LANGUAGE C POSITION_INDEPENDENT_CODE ON)
 if(UNIX AND NOT APPLE)
-	target_compile_definitions(BrecciaLua PRIVATE LUA_USE_LINUX)
-	target_link_libraries(BrecciaLua PRIVATE m dl)
+	target_compile_definitions(SueviteLua PRIVATE LUA_USE_LINUX)
+	target_link_libraries(SueviteLua PRIVATE m dl)
 elseif(APPLE)
-	target_compile_definitions(BrecciaLua PRIVATE LUA_USE_MACOSX)
+	target_compile_definitions(SueviteLua PRIVATE LUA_USE_MACOSX)
 endif()
 
-# Dear ImGui (docking branch) + GLFW platform backend. The renderer backend is Breccia's own (nvrhi).
-add_library(BrecciaImGui STATIC
+# Dear ImGui (docking branch) + GLFW platform backend. The renderer backend is Suevite's own (nvrhi).
+add_library(SueviteImGui STATIC
 	"${imgui_SOURCE_DIR}/imgui.cpp"
 	"${imgui_SOURCE_DIR}/imgui_demo.cpp"
 	"${imgui_SOURCE_DIR}/imgui_draw.cpp"
@@ -293,39 +293,39 @@ add_library(BrecciaImGui STATIC
 	"${imgui_SOURCE_DIR}/imgui_widgets.cpp"
 	"${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp"
 	"${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp")
-target_include_directories(BrecciaImGui SYSTEM PUBLIC "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends" "${imgui_SOURCE_DIR}/misc/cpp")
-target_link_libraries(BrecciaImGui PUBLIC glfw)
-# GLFW must not pull in OpenGL headers (Breccia is Vulkan-only; GL headers are absent on CI images).
-target_compile_definitions(BrecciaImGui PUBLIC IMGUI_DEFINE_MATH_OPERATORS GLFW_INCLUDE_NONE)
+target_include_directories(SueviteImGui SYSTEM PUBLIC "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends" "${imgui_SOURCE_DIR}/misc/cpp")
+target_link_libraries(SueviteImGui PUBLIC glfw)
+# GLFW must not pull in OpenGL headers (Suevite is Vulkan-only; GL headers are absent on CI images).
+target_compile_definitions(SueviteImGui PUBLIC IMGUI_DEFINE_MATH_OPERATORS GLFW_INCLUDE_NONE)
 
-add_library(BrecciaImGuizmo STATIC "${imguizmo_SOURCE_DIR}/src/ImGuizmo.cpp")
-target_include_directories(BrecciaImGuizmo SYSTEM PUBLIC "${imguizmo_SOURCE_DIR}/src")
-target_link_libraries(BrecciaImGuizmo PUBLIC BrecciaImGui)
+add_library(SueviteImGuizmo STATIC "${imguizmo_SOURCE_DIR}/src/ImGuizmo.cpp")
+target_include_directories(SueviteImGuizmo SYSTEM PUBLIC "${imguizmo_SOURCE_DIR}/src")
+target_link_libraries(SueviteImGuizmo PUBLIC SueviteImGui)
 
-# Header-only single-file libraries; implementations are compiled once inside Breccia.
-add_library(BrecciaMiniaudio INTERFACE)
-target_include_directories(BrecciaMiniaudio SYSTEM INTERFACE "${miniaudio_SOURCE_DIR}")
+# Header-only single-file libraries; implementations are compiled once inside Suevite.
+add_library(SueviteMiniaudio INTERFACE)
+target_include_directories(SueviteMiniaudio SYSTEM INTERFACE "${miniaudio_SOURCE_DIR}")
 
-add_library(BrecciaCgltf INTERFACE)
-target_include_directories(BrecciaCgltf SYSTEM INTERFACE "${cgltf_SOURCE_DIR}")
+add_library(SueviteCgltf INTERFACE)
+target_include_directories(SueviteCgltf SYSTEM INTERFACE "${cgltf_SOURCE_DIR}")
 
-add_library(BrecciaStb INTERFACE)
-target_include_directories(BrecciaStb SYSTEM INTERFACE "${stb_SOURCE_DIR}")
+add_library(SueviteStb INTERFACE)
+target_include_directories(SueviteStb SYSTEM INTERFACE "${stb_SOURCE_DIR}")
 
 # ENet (compiled as C). The feature macros are what its CMake project would detect on every supported system: POSIX has
 # all of them (macOS's poll() is skipped by unix.c itself, which uses select() there); Windows uses win32.c, which needs
 # none. HAS_OFFSETOF everywhere: without it ENet computes a field offset through a null pointer, which UBSan reports.
-add_library(BrecciaEnet STATIC
+add_library(SueviteEnet STATIC
 	"${enet_SOURCE_DIR}/callbacks.c" "${enet_SOURCE_DIR}/compress.c" "${enet_SOURCE_DIR}/host.c" "${enet_SOURCE_DIR}/list.c"
 	"${enet_SOURCE_DIR}/packet.c" "${enet_SOURCE_DIR}/peer.c" "${enet_SOURCE_DIR}/protocol.c" "${enet_SOURCE_DIR}/unix.c"
 	"${enet_SOURCE_DIR}/win32.c")
-target_include_directories(BrecciaEnet SYSTEM PUBLIC "${enet_SOURCE_DIR}/include")
-set_target_properties(BrecciaEnet PROPERTIES LINKER_LANGUAGE C POSITION_INDEPENDENT_CODE ON)
-target_compile_definitions(BrecciaEnet PRIVATE HAS_OFFSETOF=1)
+target_include_directories(SueviteEnet SYSTEM PUBLIC "${enet_SOURCE_DIR}/include")
+set_target_properties(SueviteEnet PROPERTIES LINKER_LANGUAGE C POSITION_INDEPENDENT_CODE ON)
+target_compile_definitions(SueviteEnet PRIVATE HAS_OFFSETOF=1)
 if(WIN32)
-	target_link_libraries(BrecciaEnet PUBLIC winmm ws2_32)
+	target_link_libraries(SueviteEnet PUBLIC winmm ws2_32)
 else()
-	target_compile_definitions(BrecciaEnet PRIVATE HAS_FCNTL=1 HAS_POLL=1 HAS_GETADDRINFO=1 HAS_GETNAMEINFO=1 HAS_INET_PTON=1
+	target_compile_definitions(SueviteEnet PRIVATE HAS_FCNTL=1 HAS_POLL=1 HAS_GETADDRINFO=1 HAS_GETNAMEINFO=1 HAS_INET_PTON=1
 		HAS_INET_NTOP=1 HAS_MSGHDR_FLAGS=1 HAS_SOCKLEN_T=1)
 endif()
 
@@ -333,12 +333,12 @@ endif()
 target_link_libraries(nvrhi_vk PUBLIC nvrhi)
 
 # The Vulkan loader is opened dynamically at runtime (vulkan.hpp dynamic dispatch), so nothing links against it;
-# Breccia only needs the Vulkan::Headers target.
+# Suevite only needs the Vulkan::Headers target.
 
 unset(CMAKE_POLICY_VERSION_MINIMUM)
 
 # Tracy is fetched only for explicitly profiled builds. Keep shipping builds independent of its client.
-if(BRECCIA_PROFILE AND NOT CMAKE_BUILD_TYPE STREQUAL "Dist")
+if(SUEVITE_PROFILE AND NOT CMAKE_BUILD_TYPE STREQUAL "Dist")
 	set(TRACY_ENABLE ON CACHE BOOL "" FORCE)
 	set(TRACY_ON_DEMAND ON CACHE BOOL "" FORCE)
 	set(TRACY_ONLY_LOCALHOST ON CACHE BOOL "" FORCE)
@@ -346,7 +346,7 @@ if(BRECCIA_PROFILE AND NOT CMAKE_BUILD_TYPE STREQUAL "Dist")
 	# While a profiler is connected, Tracy installs crash handlers (signal handlers on Linux, an unhandled-exception filter
 	# on Windows). Sanitizer builds turn them off so the sanitizers report crashes themselves (Core/CrashReporter likewise
 	# stays off under AddressSanitizer).
-	if(BRECCIA_SANITIZE)
+	if(SUEVITE_SANITIZE)
 		set(TRACY_NO_CRASH_HANDLER ON CACHE BOOL "" FORCE)
 	else()
 		set(TRACY_NO_CRASH_HANDLER OFF CACHE BOOL "" FORCE)
@@ -358,36 +358,36 @@ if(BRECCIA_PROFILE AND NOT CMAKE_BUILD_TYPE STREQUAL "Dist")
 	FetchContent_MakeAvailable(tracy)
 endif()
 
-add_library(BrecciaTextureCodecs STATIC
+add_library(SueviteTextureCodecs STATIC
 	"${bc7enc_SOURCE_DIR}/bc7enc.cpp" "${bc7enc_SOURCE_DIR}/bc7decomp.cpp"
 	"${basisu_SOURCE_DIR}/transcoder/basisu_transcoder.cpp")
-target_link_libraries(BrecciaTextureCodecs PRIVATE libzstd_static)
-target_include_directories(BrecciaTextureCodecs SYSTEM PUBLIC "${bc7enc_SOURCE_DIR}" "${basisu_SOURCE_DIR}/transcoder")
-target_compile_definitions(BrecciaTextureCodecs PUBLIC BASISD_SUPPORT_KTX2_ZSTD=1)
+target_link_libraries(SueviteTextureCodecs PRIVATE libzstd_static)
+target_include_directories(SueviteTextureCodecs SYSTEM PUBLIC "${bc7enc_SOURCE_DIR}" "${basisu_SOURCE_DIR}/transcoder")
+target_compile_definitions(SueviteTextureCodecs PUBLIC BASISD_SUPPORT_KTX2_ZSTD=1)
 # v1_60 uses std::terminate without including <exception>; libc++ 21 stopped including it transitively.
 # Supply the missing standard header without patching third-party sources.
 if(MSVC)
-	target_compile_options(BrecciaTextureCodecs PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/FIexception>")
+	target_compile_options(SueviteTextureCodecs PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/FIexception>")
 else()
-	target_compile_options(BrecciaTextureCodecs PRIVATE -fno-strict-aliasing "$<$<COMPILE_LANGUAGE:CXX>:-include>" "$<$<COMPILE_LANGUAGE:CXX>:exception>")
+	target_compile_options(SueviteTextureCodecs PRIVATE -fno-strict-aliasing "$<$<COMPILE_LANGUAGE:CXX>:-include>" "$<$<COMPILE_LANGUAGE:CXX>:exception>")
 endif()
 
 # File pickers belong only to the editor. Linux uses the portal backend; systems without D-Bus development files
 # (found through pkg-config) still build the editor, with typed-path prompts only.
-if(BRECCIA_BUILD_EDITOR)
-	set(BRECCIA_NATIVE_DIALOGS_AVAILABLE ON)
+if(SUEVITE_BUILD_EDITOR)
+	set(SUEVITE_NATIVE_DIALOGS_AVAILABLE ON)
 	if(UNIX AND NOT APPLE)
 		find_package(PkgConfig QUIET)
 		if(PkgConfig_FOUND)
-			pkg_check_modules(BRECCIA_DBUS QUIET dbus-1)
+			pkg_check_modules(SUEVITE_DBUS QUIET dbus-1)
 		endif()
-		if(NOT BRECCIA_DBUS_FOUND)
-			set(BRECCIA_NATIVE_DIALOGS_AVAILABLE OFF)
+		if(NOT SUEVITE_DBUS_FOUND)
+			set(SUEVITE_NATIVE_DIALOGS_AVAILABLE OFF)
 			message(STATUS "D-Bus development files unavailable; using text-path file prompts")
 		endif()
 		set(NFD_PORTAL ON CACHE BOOL "Use XDG portal dialogs" FORCE)
 	endif()
-	if(BRECCIA_NATIVE_DIALOGS_AVAILABLE)
+	if(SUEVITE_NATIVE_DIALOGS_AVAILABLE)
 		set(NFD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 		set(NFD_INSTALL OFF CACHE BOOL "" FORCE)
 		FetchContent_Declare(nativefiledialog SYSTEM

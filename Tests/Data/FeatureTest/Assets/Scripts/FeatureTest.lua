@@ -1197,7 +1197,7 @@ function Driver:OnUpdate(dt)
 		local parted = FeatureTestEvents.CollisionEndContact
 		Check("OnCollisionEnd contact", parted ~= nil and math.abs(parted.Normal.y) > 0.99 and parted.Impulse == 0 and Near(parted.Point.y, 0, 0.3))
 		local info = Game.GetInfo()
-		Check("Game.GetInfo", info.Name == "FeatureTest" and info.Version == "1.2.3" and info.Company == "Breccia Tests")
+		Check("Game.GetInfo", info.Name == "FeatureTest" and info.Version == "1.2.3" and info.Company == "Suevite Tests")
 		-- The value depends on the host (FeatureTest.batch.json checks that the CLI is headless).
 		Check("Game.IsHeadless", type(Game.IsHeadless()) == "boolean")
 		Expect("Game.Quit", function() Game.Quit() end)

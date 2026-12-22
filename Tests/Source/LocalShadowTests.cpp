@@ -1,10 +1,10 @@
 #include <doctest/doctest.h>
 
-#include <Breccia/Renderer/LocalShadows.h>
-#include <Breccia/Scene/ComponentRegistry.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/Scene.h>
-#include <Breccia/Scene/SceneSerializer.h>
+#include <Suevite/Renderer/LocalShadows.h>
+#include <Suevite/Scene/ComponentRegistry.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/Scene.h>
+#include <Suevite/Scene/SceneSerializer.h>
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -14,7 +14,7 @@
 #include <limits>
 #include <string_view>
 
-using namespace Breccia;
+using namespace Suevite;
 
 TEST_SUITE("Local shadows")
 {

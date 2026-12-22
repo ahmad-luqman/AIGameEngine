@@ -86,6 +86,6 @@
 			"Parent": 0
 		}
 	],
-	"Format": "BrecciaPrefab",
+	"Format": "SuevitePrefab",
 	"Version": 2
 }

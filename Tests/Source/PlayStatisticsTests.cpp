@@ -1,10 +1,10 @@
-#include "Breccia/Renderer/PlayStatistics.h"
+#include "Suevite/Renderer/PlayStatistics.h"
 
-#include "Breccia/Scene/Scene.h"
+#include "Suevite/Scene/Scene.h"
 
 #include <doctest/doctest.h>
 
-using namespace Breccia;
+using namespace Suevite;
 
 namespace {
 	GpuStatistics Ready(float ms)

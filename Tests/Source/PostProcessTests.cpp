@@ -1,22 +1,22 @@
 #include <doctest/doctest.h>
 
-#include <Breccia/Automation/AutomationSession.h>
-#include <Breccia/Automation/CommandRegistry.h>
-#include <Breccia/Project/Project.h>
-#include <Breccia/Renderer/GraphicsSettings.h>
-#include <Breccia/Renderer/PostProcessSettings.h>
-#include <Breccia/Scene/ComponentRegistry.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/SceneSerializer.h>
-#include <Breccia/Scripting/ScriptEngine.h>
+#include <Suevite/Automation/AutomationSession.h>
+#include <Suevite/Automation/CommandRegistry.h>
+#include <Suevite/Project/Project.h>
+#include <Suevite/Renderer/GraphicsSettings.h>
+#include <Suevite/Renderer/PostProcessSettings.h>
+#include <Suevite/Scene/ComponentRegistry.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/SceneSerializer.h>
+#include <Suevite/Scripting/ScriptEngine.h>
 
 #include "TestUtils.h"
 
 #include <limits>
 #include <memory>
 
-using namespace Breccia;
-using namespace BrecciaTest;
+using namespace Suevite;
+using namespace SueviteTest;
 
 TEST_SUITE("PostProcess")
 {

@@ -1,22 +1,22 @@
 #include <doctest/doctest.h>
 
-#include <Breccia/Asset/AssetManager.h>
-#include <Breccia/Core/JobSystem.h>
+#include <Suevite/Asset/AssetManager.h>
+#include <Suevite/Core/JobSystem.h>
 
-#include <Breccia/Automation/AutomationSession.h>
-#include <Breccia/Automation/CommandRegistry.h>
-#include <Breccia/Automation/McpServer.h>
-#include <Breccia/Automation/AutomationConnection.h>
-#include <Breccia/Automation/EditorPreferences.h>
-#include <Breccia/Core/JsonUtils.h>
-#include <Breccia/Core/FileSystem.h>
-#include <Breccia/Core/Input.h>
-#include <Breccia/Core/Log.h>
-#include <Breccia/Core/Platform.h>
-#include <Breccia/Project/Project.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/Scene.h>
-#include <Breccia/UI/GameUI.h>
+#include <Suevite/Automation/AutomationSession.h>
+#include <Suevite/Automation/CommandRegistry.h>
+#include <Suevite/Automation/McpServer.h>
+#include <Suevite/Automation/AutomationConnection.h>
+#include <Suevite/Automation/EditorPreferences.h>
+#include <Suevite/Core/JsonUtils.h>
+#include <Suevite/Core/FileSystem.h>
+#include <Suevite/Core/Input.h>
+#include <Suevite/Core/Log.h>
+#include <Suevite/Core/Platform.h>
+#include <Suevite/Project/Project.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/Scene.h>
+#include <Suevite/UI/GameUI.h>
 
 #include "AutomationTestUtils.h"
 #include "TestUtils.h"
@@ -25,14 +25,14 @@
 
 #include <limits>
 
-using namespace Breccia;
+using namespace Suevite;
 using json = nlohmann::json;
 
 namespace {
 
-	using BrecciaTest::Run;
-	using BrecciaTest::RunError;
-	using BrecciaTest::SendLine;
+	using SueviteTest::Run;
+	using SueviteTest::RunError;
+	using SueviteTest::SendLine;
 
 }
 
@@ -62,23 +62,23 @@ TEST_SUITE("Automation")
 		CHECK(Run(registry, session, "scene.info", { { "assertNoAnimationWarnings", false } })["animationWarnings"].size() == 1);
 
 		const auto cursor = Run(registry, session, "log.get")["next"];
-		BR_CORE_INFO("an info line");
+		SV_CORE_INFO("an info line");
 		CHECK(Run(registry, session, "log.get", { { "since", cursor }, { "assertNoWarnings", true } })["messages"].size() == 1);
-		BR_CORE_WARN("a warning line");
+		SV_CORE_WARN("a warning line");
 		// errorsOnly filters what is returned, not what the assertion looks at.
 		const std::string error = RunError(registry, session, "log.get", { { "since", cursor }, { "errorsOnly", true }, { "assertNoWarnings", true } });
 		CHECK(error.starts_with("1 warning(s) or worse logged: [warn] a warning line (next "));
 		// Many warnings: the first 20 are named.
 		const auto many = Run(registry, session, "log.get")["next"];
 		for (int i = 0; i < 25; i++)
-			BR_CORE_WARN("warning {}", i);
+			SV_CORE_WARN("warning {}", i);
 		const std::string listed = RunError(registry, session, "log.get", { { "since", many }, { "assertNoWarnings", true } });
 		CHECK(listed.starts_with("25 warning(s) or worse logged: [warn] warning 0; "));
 		CHECK(listed.find("[warn] warning 19; and 5 more (next ") != std::string::npos);
 		// Messages the history no longer holds cannot be checked.
 		const auto old = Run(registry, session, "log.get")["next"];
 		for (int i = 0; i < 2100; i++)
-			BR_CORE_INFO("filler {}", i);
+			SV_CORE_INFO("filler {}", i);
 		CHECK(RunError(registry, session, "log.get", { { "since", old }, { "assertNoWarnings", true } }).starts_with("52 message(s) since "));
 	}
 	TEST_CASE("Protocol: unknown commands, malformed requests, batches")
@@ -122,7 +122,7 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("The render scale is a validated project setting that survives save and load")
 	{
-		BrecciaTest::TempProject temp("RenderScaleProject");
+		SueviteTest::TempProject temp("RenderScaleProject");
 		REQUIRE(temp.IsValid());
 		CommandRegistry registry;
 		AutomationSession session;
@@ -156,7 +156,7 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("The script instruction limit is a validated project setting")
 	{
-		BrecciaTest::TempProject temp("InstructionLimitProject");
+		SueviteTest::TempProject temp("InstructionLimitProject");
 		REQUIRE(temp.IsValid());
 		CommandRegistry registry;
 		AutomationSession session;
@@ -173,7 +173,7 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("The random seed is a validated project setting that survives save and load")
 	{
-		BrecciaTest::TempProject temp("RandomSeedProject");
+		SueviteTest::TempProject temp("RandomSeedProject");
 		REQUIRE(temp.IsValid());
 		CommandRegistry registry;
 		AutomationSession session;
@@ -217,7 +217,7 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("Dynamic resolution settings are validated project settings that survive save and load")
 	{
-		BrecciaTest::TempProject temp("DynamicResolutionProject");
+		SueviteTest::TempProject temp("DynamicResolutionProject");
 		REQUIRE(temp.IsValid());
 		CommandRegistry registry;
 		AutomationSession session;
@@ -284,7 +284,7 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("asset.preload reports async progress and joins mesh and texture dependencies")
 	{
-		BrecciaTest::TempProject project("PreloadCommands");
+		SueviteTest::TempProject project("PreloadCommands");
 		CommandRegistry registry;
 		AutomationSession session;
 		AssetManager::Clear();
@@ -292,7 +292,7 @@ TEST_SUITE("Automation")
 		CHECK(pending[0]["status"] == "pending");
 		JobSystem::Get().WaitIdle();
 		CHECK(Run(registry, session, "asset.preload", { { "paths", { "builtin://Cube" } } })[0]["status"] == "ready");
-		std::filesystem::copy_file(std::filesystem::path(BRECCIA_TEST_DATA_DIR) / "FeatureTest/Assets/Models/TexturedCube.glb", project.GetDirectory() / "Assets/model.glb");
+		std::filesystem::copy_file(std::filesystem::path(SUEVITE_TEST_DATA_DIR) / "FeatureTest/Assets/Models/TexturedCube.glb", project.GetDirectory() / "Assets/model.glb");
 		const auto embedded = Run(registry, session, "asset.preload", { { "paths", { "Assets/model.glb", "Assets/model.glb#image/0", "builtin://Sphere", "builtin://Plane" } }, { "wait", true } });
 		REQUIRE(embedded.size() == 4);
 		for (const auto& item : embedded)
@@ -340,7 +340,7 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("Build, save, reopen and export a project through commands")
 	{
-		BrecciaTest::TempProject temp("AutomationProject");
+		SueviteTest::TempProject temp("AutomationProject");
 		Project::SetActive(nullptr);
 		const auto directory = temp.GetDirectory() / "Game";
 		CommandRegistry registry;
@@ -460,7 +460,7 @@ TEST_SUITE("Automation")
 	TEST_CASE("A project and assets named in CJK characters work through commands, scenes, prefabs and require")
 	{
 		// Deactivated (and removed) on scope exit; the commands create and open the project inside it.
-		BrecciaTest::TempProject temp("Unicode-資産");
+		SueviteTest::TempProject temp("Unicode-資産");
 		Project::SetActive(nullptr);
 		const std::filesystem::path directory = temp.GetDirectory() / FileSystem::PathFromUtf8("日本語");
 		CommandRegistry registry;
@@ -510,7 +510,7 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("play.step reports a scene switched by Lua, and stopping returns to the edit scene")
 	{
-		BrecciaTest::TempProject temp("AutomationSceneSwitch");
+		SueviteTest::TempProject temp("AutomationSceneSwitch");
 		CommandRegistry registry;
 		AutomationSession session;
 		Run(registry, session, "entity.create", { { "name", "InA" } });
@@ -541,7 +541,7 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("Play mode runs a copy of the scene, steps deterministically and accepts input")
 	{
-		BrecciaTest::TempProject temp("AutomationPlay");
+		SueviteTest::TempProject temp("AutomationPlay");
 		CommandRegistry registry;
 		AutomationSession session;
 		Run(registry, session, "asset.write", { { "path", "Assets/Scripts/Jumper.lua" }, { "content", R"(
@@ -579,7 +579,7 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("Unicode text and scroll automation validate input and replay into widgets")
 	{
-		BrecciaTest::TempProject temp("AutomationUIText");
+		SueviteTest::TempProject temp("AutomationUIText");
 		CommandRegistry registry;
 		AutomationSession session;
 		Run(registry, session, "asset.write", { { "path", "Assets/Scripts/Focus.lua" }, { "content", "local F = {}; function F:OnCreate() UI.SetFocus(self.Entity) end; return F" } });
@@ -753,7 +753,7 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("Recorded input replays to the same state")
 	{
-		BrecciaTest::TempProject temp("AutomationReplay");
+		SueviteTest::TempProject temp("AutomationReplay");
 		CommandRegistry registry;
 		AutomationSession session;
 		// Moves on key presses and spawns an entity (with a seeded runtime UUID) on every jump.
@@ -814,7 +814,7 @@ TEST_SUITE("Automation")
 		Run(registry, session, "project.set", { { "randomSeed", Random::DefaultSeed } });
 
 		// Replays from before seeds were stored ran with the default seed.
-		temp.WriteFile("Replays/Legacy.breplay", R"({ "Format": "BrecciaReplay", "Version": 1, "Frames": 1, "Events": [] })");
+		temp.WriteFile("Replays/Legacy.breplay", R"({ "Format": "SueviteReplay", "Version": 1, "Frames": 1, "Events": [] })");
 		Run(registry, session, "replay.run", { { "path", "Replays/Legacy.breplay" } });
 		Run(registry, session, "project.set", { { "randomSeed", 3 } });
 		CHECK(RunError(registry, session, "replay.run", { { "path", "Replays/Legacy.breplay" } }).find("has no RandomSeed (it was recorded before seeds were stored, with the default seed " + std::to_string(Random::DefaultSeed)) != std::string::npos);
@@ -826,14 +826,14 @@ TEST_SUITE("Automation")
 		CHECK(RunError(registry, session, "replay.run", { { "path", "Replays/Test.breplay" } }).find("recorded with random seed") != std::string::npos);
 		Run(registry, session, "project.set", { { "randomSeed", Random::DefaultSeed } });
 		CHECK(Run(registry, session, "replay.run", { { "path", "Replays/Test.breplay" }, { "assertHash", true } })["stateHash"] == live["stateHash"]);
-		temp.WriteFile("Replays/BadSeed.breplay", R"({ "Format": "BrecciaReplay", "RandomSeed": -3, "Events": [] })");
+		temp.WriteFile("Replays/BadSeed.breplay", R"({ "Format": "SueviteReplay", "RandomSeed": -3, "Events": [] })");
 		CHECK(RunError(registry, session, "replay.run", { { "path", "Replays/BadSeed.breplay" } }).find("invalid RandomSeed") != std::string::npos);
 
 		temp.WriteFile("Replays/Bad.breplay", R"({ "Format": "Other" })");
-		CHECK(RunError(registry, session, "replay.run", { { "path", "Replays/Bad.breplay" } }).find(R"(not a Breccia replay file ('Format' is "Other"))") != std::string::npos);
-		temp.WriteFile("Replays/NoEvents.breplay", R"({ "Format": "BrecciaReplay" })");
+		CHECK(RunError(registry, session, "replay.run", { { "path", "Replays/Bad.breplay" } }).find(R"(not a Suevite replay file ('Format' is "Other"))") != std::string::npos);
+		temp.WriteFile("Replays/NoEvents.breplay", R"({ "Format": "SueviteReplay" })");
 		const std::string noEvents = RunError(registry, session, "replay.run", { { "path", "Replays/NoEvents.breplay" } });
-		CHECK(noEvents.find("not a Breccia replay file") != std::string::npos);
+		CHECK(noEvents.find("not a Suevite replay file") != std::string::npos);
 		CHECK(noEvents.find("(no Events)") != std::string::npos); // the marker is right; only the events are missing
 		temp.WriteFile("Replays/NumberFormat.breplay", R"({ "Format": 5, "Events": [] })");
 		CHECK(RunError(registry, session, "replay.run", { { "path", "Replays/NumberFormat.breplay" } }).find("('Format' is 5)") != std::string::npos);
@@ -843,16 +843,16 @@ TEST_SUITE("Automation")
 	}
 }
 
-#include <Breccia/Automation/AutomationServer.h>
-#include <Breccia/Project/Exporter.h>
+#include <Suevite/Automation/AutomationServer.h>
+#include <Suevite/Project/Exporter.h>
 
 TEST_SUITE("Automation")
 {
 	TEST_CASE("Automation server answers newline-delimited requests on localhost")
 	{
-		Breccia::CommandRegistry registry;
-		Breccia::AutomationSession session;
-		Breccia::AutomationServer server;
+		Suevite::CommandRegistry registry;
+		Suevite::AutomationSession session;
+		Suevite::AutomationServer server;
 		std::string error;
 		REQUIRE_MESSAGE(server.Start(0, [&](const std::string& request) {
 			const json parsed = json::parse(request, nullptr, false);
@@ -865,7 +865,7 @@ TEST_SUITE("Automation")
 		const json second = json::parse(SendLine(server.GetPort(), R"({"command":"nope"})"));
 		CHECK(second["ok"] == false);
 
-		Breccia::AutomationServer duplicate;
+		Suevite::AutomationServer duplicate;
 		CHECK_FALSE(duplicate.Start(server.GetPort(), [](const std::string&) { return std::string(); }, error));
 		server.Stop();
 		CHECK_FALSE(server.IsRunning());
@@ -900,29 +900,29 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("Exporter refuses unsafe or incomplete exports")
 	{
-		BrecciaTest::TempProject temp("ExporterChecks");
-		const Breccia::Ref<Breccia::Project>& project = Breccia::Project::GetActive();
+		SueviteTest::TempProject temp("ExporterChecks");
+		const Suevite::Ref<Suevite::Project>& project = Suevite::Project::GetActive();
 		REQUIRE(project);
 
-		Breccia::ExportResult result = Breccia::Exporter::Export(*project, temp.GetDirectory().parent_path() / "ExportOut");
+		Suevite::ExportResult result = Suevite::Exporter::Export(*project, temp.GetDirectory().parent_path() / "ExportOut");
 		CHECK_FALSE(result.Success);
 		CHECK(result.Error.find("StartScene") != std::string::npos);
 
 		temp.WriteFile("Assets/Scenes/Main.bscene", R"({"Entities":[]})");
 		project->GetConfig().StartScene = "Assets/Scenes/Main.bscene";
-		result = Breccia::Exporter::Export(*project, temp.GetDirectory().parent_path() / "ExportOut", { .RuntimeExecutable = temp.GetDirectory() / "NoSuchRuntime" });
+		result = Suevite::Exporter::Export(*project, temp.GetDirectory().parent_path() / "ExportOut", { .RuntimeExecutable = temp.GetDirectory() / "NoSuchRuntime" });
 		CHECK(result.Error.find("runtime executable not found") != std::string::npos);
 
 		temp.WriteFile("FakeRuntime", "binary");
-		result = Breccia::Exporter::Export(*project, temp.GetDirectory() / "Inside", { .RuntimeExecutable = temp.GetDirectory() / "FakeRuntime" });
+		result = Suevite::Exporter::Export(*project, temp.GetDirectory() / "Inside", { .RuntimeExecutable = temp.GetDirectory() / "FakeRuntime" });
 		CHECK(result.Error.find("outside the project") != std::string::npos);
 
 		const auto occupied = temp.GetDirectory().parent_path() / "ExporterOccupied";
 		std::filesystem::create_directories(occupied);
-		Breccia::FileSystem::WriteTextFile(occupied / "precious.txt", "do not delete");
-		result = Breccia::Exporter::Export(*project, occupied, { .RuntimeExecutable = temp.GetDirectory() / "FakeRuntime" });
+		Suevite::FileSystem::WriteTextFile(occupied / "precious.txt", "do not delete");
+		result = Suevite::Exporter::Export(*project, occupied, { .RuntimeExecutable = temp.GetDirectory() / "FakeRuntime" });
 		CHECK(result.Error.find("not empty") != std::string::npos);
-		CHECK(Breccia::FileSystem::Exists(occupied / "precious.txt"));
+		CHECK(Suevite::FileSystem::Exists(occupied / "precious.txt"));
 		std::filesystem::remove_all(occupied);
 	}
 }
@@ -969,8 +969,8 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("input.gamepad drives an injected gamepad, is recorded and replays")
 	{
-		BrecciaTest::TempProject temp("AutomationGamepad");
-		BrecciaTest::ScopedGameInput restore;
+		SueviteTest::TempProject temp("AutomationGamepad");
+		SueviteTest::ScopedGameInput restore;
 		CommandRegistry registry;
 		AutomationSession session;
 		Input::ForgetInjectedGamepads();
@@ -1049,7 +1049,7 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("Recording starts with the injected gamepads; replays run with the headless view whatever the host")
 	{
-		BrecciaTest::TempProject temp("AutomationReplayHost");
+		SueviteTest::TempProject temp("AutomationReplayHost");
 		CommandRegistry registry;
 		AutomationSession session;
 		Input::ForgetInjectedGamepads();
@@ -1102,7 +1102,7 @@ TEST_SUITE("Automation")
 		CHECK_FALSE(restored.PointerEnabled);
 		CHECK_FALSE(restored.NavigationEnabled);
 		// A replay that fails restores the host too, and names the event that failed.
-		const json bad = { { "Format", "BrecciaReplay" }, { "Version", 1 }, { "Frames", 2 }, { "RandomSeed", Project::GetActiveRandomSeed() }, { "Events", json::array({ { { "frame", 1 }, { "command", "input.gamepad" }, { "params", { { "button", "A" } } } } }) } };
+		const json bad = { { "Format", "SueviteReplay" }, { "Version", 1 }, { "Frames", 2 }, { "RandomSeed", Project::GetActiveRandomSeed() }, { "Events", json::array({ { { "frame", 1 }, { "command", "input.gamepad" }, { "params", { { "button", "A" } } } } }) } };
 		Run(registry, session, "asset.write", { { "path", "Replays/Bad.breplay" }, { "content", bad.dump() } });
 		const std::string error = RunError(registry, session, "replay.run", { { "path", "Replays/Bad.breplay" } });
 		INFO(error);
@@ -1117,8 +1117,8 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("input.actions reports the project's actions, and the session's with their state while playing")
 	{
-		BrecciaTest::TempProject temp("AutomationInputActions");
-		BrecciaTest::ScopedGameInput restore;
+		SueviteTest::TempProject temp("AutomationInputActions");
+		SueviteTest::ScopedGameInput restore;
 		CommandRegistry registry;
 		AutomationSession session;
 		Run(registry, session, "project.set", { { "inputActions", { { "Actions", { { { "Name", "Jump" }, { "Bindings", { { { "Key", "Space" } } } } }, { { "Name", "MoveX" }, { "Type", "Axis" }, { "Bindings", { { { "Key", "D" } }, { { "Key", "A" }, { "Scale", -1 } } } } } } } } } });
@@ -1157,8 +1157,8 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("A replay records routing changes between recorded commands, so it gates input the same way")
 	{
-		BrecciaTest::TempProject temp("AutomationReplayRouting");
-		BrecciaTest::ScopedGameInput restore;
+		SueviteTest::TempProject temp("AutomationReplayRouting");
+		SueviteTest::ScopedGameInput restore;
 		CommandRegistry registry;
 		AutomationSession session;
 		// Releases and holds of Space move the probe, so the state hash shows what the game saw.
@@ -1192,8 +1192,8 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("Injected input reaches the game only through the host's routing, like a real keyboard")
 	{
-		BrecciaTest::TempProject temp("AutomationInjectedRouting");
-		BrecciaTest::ScopedGameInput restore;
+		SueviteTest::TempProject temp("AutomationInjectedRouting");
+		SueviteTest::ScopedGameInput restore;
 		CommandRegistry registry;
 		AutomationSession session;
 		Run(registry, session, "project.set", { { "inputActions", { { "Actions", { { { "Name", "Jump" }, { "Bindings", { { { "Key", "Space" } } } } } } } } } });
@@ -1213,8 +1213,8 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("Hosts give the game its view before OnCreate, except for replays")
 	{
-		BrecciaTest::TempProject temp("AutomationBeforeRuntimeStart");
-		BrecciaTest::ScopedGameInput restore;
+		SueviteTest::TempProject temp("AutomationBeforeRuntimeStart");
+		SueviteTest::ScopedGameInput restore;
 		CommandRegistry registry;
 		AutomationSession session;
 		Run(registry, session, "asset.write", { { "path", "Assets/Scripts/View.lua" }, { "content", R"(
@@ -1249,8 +1249,8 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("A recording begun before play replays what came before play start before OnCreate")
 	{
-		BrecciaTest::TempProject temp("AutomationReplayPlayStart");
-		BrecciaTest::ScopedGameInput restore;
+		SueviteTest::TempProject temp("AutomationReplayPlayStart");
+		SueviteTest::ScopedGameInput restore;
 		CommandRegistry registry;
 		AutomationSession session;
 		Run(registry, session, "asset.write", { { "path", "Assets/Scripts/Start.lua" }, { "content", R"(
@@ -1289,8 +1289,8 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("A replay with a malformed event is refused before it changes anything")
 	{
-		BrecciaTest::TempProject temp("AutomationReplayMalformed");
-		BrecciaTest::ScopedGameInput restore;
+		SueviteTest::TempProject temp("AutomationReplayMalformed");
+		SueviteTest::ScopedGameInput restore;
 		CommandRegistry registry;
 		AutomationSession session;
 		bool hookCalled = false;
@@ -1298,7 +1298,7 @@ TEST_SUITE("Automation")
 		const GameUI::HostState host{ { 3.0f, 4.0f }, { 500.0f, 300.0f }, false, true, glm::vec2(1000.0f, 600.0f) };
 		GameUI::SetHostState(host);
 		const auto replayWith = [&](const json& events) {
-			const json replay = { { "Format", "BrecciaReplay" }, { "Version", 1 }, { "Frames", 1 }, { "RandomSeed", Project::GetActiveRandomSeed() }, { "Events", events } };
+			const json replay = { { "Format", "SueviteReplay" }, { "Version", 1 }, { "Frames", 1 }, { "RandomSeed", Project::GetActiveRandomSeed() }, { "Events", events } };
 			Run(registry, session, "asset.write", { { "path", "Replays/Bad.breplay" }, { "content", replay.dump() } });
 			return RunError(registry, session, "replay.run", { { "path", "Replays/Bad.breplay" } });
 		};
@@ -1318,14 +1318,14 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("project.set keeps the settings when saving them fails, and input.actions needs a project or Play")
 	{
-		BrecciaTest::ScopedGameInput restore;
+		SueviteTest::ScopedGameInput restore;
 		{
 			CommandRegistry registry;
 			AutomationSession session;
 			Project::SetActive(nullptr);
 			CHECK(RunError(registry, session, "input.actions").find("no project") != std::string::npos);
 		}
-		BrecciaTest::TempProject temp("AutomationProjectSetRollback");
+		SueviteTest::TempProject temp("AutomationProjectSetRollback");
 		CommandRegistry registry;
 		AutomationSession session;
 		CHECK(RunError(registry, session, "project.set", { { "inputActions", nullptr } }).find("inputActions") != std::string::npos);
@@ -1370,8 +1370,8 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("A replay records and restores the game resolution scripts see the mouse in")
 	{
-		BrecciaTest::TempProject temp("AutomationReplayResolution");
-		BrecciaTest::ScopedGameInput restore;
+		SueviteTest::TempProject temp("AutomationReplayResolution");
+		SueviteTest::ScopedGameInput restore;
 		CommandRegistry registry;
 		AutomationSession session;
 		Run(registry, session, "asset.write", { { "path", "Assets/Scripts/Mouse.lua" }, { "content", R"(
@@ -1410,7 +1410,7 @@ TEST_SUITE("Automation")
 
 		// A bad resolution is an error naming the event; a null one means the viewport size, like older replays.
 		const auto viewReplay = [](const json& params) {
-			return json{ { "Format", "BrecciaReplay" }, { "Version", 1 }, { "Frames", 1 }, { "RandomSeed", Project::GetActiveRandomSeed() }, { "Events", json::array({ { { "frame", 0 }, { "command", "view" }, { "params", params } } }) } };
+			return json{ { "Format", "SueviteReplay" }, { "Version", 1 }, { "Frames", 1 }, { "RandomSeed", Project::GetActiveRandomSeed() }, { "Events", json::array({ { { "frame", 0 }, { "command", "view" }, { "params", params } } }) } };
 		};
 		Run(registry, session, "asset.write", { { "path", "Replays/BadResolution.breplay" }, { "content", viewReplay({ { "origin", { 0, 0 } }, { "size", { 100, 100 } }, { "resolution", { 100, -1 } } }).dump() } });
 		CHECK(RunError(registry, session, "replay.run", { { "path", "Replays/BadResolution.breplay" } }).find("'resolution' must be [width, height] with positive values") != std::string::npos);
@@ -1421,8 +1421,8 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("A replay maps mouse positions through the view it was recorded in")
 	{
-		BrecciaTest::TempProject temp("AutomationReplayView");
-		BrecciaTest::ScopedGameInput restore;
+		SueviteTest::TempProject temp("AutomationReplayView");
+		SueviteTest::ScopedGameInput restore;
 		CommandRegistry registry;
 		AutomationSession session;
 		Input::ForgetInjectedGamepads();
@@ -1453,7 +1453,7 @@ TEST_SUITE("Automation")
 		CHECK(GameUI::GetHostState() == GameUI::HostState{});
 
 		// A bad view event is an error naming the event.
-		const json bad = { { "Format", "BrecciaReplay" }, { "Version", 1 }, { "Frames", 1 }, { "RandomSeed", Project::GetActiveRandomSeed() }, { "Events", json::array({ { { "frame", 0 }, { "command", "view" }, { "params", { { "origin", { 0, 0 } }, { "size", { 0, 100 } } } } } }) } };
+		const json bad = { { "Format", "SueviteReplay" }, { "Version", 1 }, { "Frames", 1 }, { "RandomSeed", Project::GetActiveRandomSeed() }, { "Events", json::array({ { { "frame", 0 }, { "command", "view" }, { "params", { { "origin", { 0, 0 } }, { "size", { 0, 100 } } } } } }) } };
 		Run(registry, session, "asset.write", { { "path", "Replays/BadView.breplay" }, { "content", bad.dump() } });
 		CHECK(RunError(registry, session, "replay.run", { { "path", "Replays/BadView.breplay" } }).find("event 0 (frame 0, view): 'size' must be [width, height] with positive values") != std::string::npos);
 		Run(registry, session, "play.stop");
@@ -1499,10 +1499,10 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("ui.layout reports images and fonts that will not load")
 	{
-		BrecciaTest::TempProject project("UILayoutProblems");
+		SueviteTest::TempProject project("UILayoutProblems");
 		project.WriteFile("Assets/Fonts/Bad.ttf", std::string(500, 'x'));
 		// Images and fonts that load are no problem.
-		const std::filesystem::path data = std::filesystem::path(BRECCIA_TEST_DATA_DIR) / "FeatureTest/Assets";
+		const std::filesystem::path data = std::filesystem::path(SUEVITE_TEST_DATA_DIR) / "FeatureTest/Assets";
 		std::filesystem::create_directories(project.GetDirectory() / "Assets/Textures");
 		std::filesystem::copy_file(data / "Textures/UIPanel.png", project.GetDirectory() / "Assets/Textures/Panel.png");
 		std::filesystem::copy_file(data / "Fonts/Karla-Regular.ttf", project.GetDirectory() / "Assets/Fonts/Karla.ttf");
@@ -1531,8 +1531,8 @@ TEST_CASE("Log cursors and error filters retain their schema-to-handler contract
 	CommandRegistry registry;
 	AutomationSession session;
 	const auto cursor = Run(registry, session, "log.get")["next"];
-	BR_CORE_WARN("Schema log warning");
-	BR_CORE_ERROR("Schema log error");
+	SV_CORE_WARN("Schema log warning");
+	SV_CORE_ERROR("Schema log error");
 	const auto result = Run(registry, session, "log.get", { { "since", cursor }, { "errorsOnly", true } });
 	REQUIRE(result["messages"].size() == 1);
 	CHECK(result["messages"][0]["text"] == "Schema log error");
@@ -1543,7 +1543,7 @@ TEST_SUITE("Automation")
 {
 	TEST_CASE("asset.refresh and asset.write hot reload scripts while the game runs")
 	{
-		BrecciaTest::TempProject temp("AutomationHotReload");
+		SueviteTest::TempProject temp("AutomationHotReload");
 		CommandRegistry registry;
 		AutomationSession session;
 		CHECK(Run(registry, session, "asset.refresh")["changed"].empty());
@@ -1668,7 +1668,7 @@ TEST_SUITE("Automation")
 
 	TEST_CASE("Asset reloads reach the host, and Simulate does not hot reload scripts")
 	{
-		BrecciaTest::TempProject temp("AutomationReloadHook");
+		SueviteTest::TempProject temp("AutomationReloadHook");
 		CommandRegistry registry;
 		AutomationSession session;
 		std::vector<AssetReloadReport> reports;
@@ -1702,13 +1702,13 @@ TEST_SUITE("Automation")
 		CommandRegistry registry;
 		AutomationSession session;
 		{
-			BrecciaTest::TempProject first("AutomationRefreshFirst");
+			SueviteTest::TempProject first("AutomationRefreshFirst");
 			Run(registry, session, "project.open", { { "path", first.GetDirectory().string() } });
 			first.WriteFile("Assets/a.txt", "a");
 			CHECK(Run(registry, session, "asset.refresh")["changed"].size() == 1);
 		}
 		CHECK(RunError(registry, session, "asset.refresh").find("no project is open") != std::string::npos);
-		BrecciaTest::TempProject second("AutomationRefreshSecond");
+		SueviteTest::TempProject second("AutomationRefreshSecond");
 		second.WriteFile("Assets/b.txt", "b");
 		Run(registry, session, "project.open", { { "path", second.GetDirectory().string() } });
 		// What the newly opened project held is the baseline.
@@ -1729,7 +1729,7 @@ TEST_SUITE("Automation")
 		preferences.SetCameraSpeed(0.0f);
 		CHECK(preferences.GetCameraSpeed() == EditorPreferences::MinCameraSpeed);
 
-		BrecciaTest::TempDirectory directory("EditorPreferences");
+		SueviteTest::TempDirectory directory("EditorPreferences");
 		const std::filesystem::path& root = directory.GetPath();
 		for (int i = 0; i < 12; i++)
 			preferences.AddRecentProject(root / ("Project" + std::to_string(i)));
@@ -1810,10 +1810,10 @@ TEST_SUITE("Automation")
 		CHECK(EditorPreferences::SetAside(file, error) == aside);
 		CHECK(FileSystem::ReadTextFile(*aside) == std::optional<std::string>("{ second"));
 
-		BrecciaTest::ScopedEnvVar userData(Platform::UserDataDirectoryVariable, (root / "UserData").string());
+		SueviteTest::ScopedEnvVar userData(Platform::UserDataDirectoryVariable, (root / "UserData").string());
 		const auto preferencesDirectory = EditorPreferences::GetDirectory(error);
 		REQUIRE(preferencesDirectory);
-		CHECK(*preferencesDirectory == root / "UserData" / "BrecciaEditor");
+		CHECK(*preferencesDirectory == root / "UserData" / "SueviteEditor");
 		CHECK(EditorPreferences::ThemeFromName("Light") == EditorTheme::Light);
 		CHECK_FALSE(EditorPreferences::ThemeFromName("light"));
 	}
@@ -1824,7 +1824,7 @@ TEST_SUITE("Automation")
 {
 	TEST_CASE("asset.refresh fails while Assets/ cannot be read, and reports nothing as removed")
 	{
-		BrecciaTest::TempProject temp("AutomationUnreadable");
+		SueviteTest::TempProject temp("AutomationUnreadable");
 		temp.WriteFile("Assets/Textures/T.png", "x");
 		CommandRegistry registry;
 		AutomationSession session;

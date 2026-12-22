@@ -4,23 +4,23 @@
 #include "AutomationTestUtils.h"
 #include "TestUtils.h"
 
-#include <Breccia/Animation/AnimatedModel.h>
-#include <Breccia/Animation/AnimationMask.h>
-#include <Breccia/Animation/AnimationPose.h>
-#include <Breccia/Animation/AnimationSystem.h>
-#include <Breccia/Animation/FadingWeight.h>
-#include <Breccia/Asset/AssetManager.h>
-#include <Breccia/Asset/MeshImporter.h>
-#include <Breccia/Core/JsonUtils.h>
-#include <Breccia/Core/Log.h>
-#include <Breccia/Project/ProjectValidator.h>
-#include <Breccia/Scene/ComponentRegistry.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/SceneSerializer.h>
-#include <Breccia/Scripting/ScriptEngine.h>
+#include <Suevite/Animation/AnimatedModel.h>
+#include <Suevite/Animation/AnimationMask.h>
+#include <Suevite/Animation/AnimationPose.h>
+#include <Suevite/Animation/AnimationSystem.h>
+#include <Suevite/Animation/FadingWeight.h>
+#include <Suevite/Asset/AssetManager.h>
+#include <Suevite/Asset/MeshImporter.h>
+#include <Suevite/Core/JsonUtils.h>
+#include <Suevite/Core/Log.h>
+#include <Suevite/Project/ProjectValidator.h>
+#include <Suevite/Scene/ComponentRegistry.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/SceneSerializer.h>
+#include <Suevite/Scripting/ScriptEngine.h>
 
-using namespace Breccia;
-using namespace BrecciaTest;
+using namespace Suevite;
+using namespace SueviteTest;
 using json = nlohmann::json;
 
 using namespace AnimationTest;
@@ -882,8 +882,8 @@ TEST_SUITE("Animation")
 		ClearAssetCache clear;
 		CommandRegistry registry;
 		AutomationSession session;
-		using BrecciaTest::Run;
-		using BrecciaTest::RunError;
+		using SueviteTest::Run;
+		using SueviteTest::RunError;
 		const auto model = FileSystem::ReadTextFile(BipedPath());
 		REQUIRE(model);
 		project.WriteFile("Assets/Models/Biped.gltf", *model);

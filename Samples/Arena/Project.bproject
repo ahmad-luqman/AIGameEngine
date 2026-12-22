@@ -2,7 +2,7 @@
 	"Company": "",
 	"DynamicResolution": false,
 	"FixedTimestep": 0.01666666753590107,
-	"Format": "BrecciaProject",
+	"Format": "SueviteProject",
 	"Fullscreen": false,
 	"Icon": "",
 	"MinRenderScale": 0.5,

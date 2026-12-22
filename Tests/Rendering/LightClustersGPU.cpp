@@ -3,13 +3,13 @@
 
 #include "GPUFixture.h"
 
-#include <Breccia/Core/Log.h>
-#include <Breccia/Renderer/GraphicsDevice.h>
-#include <Breccia/Renderer/LightClusters.h>
-#include <Breccia/Renderer/SceneRenderer.h>
-#include <Breccia/Renderer/VulkanLoader.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/Scene.h>
+#include <Suevite/Core/Log.h>
+#include <Suevite/Renderer/GraphicsDevice.h>
+#include <Suevite/Renderer/LightClusters.h>
+#include <Suevite/Renderer/SceneRenderer.h>
+#include <Suevite/Renderer/VulkanLoader.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/Scene.h>
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -19,7 +19,7 @@
 #include <cstring>
 #include <vector>
 
-using namespace Breccia;
+using namespace Suevite;
 
 namespace {
 	std::vector<uint32_t> ReadBuffer(nvrhi::IDevice* device, nvrhi::IBuffer* source)
@@ -295,7 +295,7 @@ TEST_CASE("Clustered lighting GPU timing benchmark")
 		REQUIRE(buildMs >= 0);
 		if (clustered)
 			REQUIRE(buildMs > 0);
-		BR_CORE_INFO("Cluster benchmark (960x540, 256 buffered lights): enabled={} build={:.3f} ms lighting={:.3f} ms", clustered, buildMs, lightingMs);
+		SV_CORE_INFO("Cluster benchmark (960x540, 256 buffered lights): enabled={} build={:.3f} ms lighting={:.3f} ms", clustered, buildMs, lightingMs);
 	}
 
 	graphics->WaitIdle();

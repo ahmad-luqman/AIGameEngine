@@ -1,11 +1,11 @@
 #include "FailingDevice.h"
 #include "GPUFixture.h"
 
-#include <Breccia/Renderer/SceneRenderer.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/Scene.h>
+#include <Suevite/Renderer/SceneRenderer.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/Scene.h>
 
-using namespace Breccia;
+using namespace Suevite;
 
 TEST_CASE("Temporal and reset-frame spatial allocation failures abort cleanly and require an explicit retry")
 {

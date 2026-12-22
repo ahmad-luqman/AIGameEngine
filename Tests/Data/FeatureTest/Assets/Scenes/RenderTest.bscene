@@ -1,5 +1,5 @@
 {
-	"Format": "BrecciaScene",
+	"Format": "SueviteScene",
 	"Version": 1,
 	"Name": "RenderTest",
 	"Renderer": { "Exposure": 1.0, "Tonemapper": "ACES", "SSAOEnabled": true },

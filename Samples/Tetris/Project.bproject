@@ -1,5 +1,5 @@
 {
-	"Format": "BrecciaProject",
+	"Format": "SueviteProject",
 	"Fullscreen": false,
 	"Name": "Tetris",
 	"StartScene": "Assets/Scenes/Tetris.bscene",
