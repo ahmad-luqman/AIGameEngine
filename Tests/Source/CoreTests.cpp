@@ -796,6 +796,7 @@ TEST_SUITE("Core")
 			{ nlohmann::json::array(), "must be an object" },
 			{ { { "Actions", {} }, { "Extra", 1 } }, "unknown key 'Extra'" },
 			{ { { "Format", "BasaltInput" } }, "Format must be \"SueviteInput\", not \"BasaltInput\"" },
+			{ { { "Format", "BrecciaInput" } }, "Format must be \"SueviteInput\", not \"BrecciaInput\"" },
 			{ { { "Version", 2 } }, "unsupported Version" },
 			{ { { "Actions", nlohmann::json::array({ "Jump" }) } }, "input action #1 must be an object" },
 			{ { { "Actions", "Jump" } }, "Actions must be an array" },

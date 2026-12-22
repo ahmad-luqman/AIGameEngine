@@ -16,25 +16,28 @@ project(Suevite
 	DESCRIPTION "Suevite - a simple, production-grade 3D game engine"
 	LANGUAGES C CXX)
 
-# The engine was called Basalt until PR #76. A tree configured before then keeps its options under the old prefix,
-# which nothing reads: an ASan tree would quietly build without sanitizers, so such a configure stops here. The
-# internal list of dependency source paths moves to its new name first (a failed configure still writes the cache), so
-# suevite_use_dependency_sources clears the FetchContent entries it lists rather than taking them for hand-set ones.
-if(DEFINED CACHE{BASALT_DEPS_SOURCE_PATHS})
-	set(SUEVITE_DEPS_SOURCE_PATHS "$CACHE{BASALT_DEPS_SOURCE_PATHS}"
-		CACHE INTERNAL "NAME=path of each source taken from SUEVITE_DEPS_SOURCE_DIR")
-	unset(BASALT_DEPS_SOURCE_PATHS CACHE)
-endif()
+# The engine was called Basalt until PR #76, then Breccia until it became Suevite. A tree configured under an old name
+# keeps its options under that prefix, which nothing reads: an ASan tree would quietly build without sanitizers, so
+# such a configure stops here. The internal list of dependency source paths moves to its new name first (a failed
+# configure still writes the cache), so suevite_use_dependency_sources clears the FetchContent entries it lists rather
+# than taking them for hand-set ones.
+foreach(oldPrefix IN ITEMS BASALT BRECCIA)
+	if(DEFINED CACHE{${oldPrefix}_DEPS_SOURCE_PATHS})
+		set(SUEVITE_DEPS_SOURCE_PATHS "$CACHE{${oldPrefix}_DEPS_SOURCE_PATHS}"
+			CACHE INTERNAL "NAME=path of each source taken from SUEVITE_DEPS_SOURCE_DIR")
+		unset(${oldPrefix}_DEPS_SOURCE_PATHS CACHE)
+	endif()
+	if(NOT "$ENV{${oldPrefix}_DEPS_SOURCE_DIR}" STREQUAL "")
+		message(WARNING "${oldPrefix}_DEPS_SOURCE_DIR is no longer read since the engine was renamed Suevite: "
+			"set SUEVITE_DEPS_SOURCE_DIR instead.")
+	endif()
+endforeach()
 get_cmake_property(cacheVariables CACHE_VARIABLES)
-list(FILTER cacheVariables INCLUDE REGEX "^BASALT_")
+list(FILTER cacheVariables INCLUDE REGEX "^(BASALT|BRECCIA)_")
 if(cacheVariables)
 	list(JOIN cacheVariables ", " renamedOptions)
-	message(FATAL_ERROR "This build tree predates the rename from Basalt to Suevite and still sets ${renamedOptions}. "
-		"Delete the tree, or configure it again with -U \"BASALT_*\" and the same options under their SUEVITE_ names.")
-endif()
-if(NOT "$ENV{BASALT_DEPS_SOURCE_DIR}" STREQUAL "")
-	message(WARNING "BASALT_DEPS_SOURCE_DIR is no longer read since the rename from Basalt to Suevite: "
-		"set SUEVITE_DEPS_SOURCE_DIR instead.")
+	message(FATAL_ERROR "This build tree predates the engine's rename to Suevite and still sets ${renamedOptions}. Delete "
+		"the tree, or configure it again with -U \"BASALT_*\" -U \"BRECCIA_*\" and the same options under their SUEVITE_ names.")
 endif()
 
 set(CMAKE_CXX_STANDARD 20)

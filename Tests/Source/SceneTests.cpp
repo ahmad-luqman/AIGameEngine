@@ -1898,14 +1898,17 @@ TEST_CASE("UI navigation and widget callback references remap in duplicated tree
 
 TEST_CASE("Scene files are read without a Format marker and rejected with another one")
 {
-	// "BasaltScene" is what scenes said before the engine was renamed Suevite: such files are rejected, not read.
+	// Scenes said "BasaltScene", then "BrecciaScene", under the engine's older names: such files are rejected, not read.
 	Scene scene;
 	std::string error;
 	nlohmann::json data = SceneSerializer::SerializeScene(scene);
 	CHECK(data["Format"] == "SueviteScene"); // the marker on disk, not the constant compared with itself
-	data["Format"] = "BasaltScene";
-	CHECK_FALSE(SceneSerializer::DeserializeScene(scene, data, error));
-	CHECK(error == R"('Format' is "BasaltScene", expected "SueviteScene")");
+	for (const std::string marker : { "BasaltScene", "BrecciaScene" })
+	{
+		data["Format"] = marker;
+		CHECK_FALSE(SceneSerializer::DeserializeScene(scene, data, error));
+		CHECK(error == "'Format' is \"" + marker + "\", expected \"SueviteScene\"");
+	}
 	data.erase("Format");
 	CHECK_MESSAGE(SceneSerializer::DeserializeScene(scene, data, error), error);
 }

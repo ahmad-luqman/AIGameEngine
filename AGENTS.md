@@ -2,13 +2,15 @@
 
 Suevite is a desktop 3D engine built for agent-driven development (C++20, CMake, Vulkan via nvrhi) for Windows, macOS
 and Linux. It is early alpha (0.1.0, unreleased), and its code is held to production standards: the rules below are not
-relaxed because of that. Until #76 the engine was named Basalt: older commits, PRs and agent notes use the old names
-(`Basalt` → `Suevite`, `basalt` → `suevite`, `BASALT_` → `SUEVITE_`, the `BS_` macro prefix → `SV_`). Nothing from
-before the rename is migrated: files with an old `Format` marker (`BasaltScene` and so on) are rejected, the editor's
-per-user folder is now `SueviteEditor` (older preferences and layouts are not found), `BASALT_*` environment variables
-are not read, and a build tree configured before the rename stops at configure (top-level `CMakeLists.txt`). Scope and
-non-goals are in `ROADMAP.md` (Scope). This file is the source of truth for how to work in this repository. Read it
-fully before changing code. Task-specific procedures live in `.claude/skills/*/SKILL.md`.
+relaxed because of that. The engine was named Basalt until #76, then Breccia until the rename to Suevite: older commits,
+PRs and agent notes use the old names (`Basalt` or `Breccia` → `Suevite`, `basalt` or `breccia` → `suevite`, `BASALT_`
+or `BRECCIA_` → `SUEVITE_`, the `BS_` or `BR_` macro prefix → `SV_`; the `.b*` file extensions stayed). Nothing from
+before the rename is migrated: files with an old `Format` marker (`BasaltScene`, `BrecciaScene` and so on) are rejected,
+the editor's per-user folder is now `SueviteEditor` (older preferences and layouts are not found), `BASALT_*` and
+`BRECCIA_*` environment variables are not read, and a build tree configured before the rename stops at configure
+(top-level `CMakeLists.txt`). Scope and non-goals are in `ROADMAP.md` (Scope). This file is the source of truth for how
+to work in this repository. Read it fully before changing code. Task-specific procedures live in
+`.claude/skills/*/SKILL.md`.
 
 ## Repository layout
 

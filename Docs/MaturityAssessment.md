@@ -1,8 +1,8 @@
 # Suevite Engine — Maturity Assessment and Gap Analysis
 
-Assessed on 2026-11-07 at `main` @ `4f823ab` (0.1.0, untagged), when the engine was still named Basalt (the names
-here were updated by the rename to Suevite in #76). This replaces the 2026-10-21 report, which was a survey of
-`abffa75` with a delta on top. Scores read `new (old)`.
+Assessed on 2026-11-07 at `main` @ `4f823ab` (0.1.0, untagged), when the engine was still named Basalt (the names here
+were updated by its renames, to Breccia in #76 and then to Suevite). This replaces the 2026-10-21 report, which was a
+survey of `abffa75` with a delta on top. Scores read `new (old)`.
 
 ## 1. Verdict
 
@@ -307,8 +307,8 @@ tilemaps, cloth, vehicles, decals and reflections still have no code at all.
 | AI-native creation tools | Roblox Assistant and similar | A different market. Roblox publishes only inside Roblox; Suevite exports desktop games with no platform lock-in |
 
 **Name collision.** The engine Claude built in The Cherno's "Can AI Make a Game Engine?" video (October 2026) is also
-called Suevite. It is a separate, unreleased project from that video. Nothing about it counts as evidence for this repo,
-and the shared name is a discoverability and confusion risk at first release.
+called Breccia, as this one was until it was renamed Suevite. It is a separate, unreleased project from that video.
+Nothing about it counts as evidence for this repo.
 
 Hazel could not be assessed: its site was unreachable on the day and its 3D engine is gated, so the "Hazel-class" column
 is dropped.
