@@ -140,9 +140,10 @@ namespace Suevite {
 		static std::filesystem::path ResolvePath(std::string_view relativePath);
 		// A null pointer would make an undefined string_view; text must be some text, even empty.
 		static std::filesystem::path ResolvePath(std::nullptr_t) = delete;
-		// Whether a path ResolvePath gave lies in the active project's folder, by its text: a link in the project that leads
-		// out counts as inside. Always true without a project.
-		static bool IsInside(const std::filesystem::path& resolvedPath);
+		// Whether a path (a relative one starts at the working directory, as when it is opened) lies in the active project's
+		// folder, however that folder is spelled. What a link in the project leads to counts as inside. Always true without a
+		// project.
+		static bool IsInside(const std::filesystem::path& path);
 		// Converts an absolute path inside the active project into a project-relative generic UTF-8 path (the form of
 		// asset keys); paths outside it come back absolute, also generic UTF-8.
 		static std::string MakeRelative(const std::filesystem::path& absolutePath);
