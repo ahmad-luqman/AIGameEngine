@@ -103,8 +103,9 @@ warn, as they should, and whose warnings the steps count), and the edit scene is
 players: player 1 walks to a spot on the north side and tags east along it; player 2 stands at the east end of that side
 and walks back after every tag sends it to the south-east corner. Player 1 wins whatever the timing. The host then waits
 a second and a half (90 of its fixed frames) for everyone to come to rest and tells the clients to report. Every peer logs
-the scores and where it sees each character, says it is quitting, and quits (a peer that ran out of frames instead
-fails the test). The test requires one result line per peer with the same scores (1:3, 2:0) and the same positions
+the scores and where it sees each character. Once all have, the host tells the clients to leave, so that no peer reports
+after another player's character is gone. Each says it is quitting, and quits (a peer that ran out of frames instead fails
+the test). The test requires one result line per peer with the same scores (1:3, 2:0) and the same positions
 (within 2 cm) on all three, no rejected values or records in any peer's network statistics, and none of the listed
 problems in any peer's log (refusals, failed sends, the engine's once-only reports and the sample's own warnings).
 Nothing in it depends on how fast the machine is.
