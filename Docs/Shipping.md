@@ -156,8 +156,8 @@ suevite archive.inspect '{"path": "Dist/MyGame/Assets.bpak", "verify": true}'
   (`Docs/AssetPipeline.md`): no scene, prefab or material can name it. Off Windows (in practice Linux, as APFS refuses such
   names) a Lua string with raw bytes or a percent-escaped glTF URI can, which works in a folder export and finds nothing in
   an archive, so read these warnings.
-  Folder exports copy such files byte for byte (a broken link stops one, whatever its name) and warn only that a license there would be missing from
-  the notices; `validation`, when it runs, reports them for both forms.
+  Folder exports copy such files byte for byte (a broken link stops one, whatever its name) and warn only about folders and
+  licenses among them, as the notices cannot list a license there; `validation`, when it runs, reports them for both forms.
 - **Compression.** Each file except MP3 and FLAC audio is compressed with zstd (level 9) on the job system, up to 256 files
   or 256 MiB of them at a time (a larger file goes alone), and kept compressed only when that makes it smaller. Files are
   written in path order, so the same files and Suevite build give the same bytes however many cores the machine has.
