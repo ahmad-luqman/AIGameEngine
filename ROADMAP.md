@@ -102,8 +102,6 @@ agent claim that is Suevite's reason to exist.
   `main`.
 - Third-party notices in exported games (the licenses of the libraries an export links), so exports meet those
   licenses.
-- The name collision with the unrelated "Suevite" from The Cherno's video: decide before the release whether the name
-  stays.
 
 ### Agent sight and parity — M
 - `render.*` in the headless CLI (an offscreen device when a GPU is present), so an agent sees the frame it stepped to

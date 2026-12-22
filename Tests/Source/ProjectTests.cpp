@@ -125,6 +125,7 @@ TEST_SUITE("Project")
 			{ "{", "not valid JSON" },
 			{ "[]", "JSON object" },
 			{ R"({"Format": "BasaltSaveData", "Version": 1, "Values": {}})", R"('Format' must be "SueviteSaveData", not "BasaltSaveData")" },
+			{ R"({"Format": "BrecciaSaveData", "Version": 1, "Values": {}})", R"('Format' must be "SueviteSaveData", not "BrecciaSaveData")" },
 			{ R"({"Version": 1, "Values": {}})", R"('Format' is missing; it must be "SueviteSaveData")" },
 			{ R"({"Format": "SueviteSaveData", "Version": 0, "Values": {}})", "'Version'" },
 			{ R"({"Format": "SueviteSaveData", "Version": 99, "Values": {}})", "newer than supported" },
@@ -376,10 +377,13 @@ TEST_SUITE("Project")
 			CHECK_FALSE(Project::Load(temp.GetDirectory(), error));
 			CHECK(error.find("must be an integer in [64, 16384]") != std::string::npos);
 		}
-		// Another Format marker (projects said "BasaltProject" before the engine was renamed Suevite) is rejected.
-		temp.WriteFile(Project::FileName, R"({"Format": "BasaltProject", "Name": "Old"})");
-		CHECK_FALSE(Project::Load(temp.GetDirectory(), error));
-		CHECK(error.find(R"(has 'Format' "BasaltProject", expected "SueviteProject")") != std::string::npos);
+		// Another Format marker (the engine's older names, Basalt and Breccia, included) is rejected.
+		for (const std::string marker : { "BasaltProject", "BrecciaProject" })
+		{
+			temp.WriteFile(Project::FileName, R"({"Format": ")" + marker + R"(", "Name": "Old"})");
+			CHECK_FALSE(Project::Load(temp.GetDirectory(), error));
+			CHECK(error.find("has 'Format' \"" + marker + "\", expected \"SueviteProject\"") != std::string::npos);
+		}
 		temp.WriteFile(Project::FileName, R"({"Format": 7})");
 		CHECK_FALSE(Project::Load(temp.GetDirectory(), error));
 		CHECK(error.find(R"(has 'Format' 7, expected "SueviteProject")") != std::string::npos);
@@ -702,8 +706,11 @@ TEST_SUITE("Project")
 		auto report = ValidateProject(*project);
 		CHECK(report.IsValid());
 		CHECK(Contains(Messages(report, ValidationSeverity::Warning), "does not declare \"Format\""));
-		temp.WriteFile(Project::FileName, R"({"Format": "BasaltProject", "Name": "Old"})");
-		CHECK(Contains(Messages(ValidateProject(*project), ValidationSeverity::Error), R"('Format' is "BasaltProject", expected "SueviteProject")"));
+		for (const std::string marker : { "BasaltProject", "BrecciaProject" })
+		{
+			temp.WriteFile(Project::FileName, R"({"Format": ")" + marker + R"(", "Name": "Old"})");
+			CHECK(Contains(Messages(ValidateProject(*project), ValidationSeverity::Error), "'Format' is \"" + marker + "\", expected \"SueviteProject\""));
+		}
 		temp.WriteFile(Project::FileName, "[1, 2]");
 		CHECK(Contains(Messages(ValidateProject(*project), ValidationSeverity::Error), "the project file is not a JSON object"));
 		project->GetConfig().StartScene = "Assets/Scenes/Main.lua";
