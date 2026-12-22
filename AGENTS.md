@@ -1,7 +1,7 @@
 # AGENTS.md — Suevite Engine Development Guide
 
 Suevite is a desktop 3D engine built for agent-driven development (C++20, CMake, Vulkan via nvrhi) for Windows, macOS
-and Linux. It is early alpha (0.1.0, unreleased), and its code is held to production standards: the rules below are not
+and Linux. It is early alpha (0.1), and its code is held to production standards: the rules below are not
 relaxed because of that. The engine was named Basalt until #76, then Breccia until the rename to Suevite: older commits,
 PRs and agent notes use the old names (`Basalt` or `Breccia` → `Suevite`, `basalt` or `breccia` → `suevite`, `BASALT_`
 or `BRECCIA_` → `SUEVITE_`, the `BS_` or `BR_` macro prefix → `SV_`; the `.b*` file extensions stayed). Nothing from
@@ -530,6 +530,8 @@ Other rules:
 
 ## Documentation
 
+- `CHANGELOG.md`, `CONTRIBUTING.md` and `SECURITY.md` are for users and contributors; `Docs/Stability.md` states what may
+  break before 1.0.
 - Tutorial: `Docs/GettingStarted.md`, for people who never used Suevite. The `GettingStarted` ctest runs its `bash` blocks
   and puts its `lua` blocks into the starter game; the editor steps are checked by hand when that UI changes.
 - CI: `Docs/CI.md` (the workflows and their shared setup action, caches, what CI does not check).
@@ -550,8 +552,11 @@ Other rules:
 
 1. `scripts/format.sh` and `scripts/test.sh` — everything green.
 2. Review the diff (use the code-review skill/agent): style compliance, error handling, tests present.
-3. Commit with a descriptive message (imperative mood, `Module: summary` subject line). Push to
-   `origin main` (https://github.com/ahmad-luqman/AIGameEngine).
+3. A change that users notice gets a line in `CHANGELOG.md`, under the next version; one that breaks their projects,
+   scripts or tools goes under **Breaking** there (`Docs/Stability.md` says what may break when).
+4. Commit on a branch with a descriptive message (imperative mood, `Module: summary` subject line), push it and open a
+   pull request against `main` (https://github.com/ahmad-luqman/AIGameEngine). `main` is protected: it takes no direct
+   pushes, and a merge needs green CI.
 
 ## Dependencies
 

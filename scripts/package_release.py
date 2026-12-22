@@ -7,10 +7,11 @@
                      [--windows-timestamp-url <url>]
                      [--require-appimage] [--gzip-level 1-9]
   package_release.py --check-tag <tag>
+  package_release.py --release-notes
 
 The first form writes, for the host platform:
-  Suevite-<version>-<platform>.zip|.tar.gz   editor, runtime and CLI (bin/), Docs/, Samples/, README.md, LICENSE,
-                                            THIRD_PARTY_NOTICES.txt; on macOS also the Vulkan loader and MoltenVK, so the
+  Suevite-<version>-<platform>.zip|.tar.gz   editor, runtime and CLI (bin/), Docs/, Samples/, README.md, CHANGELOG.md,
+                                            LICENSE, THIRD_PARTY_NOTICES.txt; on macOS also the Vulkan loader and MoltenVK, so the
                                             tools run without the Vulkan SDK
   Suevite-<version>-<Sample>-<platform>.*    each sample exported with project.export {"package": true, "archive": true}
                                             (its Assets in one Assets.bpak) and smoke-tested:
@@ -30,7 +31,8 @@ x86-64 half of the packaged tools and of each sample is started through Rosetta 
 --require-universal, which also fails unless the CLI holds both arm64 and x86_64.
 --gzip-level sets the gzip level of the .tar.gz archives (Linux; default 9); the ReleasePackaging test passes 1 there,
 since level 9 spends minutes on a Debug build's binaries. Other hosts write zip archives and ignore it, with a warning.
-The second form exits 1 unless the tag is v<version> for the version in CMakeLists.txt.
+The second form exits 1 unless the tag is v<version> for the version in CMakeLists.txt, and CHANGELOG.md has a section for it.
+The third prints that section.
 """
 import argparse
 from dataclasses import dataclass
@@ -306,8 +308,11 @@ def package_engine(build, stage, output, name, options, target, env):
     (folder / "scripts").mkdir()
     shutil.copy2(ROOT / "scripts" / "mcp_editor.py", folder / "scripts")
     shutil.copytree(ROOT / "Samples", folder / "Samples", ignore=IGNORED)
-    for document in ("README.md", "LICENSE", "THIRD_PARTY_NOTICES.txt"):
+    for document in ("LICENSE", "THIRD_PARTY_NOTICES.txt"):
         shutil.copy2(ROOT / document, folder)
+    documents = {name: (ROOT / name).read_text(encoding="utf-8") for name in ("README.md", "CHANGELOG.md")}
+    for document, text in documents.items():
+        (folder / document).write_text(absolute_links(text, engine_version(), folder), encoding="utf-8", newline="\n")
     path = archive(folder, output / name, options.gzip_level)
     start_tools(folder, target, env)
     return path
@@ -352,7 +357,28 @@ def write_checksums(files, destination):
             for block in iter(lambda: stream.read(1 << 20), b""):
                 digest.update(block)
         lines.append(f"{digest.hexdigest()}  {file.name}\n")
-    destination.write_text("".join(lines))
+    destination.write_text("".join(lines), newline="\n")  # shasum on macOS refuses CRLF
+
+
+def absolute_links(text, version, folder=None):
+    """Markdown whose links to repository files point at GitHub, except those that exist below folder."""
+    def link(match):
+        target = match.group(1)
+        if folder and (folder / target.split("#")[0]).exists():
+            return match.group(0)
+        return f"](https://github.com/ahmad-luqman/AIGameEngine/blob/v{version}/{target})"
+
+    return re.sub(r"\]\((?!https?:|#)([^)]+)\)", link, text)
+
+
+def release_notes(changelog, version):
+    """The section of a changelog for a version, without its heading, for a release page: it has no files beside it, and
+    GitHub shows each line break there, so wrapped lines are joined."""
+    match = re.search(rf"^## {re.escape(version)}$\n(.*?)(?=^## |\Z)", changelog, re.M | re.S)
+    if not match or not match.group(1).strip():
+        fail(f"CHANGELOG.md has no section '## {version}' with text")
+    text = re.sub(r"(?<=[^\n])\n[ \t]*(?![-*#>\n \t]|\d+\. )", " ", match.group(1).strip())
+    return absolute_links(text, version) + "\n"
 
 
 def thumbprint(value):
@@ -364,7 +390,8 @@ def thumbprint(value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--check-tag", metavar="TAG", help="exit 1 unless TAG is v<version in CMakeLists.txt>")
+    parser.add_argument("--check-tag", metavar="TAG", help="exit 1 unless TAG is v<version in CMakeLists.txt> and CHANGELOG.md has its section")
+    parser.add_argument("--release-notes", action="store_true", help="print CHANGELOG.md's section for the version in CMakeLists.txt")
     parser.add_argument("--build", type=Path, help="the Dist build directory")
     parser.add_argument("--output", type=Path, help="where the archives go (created; must be empty)")
     parser.add_argument("--samples", help="comma-separated sample names (default: every project in Samples/)")
@@ -383,13 +410,18 @@ def main():
     options = parser.parse_args()
 
     version = engine_version()
+    if options.release_notes:
+        sys.stdout.reconfigure(encoding="utf-8")
+        print(release_notes((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), version), end="")
+        return
     if options.check_tag is not None:
         if options.check_tag != f"v{version}":
             fail(f"the tag '{options.check_tag}' does not match the engine version {version} in CMakeLists.txt (tag v{version}, or change the version first)")
+        release_notes((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), version)
         print(f"package_release: the tag matches version {version}")
         return
     if not options.build or not options.output:
-        parser.error("--build and --output are required (or use --check-tag)")
+        parser.error("--build and --output are required (or use --check-tag or --release-notes)")
     if options.notarize and not options.sign_identity:
         parser.error("--notarize needs --sign-identity")
     if (options.sign_identity or options.require_universal) and sys.platform != "darwin":

@@ -1,0 +1,26 @@
+# Changelog
+
+What changed for people who use Suevite. Each version has a **Breaking** part when something needs work on your side
+([what may break, and when](Docs/Stability.md)). Git holds the full history.
+
+## 0.1.0
+
+The first release: an early alpha. It has no shipped game behind it yet, so expect gaps ([ROADMAP.md](ROADMAP.md) lists
+them) and please report what goes wrong.
+
+- **Editor** for Windows, macOS and Linux: scenes, prefabs (nested ones and variants), materials, animation graphs,
+  playing in the editor with script reloading, and export.
+- **Rendering** with Vulkan: physically based materials, image-based lighting, many lights, soft shadows, ambient
+  occlusion, temporal anti-aliasing, bloom, automatic exposure, FSR 1 upscaling and particles.
+- **Physics** with Jolt: bodies, joints, character controllers, triggers and ragdolls, with the same results on every
+  platform.
+- **Animation:** glTF clips, blending, state machines, layers, inverse kinematics, spring bones, morph targets and
+  retargeting.
+- **Lua scripting** with input actions, timers, coroutines, events and saved data; **audio** with buses, reverb and spatial
+  sound; a **game UI** for mouse, keyboard and gamepad.
+- **Networking:** a host and clients over UDP, with replication, prediction and lag compensation.
+- **For AI agents:** everything the editor does is a command, from the command line, over MCP or in the running editor,
+  with checks an agent can assert on.
+- **Export** to a macOS app, a Windows executable or a Linux AppImage (made with `appimagetool`), with the licenses of the
+  third-party code in it.
+- **A starter game** for new projects and a [tutorial](Docs/GettingStarted.md).

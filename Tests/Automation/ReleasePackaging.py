@@ -27,7 +27,7 @@ def require(condition, message):
 
 
 def run(arguments, env=None):
-    return subprocess.run([sys.executable, "-B", str(SCRIPT)] + arguments, capture_output=True, text=True, env=env, timeout=900)
+    return subprocess.run([sys.executable, "-B", str(SCRIPT)] + arguments, capture_output=True, text=True, encoding="utf-8", env=env, timeout=900)
 
 
 def members(archive):
@@ -262,6 +262,20 @@ def main():
 
     # A tag must name the engine version.
     require(run(["--check-tag", f"v{version}"]).returncode == 0, "the matching tag was refused")
+    notes = run(["--release-notes"])
+    require(notes.returncode == 0 and "](https://github.com/" in notes.stdout and "\n## " not in notes.stdout, f"the release notes: {notes.stdout}{notes.stderr}")
+    changelog = "# Changelog\n\n## 1.1.0\n\nNewer.\n\n## 1.0.0\n\nA wrapped\nline, [a file](Docs/A.md#part).\n\n- **One:** a\n  b\n- two [site](https://x.y)\n\n## 0.9.0\n\n## 0.8.0\n\nLast.\n"
+    blob = "https://github.com/ahmad-luqman/AIGameEngine/blob/v1.0.0/"
+    expected_notes = f"A wrapped line, [a file]({blob}Docs/A.md#part).\n\n- **One:** a b\n- two [site](https://x.y)\n"
+    require(package_release.release_notes(changelog, "1.0.0") == expected_notes, f"release notes: {package_release.release_notes(changelog, '1.0.0')!r}")
+    require(package_release.release_notes(changelog, "0.8.0") == "Last.\n", "the last section of the changelog")
+    for missing in ("0.9.0", "2.0.0", "1.0"):
+        try:
+            package_release.release_notes(changelog, missing)
+        except SystemExit:
+            continue
+        raise RuntimeError(f"no error for a changelog without text for {missing}")
+    require(package_release.absolute_links("[a](scripts/package_release.py) [b](Missing.md)", "1.0.0", SCRIPT.parent.parent) == f"[a](scripts/package_release.py) [b]({blob}Missing.md)", "links to shipped files")
     mismatch = run(["--check-tag", "v999.0.0"])
     require(mismatch.returncode == 1 and "does not match the engine version" in mismatch.stderr, f"a mismatched tag: {mismatch.stderr}")
     require(run(["--build", str(build), "--output", "x", "--notarize", "profile"]).returncode == 2, "--notarize without --sign-identity")
@@ -365,7 +379,7 @@ def main():
 
         # Each archive's digest, computed here.
         expected = "".join(f"{hashlib.sha256(Path(output, name).read_bytes()).hexdigest()}  {name}\n" for name in archives)
-        checksums = Path(output, checksums_name).read_text()
+        checksums = Path(output, checksums_name).read_bytes().decode()  # line ends as they are
         require(checksums == expected, f"checksums: {checksums!r}, expected {expected!r}")
 
         # The sample archive holds the platform package, whose Assets are packed into Assets.bpak.
@@ -384,7 +398,7 @@ def main():
             folder = f"Suevite-{version}-{platform}"
             contents = members(output / engine)
             wanted = {f"{folder}/bin/{tool}{exe}" for tool in package_release.TOOLS}
-            wanted |= {f"{folder}/Samples/Tetris/Project.bproject", f"{folder}/Docs/Shipping.md", f"{folder}/LICENSE", f"{folder}/THIRD_PARTY_NOTICES.txt"}
+            wanted |= {f"{folder}/Samples/Tetris/Project.bproject", f"{folder}/Docs/Shipping.md", f"{folder}/scripts/mcp_editor.py", f"{folder}/README.md", f"{folder}/CHANGELOG.md", f"{folder}/LICENSE", f"{folder}/THIRD_PARTY_NOTICES.txt"}
             if sys.platform == "darwin":
                 wanted |= {f"{folder}/bin/libvulkan.1.dylib", f"{folder}/bin/libMoltenVK.dylib", f"{folder}/bin/vulkan/icd.d/MoltenVK_icd.json"}
             require(wanted <= contents.keys(), f"tools archive lacks {sorted(wanted - contents.keys())}")

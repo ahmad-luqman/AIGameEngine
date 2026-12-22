@@ -7,9 +7,9 @@ A desktop 3D engine built for agent-driven development, for Windows, macOS and L
 physics, Lua scripting, an editor — and a complete JSON automation API so AI agents can build and test games
 without touching the GUI.
 
-Suevite is early alpha (0.1.0, no release yet). Its code is held to production standards (unit tests, fuzzing,
+Suevite is early alpha (0.1). Its code is held to production standards (unit tests, fuzzing,
 sanitizers and pinned physics determinism on every CI platform), but it has no users or shipped games yet. What is in
-scope and what is not (networking is next; consoles are a non-goal) is in [ROADMAP.md](ROADMAP.md#scope).
+scope and what is not (consoles, for example) is in [ROADMAP.md](ROADMAP.md#scope).
 
 New here? [Docs/GettingStarted.md](Docs/GettingStarted.md) goes from the download to an exported game.
 
@@ -41,6 +41,8 @@ build/bin/suevite --project Samples/Tetris project.export '{"output": "Dist/Tetr
 
 ## Documentation
 
+- [CHANGELOG.md](CHANGELOG.md) — what changed in each version; [Docs/Stability.md](Docs/Stability.md) — what may break before 1.0
+- [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) — reporting bugs, sending changes, reporting security problems
 - [Docs/GettingStarted.md](Docs/GettingStarted.md) — from the download to a game of your own, in the editor, from the command line or with an AI agent
 - [AGENTS.md](AGENTS.md) — architecture, conventions and development workflow
 - [Docs/Rendering.md](Docs/Rendering.md) — FSR 1 settings, render-area handling and GPU tests
