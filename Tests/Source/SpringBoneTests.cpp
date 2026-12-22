@@ -3,20 +3,20 @@
 #include "AnimationTestUtils.h"
 #include "TestUtils.h"
 
-#include <Breccia/Animation/AnimatedModel.h>
-#include <Breccia/Animation/AnimationPose.h>
-#include <Breccia/Animation/AnimationSystem.h>
-#include <Breccia/Animation/InverseKinematics.h>
-#include <Breccia/Animation/SpringBones.h>
-#include <Breccia/Core/Log.h>
-#include <Breccia/Math/Math.h>
-#include <Breccia/Physics/PhysicsWorld.h>
-#include <Breccia/Physics/StaticPhysicsShapes.h>
-#include <Breccia/Project/ProjectValidator.h>
-#include <Breccia/Scene/ComponentRegistry.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/SceneSerializer.h>
-#include <Breccia/Scripting/ScriptEngine.h>
+#include <Suevite/Animation/AnimatedModel.h>
+#include <Suevite/Animation/AnimationPose.h>
+#include <Suevite/Animation/AnimationSystem.h>
+#include <Suevite/Animation/InverseKinematics.h>
+#include <Suevite/Animation/SpringBones.h>
+#include <Suevite/Core/Log.h>
+#include <Suevite/Math/Math.h>
+#include <Suevite/Physics/PhysicsWorld.h>
+#include <Suevite/Physics/StaticPhysicsShapes.h>
+#include <Suevite/Project/ProjectValidator.h>
+#include <Suevite/Scene/ComponentRegistry.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/SceneSerializer.h>
+#include <Suevite/Scripting/ScriptEngine.h>
 
 #include <nlohmann/json.hpp>
 
@@ -30,8 +30,8 @@
 #include <span>
 #include <tuple>
 
-using namespace Breccia;
-using namespace BrecciaTest;
+using namespace Suevite;
+using namespace SueviteTest;
 using json = nlohmann::json;
 
 using namespace AnimationTest;
@@ -1742,7 +1742,7 @@ TEST_SUITE("Animation")
 	{
 		ClearAssetCache clear;
 		Scene scene;
-		const std::string armature = (std::filesystem::path(BRECCIA_TEST_DATA_DIR) / "Animation/BipedArmature.gltf").string();
+		const std::string armature = (std::filesystem::path(SUEVITE_TEST_DATA_DIR) / "Animation/BipedArmature.gltf").string();
 		auto biped = AddBiped(scene, { RightArm() });
 		// The other model's animated pose, without springs.
 		auto reference = scene.CreateEntity("Reference");

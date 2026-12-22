@@ -2,10 +2,10 @@
 // what was accepted goes through the same steps saving it would take.
 #include "FuzzCommon.h"
 
-#include <Breccia/Core/FileSystem.h>
-#include <Breccia/Project/Project.h>
-#include <Breccia/Scene/Prefab.h>
-#include <Breccia/Scene/SceneSerializer.h>
+#include <Suevite/Core/FileSystem.h>
+#include <Suevite/Project/Project.h>
+#include <Suevite/Scene/Prefab.h>
+#include <Suevite/Scene/SceneSerializer.h>
 
 #include <cstdlib>
 #include <filesystem>
@@ -21,14 +21,14 @@ namespace {
 	std::filesystem::path MakeProject()
 	{
 		std::error_code error;
-		const auto directory = std::filesystem::temp_directory_path(error) / ("BrecciaFuzzPrefab-" + std::to_string(std::random_device{}()));
+		const auto directory = std::filesystem::temp_directory_path(error) / ("SueviteFuzzPrefab-" + std::to_string(std::random_device{}()));
 		std::string createError;
-		Breccia::Project::SetActive(Breccia::Project::Create(directory, "Fuzz", createError));
-		Breccia::FileSystem::WriteTextFile(directory / "Assets/Prefabs/Base.bprefab", R"({ "Format": "BrecciaPrefab", "Entities": [
+		Suevite::Project::SetActive(Suevite::Project::Create(directory, "Fuzz", createError));
+		Suevite::FileSystem::WriteTextFile(directory / "Assets/Prefabs/Base.bprefab", R"({ "Format": "SuevitePrefab", "Entities": [
 			{ "ID": 1, "Name": "Base", "Parent": 0, "Components": { "PointLight": { "Intensity": 1 } } },
 			{ "ID": 2, "Name": "Child", "Parent": 1, "Components": { "BoneAttachment": { "Target": 1 } } }
 		] })");
-		Breccia::FileSystem::WriteTextFile(directory / "Assets/Prefabs/Nest.bprefab", R"({ "Format": "BrecciaPrefab", "Version": 4, "Entities": [
+		Suevite::FileSystem::WriteTextFile(directory / "Assets/Prefabs/Nest.bprefab", R"({ "Format": "SuevitePrefab", "Version": 4, "Entities": [
 			{ "ID": 1, "Name": "Nest", "Parent": 0, "Components": {} },
 			{ "ID": 2, "Parent": 1, "Components": { "Prefab": { "Prefab": "Assets/Prefabs/Base.bprefab" } } }
 		] })");
@@ -39,26 +39,26 @@ namespace {
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
-	BrecciaFuzz::Init();
+	SueviteFuzz::Init();
 	static const std::filesystem::path project = MakeProject();
 	nlohmann::json entities;
 	std::string error;
-	Breccia::Prefab::ReadReport report;
+	Suevite::Prefab::ReadReport report;
 	const std::filesystem::path path = project / "Assets/Prefabs/Fuzz.bprefab";
-	if (!Breccia::Prefab::ReadText(BrecciaFuzz::AsText(data, size), path, entities, error, &report))
+	if (!Suevite::Prefab::ReadText(SueviteFuzz::AsText(data, size), path, entities, error, &report))
 		return 0;
-	if (!Breccia::Prefab::Normalize(entities, "Fuzz.bprefab", error))
+	if (!Suevite::Prefab::Normalize(entities, "Fuzz.bprefab", error))
 		return 0;
 	nlohmann::json file;
 	std::vector<std::string> warnings;
-	const auto root = entities[0]["Components"].contains("Prefab") ? Breccia::PrefabFileRoot::Variant : Breccia::PrefabFileRoot::Plain;
-	if (!Breccia::Prefab::ToFileEntities(entities, path, root, file, warnings, error))
+	const auto root = entities[0]["Components"].contains("Prefab") ? Suevite::PrefabFileRoot::Variant : Suevite::PrefabFileRoot::Plain;
+	if (!Suevite::Prefab::ToFileEntities(entities, path, root, file, warnings, error))
 		return 0;
 	// What a prefab reads as, it writes as the same entities, and what it writes it can read: an ID lost here is an entity
 	// lost from every instance.
-	const nlohmann::json document = { { "Format", Breccia::SceneSerializer::PrefabFormatName }, { "Version", Breccia::SceneSerializer::FormatVersion }, { "Entities", std::move(file) } };
+	const nlohmann::json document = { { "Format", Suevite::SceneSerializer::PrefabFormatName }, { "Version", Suevite::SceneSerializer::FormatVersion }, { "Entities", std::move(file) } };
 	nlohmann::json reread;
-	if (!Breccia::Prefab::ReadText(document.dump(), path, reread, error) || !Breccia::Prefab::Normalize(reread, "Fuzz.bprefab", error))
+	if (!Suevite::Prefab::ReadText(document.dump(), path, reread, error) || !Suevite::Prefab::Normalize(reread, "Fuzz.bprefab", error))
 		abort();
 	const auto ids = [](const nlohmann::json& records) {
 		std::set<uint64_t> found;

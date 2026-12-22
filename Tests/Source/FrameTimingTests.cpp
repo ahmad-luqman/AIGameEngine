@@ -1,10 +1,10 @@
-#include "Breccia/Core/FrameTiming.h"
+#include "Suevite/Core/FrameTiming.h"
 
 #include <doctest/doctest.h>
 
 #include <limits>
 
-using namespace Breccia;
+using namespace Suevite;
 
 TEST_CASE("Host frame timing averages real latency, including stalls, and evicts old samples")
 {

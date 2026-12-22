@@ -1,13 +1,13 @@
 #include <doctest/doctest.h>
 
-#include <Breccia/Renderer/LightClusters.h>
+#include <Suevite/Renderer/LightClusters.h>
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <cmath>
 #include <limits>
 
-using namespace Breccia;
+using namespace Suevite;
 
 TEST_SUITE("LightClusters")
 {

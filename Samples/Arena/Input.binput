@@ -75,6 +75,6 @@
 			"Type": "Button"
 		}
 	],
-	"Format": "BrecciaInput",
+	"Format": "SueviteInput",
 	"Version": 1
 }

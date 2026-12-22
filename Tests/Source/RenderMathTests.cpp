@@ -1,17 +1,17 @@
 #include <doctest/doctest.h>
 
-#include <Breccia/Asset/AssetManager.h>
-#include <Breccia/Asset/MeshSource.h>
-#include <Breccia/Renderer/DebugDraw.h>
-#include <Breccia/Renderer/RenderMath.h>
-#include <Breccia/Scene/SceneCamera.h>
+#include <Suevite/Asset/AssetManager.h>
+#include <Suevite/Asset/MeshSource.h>
+#include <Suevite/Renderer/DebugDraw.h>
+#include <Suevite/Renderer/RenderMath.h>
+#include <Suevite/Scene/SceneCamera.h>
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <cmath>
 #include <limits>
 
-using namespace Breccia;
+using namespace Suevite;
 
 TEST_SUITE("RenderMath")
 {

@@ -4,23 +4,23 @@
 #include "AutomationTestUtils.h"
 #include "TestUtils.h"
 
-#include <Breccia/Animation/AnimatedModel.h>
-#include <Breccia/Animation/AnimationGraph.h>
-#include <Breccia/Animation/PropertyAnimation.h>
-#include <Breccia/Automation/AutomationSession.h>
-#include <Breccia/Automation/CommandRegistry.h>
-#include <Breccia/Scene/ComponentRegistry.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/SceneSerializer.h>
-#include <Breccia/Math/Math.h>
-#include <Breccia/Physics/PhysicsWorld.h>
+#include <Suevite/Animation/AnimatedModel.h>
+#include <Suevite/Animation/AnimationGraph.h>
+#include <Suevite/Animation/PropertyAnimation.h>
+#include <Suevite/Automation/AutomationSession.h>
+#include <Suevite/Automation/CommandRegistry.h>
+#include <Suevite/Scene/ComponentRegistry.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/SceneSerializer.h>
+#include <Suevite/Math/Math.h>
+#include <Suevite/Physics/PhysicsWorld.h>
 
 #include <algorithm>
 #include <limits>
 #include <variant>
 
-using namespace Breccia;
-using namespace BrecciaTest;
+using namespace Suevite;
+using namespace SueviteTest;
 using json = nlohmann::json;
 
 TEST_SUITE("Animation authoring")

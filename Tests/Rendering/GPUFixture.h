@@ -2,18 +2,18 @@
 
 #include <doctest/doctest.h>
 
-#include <Breccia/Core/Log.h>
-#include <Breccia/Renderer/GraphicsDevice.h>
-#include <Breccia/Renderer/VulkanLoader.h>
+#include <Suevite/Core/Log.h>
+#include <Suevite/Renderer/GraphicsDevice.h>
+#include <Suevite/Renderer/VulkanLoader.h>
 
 // Offscreen fixture shared by GPU tests; missing Vulkan or validation is a failure, not a skip.
-inline Breccia::Scope<Breccia::GraphicsDevice> CreateTestGraphics()
+inline Suevite::Scope<Suevite::GraphicsDevice> CreateTestGraphics()
 {
-	Breccia::Log::Init();
-	REQUIRE(Breccia::VulkanLoader::Load());
-	Breccia::GraphicsDeviceSpecification spec;
+	Suevite::Log::Init();
+	REQUIRE(Suevite::VulkanLoader::Load());
+	Suevite::GraphicsDeviceSpecification spec;
 	spec.EnableValidation = true;
-	auto graphics = Breccia::GraphicsDevice::CreateOffscreen(64, 64, spec);
+	auto graphics = Suevite::GraphicsDevice::CreateOffscreen(64, 64, spec);
 	REQUIRE(graphics);
 	REQUIRE(graphics->IsValidationActive());
 	return graphics;

@@ -1,42 +1,42 @@
 #include "../Benchmarks/BenchmarkScene.h"
 
-#include "Breccia/Animation/AnimationSystem.h"
-#include "Breccia/Physics/PhysicsWorld.h"
+#include "Suevite/Animation/AnimationSystem.h"
+#include "Suevite/Physics/PhysicsWorld.h"
 
 #include <doctest/doctest.h>
 
 #include <limits>
 
-using namespace Breccia;
+using namespace Suevite;
 
 TEST_CASE("The diagnostics benchmark keeps its fixed workload throughout warmup and measurement")
 {
 	Scene scene;
-	BrecciaBenchmark::BuildScene(scene);
-	CHECK(scene.GetEntityCount() == BrecciaBenchmark::Entities);
+	SueviteBenchmark::BuildScene(scene);
+	CHECK(scene.GetEntityCount() == SueviteBenchmark::Entities);
 	scene.OnRuntimeStart();
 	REQUIRE(scene.GetPhysicsWorld());
-	CHECK(scene.GetPhysicsWorld()->GetBodyCount() == BrecciaBenchmark::Bodies);
-	CHECK(BrecciaBenchmark::CountWorkload(scene).IsComplete());
-	for (uint32_t frame = 0; frame < BrecciaBenchmark::WarmupFrames + BrecciaBenchmark::SampleFrames; ++frame)
-		scene.OnUpdate(BrecciaBenchmark::FixedStep);
-	CHECK(scene.GetEntityCount() == BrecciaBenchmark::Entities);
-	CHECK(scene.GetPhysicsWorld()->GetBodyCount() == BrecciaBenchmark::Bodies);
-	CHECK(BrecciaBenchmark::CountWorkload(scene).IsComplete());
-	CHECK(BrecciaBenchmark::CountPlayingAnimators(scene) == BrecciaBenchmark::Animators);
+	CHECK(scene.GetPhysicsWorld()->GetBodyCount() == SueviteBenchmark::Bodies);
+	CHECK(SueviteBenchmark::CountWorkload(scene).IsComplete());
+	for (uint32_t frame = 0; frame < SueviteBenchmark::WarmupFrames + SueviteBenchmark::SampleFrames; ++frame)
+		scene.OnUpdate(SueviteBenchmark::FixedStep);
+	CHECK(scene.GetEntityCount() == SueviteBenchmark::Entities);
+	CHECK(scene.GetPhysicsWorld()->GetBodyCount() == SueviteBenchmark::Bodies);
+	CHECK(SueviteBenchmark::CountWorkload(scene).IsComplete());
+	CHECK(SueviteBenchmark::CountPlayingAnimators(scene) == SueviteBenchmark::Animators);
 
 	// Retaining entities while dropping a component must fail the same guard the timing executable uses.
-	auto light = scene.GetEntityByUUID(UUID(BrecciaBenchmark::FirstLightId));
+	auto light = scene.GetEntityByUUID(UUID(SueviteBenchmark::FirstLightId));
 	REQUIRE(light.HasComponent<PointLightComponent>());
 	light.RemoveComponent<PointLightComponent>();
-	CHECK_FALSE(BrecciaBenchmark::CountWorkload(scene).IsComplete());
-	CHECK(BrecciaBenchmark::CountWorkload(scene).Lights == BrecciaBenchmark::Lights - 1);
+	CHECK_FALSE(SueviteBenchmark::CountWorkload(scene).IsComplete());
+	CHECK(SueviteBenchmark::CountWorkload(scene).Lights == SueviteBenchmark::Lights - 1);
 	scene.OnRuntimeStop();
 }
 
 TEST_CASE("The benchmark rejects a reduced rendered workload even when mannequins mask missing cubes")
 {
-	using namespace BrecciaBenchmark;
+	using namespace SueviteBenchmark;
 	SceneRendererStatistics full;
 	full.DrawCalls = 2;
 	full.Instances = Meshes + Animators;
@@ -70,21 +70,21 @@ TEST_CASE("The benchmark rejects stale, pending, disabled and invalid GPU measur
 	GpuStatistics statistics{ .DisabledReason = std::nullopt };
 	statistics.Timings.SampleCount = 30;
 	statistics.Timings.FrameMilliseconds = 2.0f;
-	CHECK(BrecciaBenchmark::HasValidGpuTiming(statistics));
+	CHECK(SueviteBenchmark::HasValidGpuTiming(statistics));
 	statistics.ConsecutiveDrops = 1;
-	CHECK_FALSE(BrecciaBenchmark::HasValidGpuTiming(statistics));
+	CHECK_FALSE(SueviteBenchmark::HasValidGpuTiming(statistics));
 	statistics.ConsecutiveDrops = GpuProfiler::DropWarningThreshold;
-	CHECK_FALSE(BrecciaBenchmark::HasValidGpuTiming(statistics));
+	CHECK_FALSE(SueviteBenchmark::HasValidGpuTiming(statistics));
 	statistics.ConsecutiveDrops = 0;
 	for (float invalid : { 0.0f, -1.0f, std::numeric_limits<float>::infinity(), std::numeric_limits<float>::quiet_NaN() })
 	{
 		statistics.Timings.FrameMilliseconds = invalid;
-		CHECK_FALSE(BrecciaBenchmark::HasValidGpuTiming(statistics));
+		CHECK_FALSE(SueviteBenchmark::HasValidGpuTiming(statistics));
 	}
 	statistics.Timings.FrameMilliseconds = 2.0f;
 	statistics.Timings.SampleCount = 0;
-	CHECK_FALSE(BrecciaBenchmark::HasValidGpuTiming(statistics));
+	CHECK_FALSE(SueviteBenchmark::HasValidGpuTiming(statistics));
 	statistics.Timings.SampleCount = 30;
 	statistics.DisabledReason = "query creation failed";
-	CHECK_FALSE(BrecciaBenchmark::HasValidGpuTiming(statistics));
+	CHECK_FALSE(SueviteBenchmark::HasValidGpuTiming(statistics));
 }

@@ -1,19 +1,19 @@
 #include "EditorContext.h"
 #include "TestUtils.h"
 
-#include <Breccia/Automation/CommandSchema.h>
-#include <Breccia/Automation/EditorCommandSchemas.h>
-#include <Breccia/Automation/EditorSelection.h>
-#include <Breccia/Math/Math.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/SceneSerializer.h>
+#include <Suevite/Automation/CommandSchema.h>
+#include <Suevite/Automation/EditorCommandSchemas.h>
+#include <Suevite/Automation/EditorSelection.h>
+#include <Suevite/Math/Math.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/SceneSerializer.h>
 
 #include <doctest/doctest.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <random>
 
-using namespace Breccia;
+using namespace Suevite;
 using json = nlohmann::json;
 
 namespace {
@@ -299,7 +299,7 @@ TEST_CASE("Editor selection modes and play-copy forest operations preserve edit 
 
 TEST_CASE("Editor every scene-mutating command increments revision and creates one named entry")
 {
-	BrecciaTest::TempDirectory directory("EditorRevision");
+	SueviteTest::TempDirectory directory("EditorRevision");
 	EditorFixture test;
 	test.Run("project.create", { { "path", directory.GetPath().string() }, { "name", "Revisions" } });
 	test.Context.OnSceneChanged();

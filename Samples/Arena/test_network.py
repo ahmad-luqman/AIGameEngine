@@ -1,4 +1,4 @@
-"""The arena over real UDP (ctest SampleArenaNetwork): a headless BrecciaRuntime host (a dedicated server) and two
+"""The arena over real UDP (ctest SampleArenaNetwork): a headless SueviteRuntime host (a dedicated server) and two
 headless clients play one round with the computer playing (Autoplay.lua, added to a copy of the sample, with Match's
 WinScore set). Player 1 tags player 2 until it wins; then every peer logs the scores and where it sees each character,
 and quits. The scores must
@@ -8,7 +8,7 @@ Nothing here depends on how fast the machine is: the round starts whenever the c
 host's wait for everyone to come to rest is counted in its fixed 1/60 s frames, and the host quits once the clients
 have reported and left.
 
-Usage: test_network.py <breccia CLI> <BrecciaRuntime>
+Usage: test_network.py <suevite CLI> <SueviteRuntime>
 """
 import json
 import math
@@ -118,7 +118,7 @@ def result(name, runtime):
 def main():
     cli, runtime = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
     with tempfile.TemporaryDirectory() as temp:
-        env = {**os.environ, "BRECCIA_USER_DATA_DIR": str(Path(temp) / "User")}
+        env = {**os.environ, "SUEVITE_USER_DATA_DIR": str(Path(temp) / "User")}
         project = Path(temp) / "Arena"
         shutil.copytree(SAMPLE, project, ignore=shutil.ignore_patterns("Saved", "Cache", "__pycache__"))
         batch = Path(temp) / "autoplay.json"

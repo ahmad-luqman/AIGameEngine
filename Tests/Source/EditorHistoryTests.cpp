@@ -1,12 +1,12 @@
 #include "EditorContext.h"
 
-#include <Breccia/Automation/AutomationSession.h>
-#include <Breccia/Automation/CommandRegistry.h>
-#include <Breccia/Automation/EditorHistory.h>
-#include <Breccia/Automation/EditorSelection.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/Scene.h>
-#include <Breccia/Scene/SceneSerializer.h>
+#include <Suevite/Automation/AutomationSession.h>
+#include <Suevite/Automation/CommandRegistry.h>
+#include <Suevite/Automation/EditorHistory.h>
+#include <Suevite/Automation/EditorSelection.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/Scene.h>
+#include <Suevite/Scene/SceneSerializer.h>
 
 #include <doctest/doctest.h>
 #include <imgui.h>
@@ -14,7 +14,7 @@
 
 #include <algorithm>
 
-using namespace Breccia;
+using namespace Suevite;
 using json = nlohmann::json;
 
 namespace {

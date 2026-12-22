@@ -1,5 +1,5 @@
 {
-	"Format": "BrecciaProject",
+	"Format": "SueviteProject",
 	"Name": "Determinism",
 	"StartScene": "Assets/Scenes/PhysicsPile.bscene",
 	"WindowWidth": 1280,

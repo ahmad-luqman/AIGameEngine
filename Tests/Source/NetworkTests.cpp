@@ -1,21 +1,21 @@
 #include <doctest/doctest.h>
 
-#include <Breccia/Automation/AutomationSession.h>
-#include <Breccia/Automation/CommandRegistry.h>
-#include <Breccia/Network/NetBuffer.h>
-#include <Breccia/Network/NetProtocol.h>
-#include <Breccia/Network/NetValue.h>
-#include <Breccia/Network/NetworkSettings.h>
-#include <Breccia/Network/NetworkSystem.h>
-#include <Breccia/Network/Replication.h>
-#include <Breccia/Network/ReplicationSchema.h>
-#include <Breccia/Network/SimulatedNetwork.h>
-#include <Breccia/Physics/PhysicsWorld.h>
-#include <Breccia/Scene/ComponentRegistry.h>
-#include <Breccia/Scene/Components.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/Scene.h>
-#include <Breccia/Scene/SceneSerializer.h>
+#include <Suevite/Automation/AutomationSession.h>
+#include <Suevite/Automation/CommandRegistry.h>
+#include <Suevite/Network/NetBuffer.h>
+#include <Suevite/Network/NetProtocol.h>
+#include <Suevite/Network/NetValue.h>
+#include <Suevite/Network/NetworkSettings.h>
+#include <Suevite/Network/NetworkSystem.h>
+#include <Suevite/Network/Replication.h>
+#include <Suevite/Network/ReplicationSchema.h>
+#include <Suevite/Network/SimulatedNetwork.h>
+#include <Suevite/Physics/PhysicsWorld.h>
+#include <Suevite/Scene/ComponentRegistry.h>
+#include <Suevite/Scene/Components.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/Scene.h>
+#include <Suevite/Scene/SceneSerializer.h>
 
 #include "AutomationTestUtils.h"
 #include "NetworkTestUtils.h"
@@ -30,7 +30,7 @@
 #include <string>
 #include <vector>
 
-using namespace Breccia;
+using namespace Suevite;
 
 using namespace NetworkTestUtils;
 
@@ -235,7 +235,7 @@ TEST_SUITE("Network")
 		stranger[1] ^= 0xFF;
 		std::string error;
 		CHECK_FALSE(DecodeMessage(stranger, &error));
-		CHECK(error == "not a Breccia client");
+		CHECK(error == "not a Suevite client");
 
 		const auto welcome = DecodeMessage(NetProtocol::EncodeWelcome({ 7, 20.0f }));
 		REQUIRE(welcome);
@@ -2025,15 +2025,15 @@ TEST_SUITE("Network")
 		CHECK_FALSE(outOfRange.Validate().empty());
 		CHECK(NetworkSettings{}.Validate().empty());
 
-		BrecciaTest::TempProject temp("NetworkSettingsProject");
+		SueviteTest::TempProject temp("NetworkSettingsProject");
 		REQUIRE(temp.IsValid());
 		CommandRegistry registry;
 		AutomationSession session;
-		CHECK(BrecciaTest::Run(registry, session, "project.info")["network"] == NetworkSettings{}.ToJson());
-		BrecciaTest::Run(registry, session, "project.set", { { "network", { { "Port", 9100 }, { "TickRate", 20 } } } });
+		CHECK(SueviteTest::Run(registry, session, "project.info")["network"] == NetworkSettings{}.ToJson());
+		SueviteTest::Run(registry, session, "project.set", { { "network", { { "Port", 9100 }, { "TickRate", 20 } } } });
 		CHECK(Project::GetActive()->GetConfig().Network.Port == 9100);
 		CHECK(Project::GetActive()->GetConfig().Network.TickRate == 20.0f);
-		CHECK(BrecciaTest::Contains(BrecciaTest::RunError(registry, session, "project.set", { { "network", { { "MaxClients", 0 } } } }), "Network.MaxClients"));
+		CHECK(SueviteTest::Contains(SueviteTest::RunError(registry, session, "project.set", { { "network", { { "MaxClients", 0 } } } }), "Network.MaxClients"));
 		CHECK(Project::GetActive()->GetConfig().Network.Port == 9100);
 		// Saved and loaded with the project.
 		const Ref<Project> loaded = Project::Load(temp.GetDirectory(), error);
@@ -2041,7 +2041,7 @@ TEST_SUITE("Network")
 		CHECK(loaded->GetConfig().Network.Port == 9100);
 		FileSystem::WriteTextFile(temp.GetDirectory() / Project::FileName, R"({"Name":"Bad","Network":{"TickRate":1000}})");
 		CHECK_FALSE(Project::Load(temp.GetDirectory(), error));
-		CHECK(BrecciaTest::Contains(error, "Network.TickRate"));
+		CHECK(SueviteTest::Contains(error, "Network.TickRate"));
 	}
 
 	TEST_CASE("PhysicsWorld drives a dynamic body kinematically on request and gives it back")

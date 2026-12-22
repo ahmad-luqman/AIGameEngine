@@ -2,22 +2,22 @@
 
 #include "TestUtils.h"
 
-#include <Breccia/Animation/AnimatedModel.h>
-#include <Breccia/Animation/AnimationPose.h>
-#include <Breccia/Animation/AnimationSystem.h>
-#include <Breccia/Animation/BlendSpace.h>
-#include <Breccia/Asset/AssetManager.h>
-#include <Breccia/Asset/MeshImporter.h>
-#include <Breccia/Physics/PhysicsWorld.h>
-#include <Breccia/Project/ProjectValidator.h>
-#include <Breccia/Automation/AutomationSession.h>
-#include <Breccia/Automation/CommandRegistry.h>
-#include <Breccia/Core/Log.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/ComponentRegistry.h>
-#include <Breccia/Scene/SceneEventListener.h>
-#include <Breccia/Scene/SceneSerializer.h>
-#include <Breccia/Scripting/ScriptEngine.h>
+#include <Suevite/Animation/AnimatedModel.h>
+#include <Suevite/Animation/AnimationPose.h>
+#include <Suevite/Animation/AnimationSystem.h>
+#include <Suevite/Animation/BlendSpace.h>
+#include <Suevite/Asset/AssetManager.h>
+#include <Suevite/Asset/MeshImporter.h>
+#include <Suevite/Physics/PhysicsWorld.h>
+#include <Suevite/Project/ProjectValidator.h>
+#include <Suevite/Automation/AutomationSession.h>
+#include <Suevite/Automation/CommandRegistry.h>
+#include <Suevite/Core/Log.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/ComponentRegistry.h>
+#include <Suevite/Scene/SceneEventListener.h>
+#include <Suevite/Scene/SceneSerializer.h>
+#include <Suevite/Scripting/ScriptEngine.h>
 
 #include <glm/gtc/epsilon.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -26,14 +26,14 @@
 #include <fstream>
 #include <limits>
 
-using namespace Breccia;
-using namespace BrecciaTest;
+using namespace Suevite;
+using namespace SueviteTest;
 using json = nlohmann::json;
 
 namespace {
 	std::filesystem::path FixturePath()
 	{
-		return std::filesystem::path(BRECCIA_TEST_DATA_DIR) / "Animation/TwoJoint.gltf";
+		return std::filesystem::path(SUEVITE_TEST_DATA_DIR) / "Animation/TwoJoint.gltf";
 	}
 	Ref<MeshSource> LoadFixture()
 	{
@@ -266,7 +266,7 @@ TEST_SUITE("Animation")
 	TEST_CASE("Khronos Fox imports all clips and yields finite independently sampled skin palettes")
 	{
 		std::string error;
-		const auto path = std::filesystem::path(BRECCIA_TEST_DATA_DIR) / "Animation/Fox/Fox.glb";
+		const auto path = std::filesystem::path(SUEVITE_TEST_DATA_DIR) / "Animation/Fox/Fox.glb";
 		auto source = MeshImporter::LoadGltf(path, path.string(), error);
 		REQUIRE_MESSAGE(source, error);
 		REQUIRE(source->Animations.size() == 3);
@@ -371,7 +371,7 @@ TEST_SUITE("Animation")
 		SUBCASE("wrong output count")
 		{
 			data["accessors"][8]["count"] = 2;
-			// cgltf rejects count mismatches before the Breccia animation importer runs.
+			// cgltf rejects count mismatches before the Suevite animation importer runs.
 			expected = "validation failed";
 		}
 		SUBCASE("unbounded zero-initialized times")
@@ -1325,7 +1325,7 @@ TEST_SUITE("Animation")
 	TEST_CASE("Animation events reach scripts after OnLateUpdate and the event listener, also in simulation")
 	{
 		ClearAssetCache clear;
-		BrecciaTest::TempProject project("AnimationEventScripts");
+		SueviteTest::TempProject project("AnimationEventScripts");
 		const std::string script = project.WriteFile("Assets/Scripts/Rig.lua", R"(
 			local Rig = {}
 			function Rig:OnCreate() self.Log = "" self.Late = 0 end
@@ -1370,7 +1370,7 @@ TEST_SUITE("Animation")
 	TEST_CASE("Events of an entity destroyed by an earlier event callback are not delivered")
 	{
 		ClearAssetCache clear;
-		BrecciaTest::TempProject project("AnimationEventDestroy");
+		SueviteTest::TempProject project("AnimationEventDestroy");
 		const std::string script = project.WriteFile("Assets/Scripts/Doom.lua", R"(
 			local Doom = {}
 			function Doom:OnAnimationEvent(name, clip)

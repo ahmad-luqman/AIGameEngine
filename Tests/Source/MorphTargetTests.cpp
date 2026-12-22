@@ -3,18 +3,18 @@
 #include "AnimationTestUtils.h"
 #include "TestUtils.h"
 
-#include <Breccia/Animation/AnimatedModel.h>
-#include <Breccia/Asset/MeshOptimizer.h>
-#include <Breccia/Core/Log.h>
-#include <Breccia/Renderer/RenderMath.h>
-#include <Breccia/Scene/VertexSnap.h>
+#include <Suevite/Animation/AnimatedModel.h>
+#include <Suevite/Asset/MeshOptimizer.h>
+#include <Suevite/Core/Log.h>
+#include <Suevite/Renderer/RenderMath.h>
+#include <Suevite/Scene/VertexSnap.h>
 
 #include <nlohmann/json.hpp>
 
 #include <fstream>
 
-using namespace Breccia;
-using namespace BrecciaTest;
+using namespace Suevite;
+using namespace SueviteTest;
 using AnimationTest::ClearAssetCache;
 using AnimationTest::Clip;
 using AnimationTest::MutableClip;
@@ -773,7 +773,7 @@ TEST_SUITE("MorphTargets")
 
 		// A model without the target logs once; the weight applies again when a model with it returns.
 		const auto since = Log::GetHistory().GetTotalCount();
-		animator.Mesh = (std::filesystem::path(BRECCIA_TEST_DATA_DIR) / "Animation/TwoJoint.gltf").string();
+		animator.Mesh = (std::filesystem::path(SUEVITE_TEST_DATA_DIR) / "Animation/TwoJoint.gltf").string();
 		system.Update(0);
 		system.Update(0);
 		CHECK(CountLogMessages(since, "morph target 'Smile' is not in") == 1);

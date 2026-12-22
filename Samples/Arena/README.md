@@ -1,4 +1,4 @@
-# Arena (Breccia sample)
+# Arena (Suevite sample)
 
 A small multiplayer arena, seen from above, for up to four clients plus a host that plays. Each player walks with WASD
 (or the left stick) and tags with Space (or the pad's A or right bumper): a beam along where it faces. A tag on another
@@ -9,7 +9,7 @@ Like the other samples, the scene, the input actions and the player prefab are b
 
 It puts the networking of sessions 26 and 27 together (`Docs/Networking.md`):
 
-- **Sessions.** `BrecciaRuntime --project Samples/Arena --host 7777` hosts and plays (a listen server);
+- **Sessions.** `SueviteRuntime --project Samples/Arena --host 7777` hosts and plays (a listen server);
   `--headless --host 7777` is a dedicated server, which has no player of its own (`Game.IsHeadless`); `--connect
   ADDRESS[:PORT]` joins. Without either, the game is practice against the bots. `Match.lua` sits on an entity that is not
   networked, so a client keeps it when the host's entities replace its own and hears `Connected` there. When its host
@@ -49,9 +49,9 @@ The scripts: `Match.lua` (session, players, scores, rounds), `Player.lua` (movem
 what a client sent, finding each other) and `Autoplay.lua` (the computer playing, for the network test; it is not in the
 scene).
 
-Play: `build/bin/BrecciaRuntime --project Samples/Arena --host 7777`, then
-`build/bin/BrecciaRuntime --project Samples/Arena --connect 127.0.0.1:7777` for each other player.
-Rebuild the scene and the prefab: `build/bin/breccia --project Samples/Arena batch Samples/Arena/build_scene.json`.
+Play: `build/bin/SueviteRuntime --project Samples/Arena --host 7777`, then
+`build/bin/SueviteRuntime --project Samples/Arena --connect 127.0.0.1:7777` for each other player.
+Rebuild the scene and the prefab: `build/bin/suevite --project Samples/Arena batch Samples/Arena/build_scene.json`.
 
 ## The tests
 
@@ -98,7 +98,7 @@ advances one frame at a time, so it runs the same way every time. Its `lua.exec`
 Every `play.step` fails on script errors, the session logs no warnings until the forbidden and malformed calls (which
 warn, as they should, and whose warnings the steps count), and the edit scene is unchanged after play.
 
-`test_network.py` (ctest `SampleArenaNetwork`) plays the arena over real UDP: a headless `BrecciaRuntime --host 0` and two
+`test_network.py` (ctest `SampleArenaNetwork`) plays the arena over real UDP: a headless `SueviteRuntime --host 0` and two
 `--connect` clients, in a copy of the sample with an `Autoplay` entity added and Match's `WinScore` set to 3. Autoplay plays the clients'
 players: player 1 walks to a spot on the north side and tags east along it; player 2 stands at the east end of that side
 and walks back after every tag sends it to the south-east corner. Player 1 wins whatever the timing. The host then waits

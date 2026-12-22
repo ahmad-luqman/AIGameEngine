@@ -1,14 +1,14 @@
 #include <doctest/doctest.h>
 
-#include <Breccia/Core/Application.h>
-#include <Breccia/Project/Project.h>
-#include <Breccia/Scene/Scene.h>
+#include <Suevite/Core/Application.h>
+#include <Suevite/Project/Project.h>
+#include <Suevite/Scene/Scene.h>
 
 #include "TestUtils.h"
 
 #include <thread>
 
-using namespace Breccia;
+using namespace Suevite;
 
 namespace {
 
@@ -128,7 +128,7 @@ TEST_SUITE("Application")
 		const auto headless = [] {
 			Scene scene;
 			scene.OnRuntimeStart();
-			return BrecciaTest::Eval(scene, "return tostring(Game.IsHeadless())");
+			return SueviteTest::Eval(scene, "return tostring(Game.IsHeadless())");
 		};
 		// The CLI and tests: no Application at all.
 		REQUIRE_FALSE(Application::HasInstance());

@@ -1,23 +1,23 @@
 #include <doctest/doctest.h>
 
-#include <Breccia/Automation/AutomationSession.h>
-#include <Breccia/Automation/CommandRegistry.h>
-#include <Breccia/Core/FileSystem.h>
-#include <Breccia/Core/Log.h>
-#include <Breccia/Math/Random.h>
-#include <Breccia/Network/NetBuffer.h>
-#include <Breccia/Network/NetProtocol.h>
-#include <Breccia/Network/NetValue.h>
-#include <Breccia/Network/NetworkSettings.h>
-#include <Breccia/Network/NetworkSystem.h>
-#include <Breccia/Network/ReplicationSchema.h>
-#include <Breccia/Network/SimulatedNetwork.h>
-#include <Breccia/Physics/PhysicsWorld.h>
-#include <Breccia/Scene/Components.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/Scene.h>
-#include <Breccia/Scene/SceneSerializer.h>
-#include <Breccia/Scripting/ScriptEngine.h>
+#include <Suevite/Automation/AutomationSession.h>
+#include <Suevite/Automation/CommandRegistry.h>
+#include <Suevite/Core/FileSystem.h>
+#include <Suevite/Core/Log.h>
+#include <Suevite/Math/Random.h>
+#include <Suevite/Network/NetBuffer.h>
+#include <Suevite/Network/NetProtocol.h>
+#include <Suevite/Network/NetValue.h>
+#include <Suevite/Network/NetworkSettings.h>
+#include <Suevite/Network/NetworkSystem.h>
+#include <Suevite/Network/ReplicationSchema.h>
+#include <Suevite/Network/SimulatedNetwork.h>
+#include <Suevite/Physics/PhysicsWorld.h>
+#include <Suevite/Scene/Components.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/Scene.h>
+#include <Suevite/Scene/SceneSerializer.h>
+#include <Suevite/Scripting/ScriptEngine.h>
 
 #include "AutomationTestUtils.h"
 #include "NetworkTestUtils.h"
@@ -36,10 +36,10 @@
 #include <utility>
 #include <vector>
 
-using namespace Breccia;
+using namespace Suevite;
 using namespace NetworkTestUtils;
-using BrecciaTest::Contains;
 using nlohmann::json;
+using SueviteTest::Contains;
 
 namespace {
 
@@ -162,7 +162,7 @@ TEST_SUITE("Network")
 	TEST_CASE("FuzzNetPacket's seeds decode with this protocol version")
 	{
 		// The first byte of a seed picks what the fuzz target does with the rest, a message.
-		const std::filesystem::path seeds = std::filesystem::path(BRECCIA_SOURCE_DIR) / "Tests/Fuzz/Corpus/FuzzNetPacket";
+		const std::filesystem::path seeds = std::filesystem::path(SUEVITE_SOURCE_DIR) / "Tests/Fuzz/Corpus/FuzzNetPacket";
 		size_t count = 0;
 		for (const auto& entry : std::filesystem::directory_iterator(seeds))
 		{
@@ -759,7 +759,7 @@ TEST_SUITE("Network")
 
 	TEST_CASE("Lua Network: messages, RPCs with their permissions, connection events and queries")
 	{
-		BrecciaTest::TempProject project("LuaNetwork");
+		SueviteTest::TempProject project("LuaNetwork");
 		const std::string script = project.WriteFile("Assets/Scripts/Game.lua", R"(
 			local Game = {}
 			Game.Rpcs = { Hit = "Owner", Open = "Any", Secret = "Host" }
@@ -792,54 +792,54 @@ TEST_SUITE("Network")
 		Scene& owner = session.AddClient();
 		Scene& other = session.AddClient();
 		REQUIRE(session.RunUntil([&] { return owner.GetScriptEngine()->HasInstance(owner.GetEntityByUUID(gameId)) && other.GetScriptEngine()->HasInstance(other.GetEntityByUUID(gameId)); }, 120));
-		CHECK(BrecciaTest::Eval(host, "return #Joined") == "2");
+		CHECK(SueviteTest::Eval(host, "return #Joined") == "2");
 
 		// Queries.
-		CHECK(BrecciaTest::Eval(host, "return Network.GetRole()") == "Host");
-		CHECK(BrecciaTest::Eval(owner, "return Network.GetRole()") == "Client");
-		CHECK(BrecciaTest::Eval(owner, "return Network.GetState()") == "Connected");
-		CHECK(BrecciaTest::Eval(owner, "return Network.GetPeerId()") == "1");
-		CHECK(BrecciaTest::Eval(other, "return Network.GetPeerId()") == "2");
-		CHECK(BrecciaTest::Eval(host, "return table.concat(Network.GetPeers(), ',')") == "1,2");
-		CHECK(BrecciaTest::Eval(owner, "return Network.GetPeers()[1]") == "0");
-		CHECK(BrecciaTest::Eval(host, "return Network.IsHost() and not Network.IsClient() and Network.IsActive()") == "true");
-		CHECK(BrecciaTest::Eval(host, "return tostring(Network.GetDisconnectReason())") == "nil");
+		CHECK(SueviteTest::Eval(host, "return Network.GetRole()") == "Host");
+		CHECK(SueviteTest::Eval(owner, "return Network.GetRole()") == "Client");
+		CHECK(SueviteTest::Eval(owner, "return Network.GetState()") == "Connected");
+		CHECK(SueviteTest::Eval(owner, "return Network.GetPeerId()") == "1");
+		CHECK(SueviteTest::Eval(other, "return Network.GetPeerId()") == "2");
+		CHECK(SueviteTest::Eval(host, "return table.concat(Network.GetPeers(), ',')") == "1,2");
+		CHECK(SueviteTest::Eval(owner, "return Network.GetPeers()[1]") == "0");
+		CHECK(SueviteTest::Eval(host, "return Network.IsHost() and not Network.IsClient() and Network.IsActive()") == "true");
+		CHECK(SueviteTest::Eval(host, "return tostring(Network.GetDisconnectReason())") == "nil");
 		const std::string game = "local g = Scene.FindEntityByName('Game') ";
-		CHECK(BrecciaTest::Eval(owner, game + "return tostring(Network.IsOwner(g)) .. tostring(Network.HasAuthority(g)) .. tostring(Network.IsPredicted(g))") == "truefalsefalse");
-		CHECK(BrecciaTest::Eval(other, game + "return tostring(Network.IsOwner(g))") == "false");
-		CHECK(BrecciaTest::Eval(host, game + "return tostring(Network.IsOwner(g)) .. tostring(Network.HasAuthority(g))") == "falsetrue");
-		CHECK(BrecciaTest::Eval(host, "return Network.GetTime() > 0 and Network.GetViewTime() == Network.GetTime()") == "true");
+		CHECK(SueviteTest::Eval(owner, game + "return tostring(Network.IsOwner(g)) .. tostring(Network.HasAuthority(g)) .. tostring(Network.IsPredicted(g))") == "truefalsefalse");
+		CHECK(SueviteTest::Eval(other, game + "return tostring(Network.IsOwner(g))") == "false");
+		CHECK(SueviteTest::Eval(host, game + "return tostring(Network.IsOwner(g)) .. tostring(Network.HasAuthority(g))") == "falsetrue");
+		CHECK(SueviteTest::Eval(host, "return Network.GetTime() > 0 and Network.GetViewTime() == Network.GetTime()") == "true");
 
 		// A message to the host and its reply; entities travel as their IDs.
-		CHECK(BrecciaTest::Eval(owner, "return Network.Send('Server', 'Ping', 21, { 1, 2, 3 })") == "true");
-		REQUIRE(session.RunUntil([&] { return BrecciaTest::Eval(owner, "return Ponged") != "nil"; }, 30));
-		CHECK(BrecciaTest::Eval(host, "return Pinged") == "1:21:3");
-		CHECK(BrecciaTest::Eval(host, "return PongSent") == "true");
-		CHECK(BrecciaTest::Eval(owner, "return Ponged") == "0:42:true");
-		CHECK(BrecciaTest::Eval(other, "return tostring(Ponged)") == "nil");
+		CHECK(SueviteTest::Eval(owner, "return Network.Send('Server', 'Ping', 21, { 1, 2, 3 })") == "true");
+		REQUIRE(session.RunUntil([&] { return SueviteTest::Eval(owner, "return Ponged") != "nil"; }, 30));
+		CHECK(SueviteTest::Eval(host, "return Pinged") == "1:21:3");
+		CHECK(SueviteTest::Eval(host, "return PongSent") == "true");
+		CHECK(SueviteTest::Eval(owner, "return Ponged") == "0:42:true");
+		CHECK(SueviteTest::Eval(other, "return tostring(Ponged)") == "nil");
 
 		// RPCs: the owner may call an Owner method, anyone an Any method, only the host a Host method.
-		CHECK(BrecciaTest::Eval(owner, game + "return Network.Rpc(g, 'Hit', 'Server', 5)") == "true");
-		CHECK(BrecciaTest::Eval(other, game + "return Network.Rpc(g, 'Hit', 'Server', 50)") == "true");
-		CHECK(BrecciaTest::Eval(other, game + "return Network.RpcUnreliable(g, 'Open', 'Server')") == "true");
-		CHECK(BrecciaTest::Eval(owner, game + "return Network.Rpc(g, 'Secret', 'Server', 'x')") == "true");
-		CHECK(BrecciaTest::Eval(owner, game + "return Network.Rpc(g, 'OnCreate', 'Server')") == "true");
+		CHECK(SueviteTest::Eval(owner, game + "return Network.Rpc(g, 'Hit', 'Server', 5)") == "true");
+		CHECK(SueviteTest::Eval(other, game + "return Network.Rpc(g, 'Hit', 'Server', 50)") == "true");
+		CHECK(SueviteTest::Eval(other, game + "return Network.RpcUnreliable(g, 'Open', 'Server')") == "true");
+		CHECK(SueviteTest::Eval(owner, game + "return Network.Rpc(g, 'Secret', 'Server', 'x')") == "true");
+		CHECK(SueviteTest::Eval(owner, game + "return Network.Rpc(g, 'OnCreate', 'Server')") == "true");
 		session.Run(10);
-		CHECK(BrecciaTest::Eval(host, "return Hits") == "5");
-		CHECK(BrecciaTest::Eval(host, "return HitBy") == "1");
-		CHECK(BrecciaTest::Eval(host, "return Opened") == "2");
-		CHECK(BrecciaTest::Eval(host, "return tostring(SecretWord)") == "nil");
-		CHECK(BrecciaTest::Eval(host, "return #Joined") == "2");
+		CHECK(SueviteTest::Eval(host, "return Hits") == "5");
+		CHECK(SueviteTest::Eval(host, "return HitBy") == "1");
+		CHECK(SueviteTest::Eval(host, "return Opened") == "2");
+		CHECK(SueviteTest::Eval(host, "return tostring(SecretWord)") == "nil");
+		CHECK(SueviteTest::Eval(host, "return #Joined") == "2");
 		// The host calls any declared method: on every client, or on the entity's owner.
-		CHECK(BrecciaTest::Eval(host, game + "return Network.Rpc(g, 'Secret', 'Clients', 'all')") == "true");
+		CHECK(SueviteTest::Eval(host, game + "return Network.Rpc(g, 'Secret', 'Clients', 'all')") == "true");
 		session.Run(5);
-		CHECK(BrecciaTest::Eval(owner, "return SecretWord") == "all");
-		CHECK(BrecciaTest::Eval(other, "return SecretWord") == "all");
-		CHECK(BrecciaTest::Eval(host, game + "return Network.Rpc(g, 'Secret', 'Owner', 'mine')") == "true");
-		CHECK(BrecciaTest::Eval(host, game + "return Network.Rpc(g, 'Secret', 2, 'two')") == "true");
+		CHECK(SueviteTest::Eval(owner, "return SecretWord") == "all");
+		CHECK(SueviteTest::Eval(other, "return SecretWord") == "all");
+		CHECK(SueviteTest::Eval(host, game + "return Network.Rpc(g, 'Secret', 'Owner', 'mine')") == "true");
+		CHECK(SueviteTest::Eval(host, game + "return Network.Rpc(g, 'Secret', 2, 'two')") == "true");
 		session.Run(5);
-		CHECK(BrecciaTest::Eval(owner, "return SecretWord") == "mine");
-		CHECK(BrecciaTest::Eval(other, "return SecretWord") == "two");
+		CHECK(SueviteTest::Eval(owner, "return SecretWord") == "mine");
+		CHECK(SueviteTest::Eval(other, "return SecretWord") == "two");
 		CHECK(host.GetScriptEngine()->GetErrors().empty());
 		CHECK(owner.GetScriptEngine()->GetErrors().empty());
 
@@ -857,28 +857,28 @@ TEST_SUITE("Network")
 			{ "Network.Raycast(Vec3(0,0,0), Vec3(0,-1,0), 10, 'now')", "time" },
 			{ "Network.Raycast(Vec3(0,0,0), Vec3(0,-1,0), 10, 0, { All = true })", "All" },
 		};
-		BrecciaTest::CheckLuaErrors(*owner.GetScriptEngine(), errors);
+		SueviteTest::CheckLuaErrors(*owner.GetScriptEngine(), errors);
 		const std::pair<const char*, const char*> hostErrors[] = {
 			{ "Network.Send('Server', 'X')", "the host is the server" },
 			{ "Network.Send(-1, 'X')", "the peer ID" },
 		};
-		BrecciaTest::CheckLuaErrors(*host.GetScriptEngine(), hostErrors);
-		CHECK(BrecciaTest::Eval(host, "local ok, err = Network.Send(9, 'X') return tostring(ok) .. ' ' .. err") == "false client 9: no client 9 is connected");
-		CHECK(BrecciaTest::Eval(owner, "local ok, err = Network.Send('Server', 'Big', string.rep('x', 40000)) return tostring(ok) .. ' ' .. err").find("false the message is larger") == 0);
+		SueviteTest::CheckLuaErrors(*host.GetScriptEngine(), hostErrors);
+		CHECK(SueviteTest::Eval(host, "local ok, err = Network.Send(9, 'X') return tostring(ok) .. ' ' .. err") == "false client 9: no client 9 is connected");
+		CHECK(SueviteTest::Eval(owner, "local ok, err = Network.Send('Server', 'Big', string.rep('x', 40000)) return tostring(ok) .. ' ' .. err").find("false the message is larger") == 0);
 
 		// A client leaves: the host hears it.
 		other.StopNetwork();
 		session.Run(5);
-		CHECK(BrecciaTest::Eval(host, "return Left") == "2:ClientQuit");
-		CHECK(BrecciaTest::Eval(other, "return tostring(Network.GetRole()) .. tostring(Network.IsActive())") == "nilfalse");
-		CHECK(BrecciaTest::Eval(other, "local ok, err = Network.Send('Server', 'X') return err") == "no network session");
+		CHECK(SueviteTest::Eval(host, "return Left") == "2:ClientQuit");
+		CHECK(SueviteTest::Eval(other, "return tostring(Network.GetRole()) .. tostring(Network.IsActive())") == "nilfalse");
+		CHECK(SueviteTest::Eval(other, "local ok, err = Network.Send('Server', 'X') return err") == "no network session");
 		// Without a session every entity is the peer's own.
-		CHECK(BrecciaTest::Eval(other, game + "return tostring(Network.HasAuthority(g)) .. tostring(Network.IsOwner(g)) .. tostring(Network.IsPredicted(g))") == "truetruefalse");
+		CHECK(SueviteTest::Eval(other, game + "return tostring(Network.HasAuthority(g)) .. tostring(Network.IsOwner(g)) .. tostring(Network.IsPredicted(g))") == "truetruefalse");
 	}
 
 	TEST_CASE("Lua Network: scripts host, connect, disconnect and reconnect, changing sessions at the end of the frame")
 	{
-		BrecciaTest::TempProject project("LuaNetworkSessions");
+		SueviteTest::TempProject project("LuaNetworkSessions");
 		const std::string script = project.WriteFile("Assets/Scripts/Events.lua", R"(
 			local Events = {}
 			function Events:OnCreate()
@@ -909,47 +909,47 @@ TEST_SUITE("Network")
 				network.Advance(Step);
 			}
 		};
-		CHECK(BrecciaTest::Eval(*host, "return Network.Host(0)") == "true");
+		CHECK(SueviteTest::Eval(*host, "return Network.Host(0)") == "true");
 		// The session starts at the end of the frame.
-		CHECK(BrecciaTest::Eval(*host, "return Network.IsActive()") == "false");
+		CHECK(SueviteTest::Eval(*host, "return Network.IsActive()") == "false");
 		run(1);
-		CHECK(BrecciaTest::Eval(*host, "return Network.IsHost()") == "true");
-		const std::string port = BrecciaTest::Eval(*host, "return Network.GetPort()");
+		CHECK(SueviteTest::Eval(*host, "return Network.IsHost()") == "true");
+		const std::string port = SueviteTest::Eval(*host, "return Network.GetPort()");
 		CHECK(port != "nil");
-		CHECK(BrecciaTest::Eval(*host, "local ok, err = Network.Host(0) return err").find("active") != std::string::npos);
-		CHECK(BrecciaTest::Eval(*client, "return Network.Connect('localhost', " + port + ")") == "true");
+		CHECK(SueviteTest::Eval(*host, "local ok, err = Network.Host(0) return err").find("active") != std::string::npos);
+		CHECK(SueviteTest::Eval(*client, "return Network.Connect('localhost', " + port + ")") == "true");
 		run(30);
-		CHECK(BrecciaTest::Eval(*client, "return Network.GetState()") == "Connected");
-		CHECK(BrecciaTest::Eval(*client, "return Log") == "C1");
-		CHECK(BrecciaTest::Eval(*host, "return Log") == "P1");
+		CHECK(SueviteTest::Eval(*client, "return Network.GetState()") == "Connected");
+		CHECK(SueviteTest::Eval(*client, "return Log") == "C1");
+		CHECK(SueviteTest::Eval(*host, "return Log") == "P1");
 
 		// Disconnect ends it at the end of the frame; Connect again joins as a new peer.
 		// A load in the frame that ends the session is not refused for the session (this file is missing).
-		CHECK(BrecciaTest::Eval(*client, "Network.Disconnect() local ok, err = pcall(Scene.Load, 'Assets/Scenes/Missing.bscene') return tostring(Network.IsActive()) .. ' ' .. tostring(string.find(err, 'network session') ~= nil)") == "false false");
+		CHECK(SueviteTest::Eval(*client, "Network.Disconnect() local ok, err = pcall(Scene.Load, 'Assets/Scenes/Missing.bscene') return tostring(Network.IsActive()) .. ' ' .. tostring(string.find(err, 'network session') ~= nil)") == "false false");
 		CHECK(client->GetNetworkSystem());
 		run(5);
 		CHECK_FALSE(client->GetNetworkSystem());
-		CHECK(BrecciaTest::Eval(*host, "return Log") == "P1L1ClientQuit");
-		CHECK(BrecciaTest::Eval(*client, "return Network.Connect('localhost', " + port + ")") == "true");
+		CHECK(SueviteTest::Eval(*host, "return Log") == "P1L1ClientQuit");
+		CHECK(SueviteTest::Eval(*client, "return Network.Connect('localhost', " + port + ")") == "true");
 		run(30);
-		CHECK(BrecciaTest::Eval(*client, "return Network.GetPeerId()") == "2");
-		CHECK(BrecciaTest::Eval(*client, "return Log") == "C1C2");
+		CHECK(SueviteTest::Eval(*client, "return Network.GetPeerId()") == "2");
+		CHECK(SueviteTest::Eval(*client, "return Log") == "C1C2");
 		// The host stops: the client hears it, and may reconnect over its ended session.
-		CHECK(BrecciaTest::Eval(*host, "Network.Disconnect() return true") == "true");
+		CHECK(SueviteTest::Eval(*host, "Network.Disconnect() return true") == "true");
 		run(10);
-		CHECK(BrecciaTest::Eval(*client, "return Log") == "C1C2DServerShutdown");
-		CHECK(BrecciaTest::Eval(*client, "return Network.GetDisconnectReason()") == "ServerShutdown");
-		CHECK(BrecciaTest::Eval(*host, "return Network.Host(" + port + ")") == "true");
+		CHECK(SueviteTest::Eval(*client, "return Log") == "C1C2DServerShutdown");
+		CHECK(SueviteTest::Eval(*client, "return Network.GetDisconnectReason()") == "ServerShutdown");
+		CHECK(SueviteTest::Eval(*host, "return Network.Host(" + port + ")") == "true");
 		run(1);
-		CHECK(BrecciaTest::Eval(*client, "return Network.Connect('localhost', " + port + ")") == "true");
+		CHECK(SueviteTest::Eval(*client, "return Network.Connect('localhost', " + port + ")") == "true");
 		run(30);
-		CHECK(BrecciaTest::Eval(*client, "return Network.GetState()") == "Connected");
+		CHECK(SueviteTest::Eval(*client, "return Network.GetState()") == "Connected");
 		// A port nobody listens on: the attempt fails, which the script hears.
-		CHECK(BrecciaTest::Eval(*client, "Network.Disconnect() return true") == "true");
+		CHECK(SueviteTest::Eval(*client, "Network.Disconnect() return true") == "true");
 		run(1);
-		CHECK(BrecciaTest::Eval(*client, "return Network.Connect('localhost', 9)") == "true");
+		CHECK(SueviteTest::Eval(*client, "return Network.Connect('localhost', 9)") == "true");
 		run(static_cast<int>(SimulatedLinkSettings{}.TimeoutSeconds / Step) + 30);
-		CHECK(BrecciaTest::Eval(*client, "return Log:sub(-17)") == "DConnectionFailed");
+		CHECK(SueviteTest::Eval(*client, "return Log:sub(-17)") == "DConnectionFailed");
 		CHECK(host->GetScriptEngine()->GetErrors().empty());
 		CHECK(client->GetScriptEngine()->GetErrors().empty());
 		host->OnRuntimeStop();
@@ -958,9 +958,9 @@ TEST_SUITE("Network")
 
 	TEST_CASE("net.* commands host, add in-process clients, step them with the host and compare their scenes")
 	{
-		using BrecciaTest::Run;
-		using BrecciaTest::RunError;
-		BrecciaTest::TempProject project("NetCommands");
+		using SueviteTest::Run;
+		using SueviteTest::RunError;
+		SueviteTest::TempProject project("NetCommands");
 		CommandRegistry registry;
 		AutomationSession session;
 		Run(registry, session, "project.set", { { "network", { { "InterpolationDelay", 0.05 } } } });
@@ -1190,7 +1190,7 @@ TEST_SUITE("Network")
 		CHECK(OfKind(events, NetworkEvent::Kind::Message).size() == 3);
 		CHECK(OfKind(events, NetworkEvent::Kind::PeerDisconnected).size() == 1);
 		CHECK(host.GetStatistics().ScriptMessagesDropped == 3);
-		CHECK(BrecciaTest::CountLogMessages(brokenSince, "does not decode before it left") == 1);
+		CHECK(SueviteTest::CountLogMessages(brokenSince, "does not decode before it left") == 1);
 		const uint64_t droppedBefore = host.GetStatistics().ScriptMessagesDropped;
 
 		// A client disconnected for flooding: what it queued is dropped and counted, never handed over.
@@ -1359,7 +1359,7 @@ TEST_SUITE("Network")
 		session.Run(30);
 		CHECK(session.ClientNetwork(0).GetState() == NetConnectionState::Connected);
 		// The owner clamped its inputs to its copy of Networked.MaxInputSpeed, not only to the wire's limit.
-		CHECK(BrecciaTest::CountLogMessages(since, "faster than its Networked.MaxInputSpeed (4 m/s)") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "faster than its Networked.MaxInputSpeed (4 m/s)") == 1);
 		// The host moved it at its own limit: 4 m/s for half a second.
 		CHECK(glm::length(hostPlayer.GetTransform().Translation - glm::vec3(startX, hostPlayer.GetTransform().Translation.y, 0.0f)) == doctest::Approx(2.0f).epsilon(0.05));
 		CHECK(clientPlayer.GetTransform().Translation.x == doctest::Approx(hostPlayer.GetTransform().Translation.x).epsilon(1e-3));
@@ -1487,7 +1487,7 @@ TEST_SUITE("Network")
 
 	TEST_CASE("Lua Network: handles cancel network handlers, round trips of unknown peers are nil, and one session change per frame")
 	{
-		BrecciaTest::TempProject project("LuaNetworkHandles");
+		SueviteTest::TempProject project("LuaNetworkHandles");
 		const std::string script = project.WriteFile("Assets/Scripts/Handler.lua", R"(
 			local Handler = {}
 			function Handler:OnCreate()
@@ -1519,22 +1519,22 @@ TEST_SUITE("Network")
 			}
 		};
 		// A network handle cancels its own handler, not an Events handler with the same number.
-		CHECK(BrecciaTest::Eval(*host, "local e = Events.On('X', function() end) local h = Network.On('X', function() Heard = Heard + 1 end) local cancelled = h:Cancel() return tostring(cancelled) .. tostring(h:IsActive()) .. tostring(e:IsActive())") == "truefalsetrue");
+		CHECK(SueviteTest::Eval(*host, "local e = Events.On('X', function() end) local h = Network.On('X', function() Heard = Heard + 1 end) local cancelled = h:Cancel() return tostring(cancelled) .. tostring(h:IsActive()) .. tostring(e:IsActive())") == "truefalsetrue");
 		// One change a frame: a second start, or a scene load, waits for the next frame.
-		CHECK(BrecciaTest::Eval(*host, "return Network.Host(0)") == "true");
-		CHECK(BrecciaTest::Eval(*host, "local ok, err = Network.Host(0) return err").find("already waiting") != std::string::npos);
-		CHECK(BrecciaTest::Eval(*host, "local ok, err = pcall(Scene.Load, 'Assets/Scenes/Empty.bscene') return err").find("during a network session") != std::string::npos);
+		CHECK(SueviteTest::Eval(*host, "return Network.Host(0)") == "true");
+		CHECK(SueviteTest::Eval(*host, "local ok, err = Network.Host(0) return err").find("already waiting") != std::string::npos);
+		CHECK(SueviteTest::Eval(*host, "local ok, err = pcall(Scene.Load, 'Assets/Scenes/Empty.bscene') return err").find("during a network session") != std::string::npos);
 		run(1);
-		CHECK(BrecciaTest::Eval(*client, "Scene.Load('Assets/Scenes/Empty.bscene') local ok, err = Network.Connect('localhost', 1) return err").find("scene load") != std::string::npos);
+		CHECK(SueviteTest::Eval(*client, "Scene.Load('Assets/Scenes/Empty.bscene') local ok, err = Network.Connect('localhost', 1) return err").find("scene load") != std::string::npos);
 		run(1);
-		CHECK(BrecciaTest::Eval(*client, "return Network.Connect('localhost', " + BrecciaTest::Eval(*host, "return Network.GetPort()") + ")") == "true");
+		CHECK(SueviteTest::Eval(*client, "return Network.Connect('localhost', " + SueviteTest::Eval(*host, "return Network.GetPort()") + ")") == "true");
 		run(30);
-		CHECK(BrecciaTest::Eval(*host, "return tostring(Network.GetRoundTripTime(1) ~= nil) .. tostring(Network.GetRoundTripTime(9))") == "truenil");
-		CHECK(BrecciaTest::Eval(*client, "return tostring(Network.GetRoundTripTime() ~= nil)") == "true");
+		CHECK(SueviteTest::Eval(*host, "return tostring(Network.GetRoundTripTime(1) ~= nil) .. tostring(Network.GetRoundTripTime(9))") == "truenil");
+		CHECK(SueviteTest::Eval(*client, "return tostring(Network.GetRoundTripTime() ~= nil)") == "true");
 		// A handler that ends the session when a client leaves: it ends at the end of that frame, not inside the session.
-		CHECK(BrecciaTest::Eval(*client, "Network.Disconnect() return true") == "true");
+		CHECK(SueviteTest::Eval(*client, "Network.Disconnect() return true") == "true");
 		run(10);
-		CHECK(BrecciaTest::Eval(*host, "return LeftCalls") == "1");
+		CHECK(SueviteTest::Eval(*host, "return LeftCalls") == "1");
 		CHECK_FALSE(host->GetNetworkSystem());
 		CHECK(host->GetScriptEngine()->GetErrors().empty());
 		host->OnRuntimeStop();
@@ -1769,7 +1769,7 @@ TEST_SUITE("Network")
 		}
 		const std::vector<NetworkEvent> events = host.TakeEvents();
 		CHECK(OfKind(events, NetworkEvent::Kind::Message).size() <= NetworkSystem::MaxQueuedEvents);
-		CHECK(BrecciaTest::CountLogMessages(since, "events waited for the scripts in one frame") == 0);
+		CHECK(SueviteTest::CountLogMessages(since, "events waited for the scripts in one frame") == 0);
 		const std::vector<NetworkEvent> left = OfKind(events, NetworkEvent::Kind::PeerDisconnected);
 		CHECK(std::ranges::any_of(left, [](const NetworkEvent& event) { return event.Peer == 2 && event.Reason == NetDisconnectReason::ClientQuit; }));
 	}
@@ -1791,12 +1791,12 @@ TEST_SUITE("Network")
 		REQUIRE(host.GetPhysicsWorld()->SetCharacterState(hostPlayer, { { 0.0f, 1000.0f, 0.0f }, { 0.0f, -2.0f * NetProtocol::MaxInputSpeed, 0.0f }, 1.0f, false }));
 		session.Run(60);
 		CHECK(session.ClientNetwork(0).GetState() == NetConnectionState::Connected);
-		CHECK(BrecciaTest::CountLogMessages(since, "cannot be corrected") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "cannot be corrected") == 1);
 	}
 
 	TEST_CASE("Network events a script cannot take are logged once per sender and problem, within a cap per sender")
 	{
-		BrecciaTest::TempProject project("NetworkEventProblems");
+		SueviteTest::TempProject project("NetworkEventProblems");
 		const std::string listener = project.WriteFile("Assets/Scripts/Listener.lua", R"(
 			local Listener = {}
 			function Listener:OnCreate()
@@ -1833,17 +1833,17 @@ TEST_SUITE("Network")
 		const auto message = [](uint32_t peer, std::string name) { return NetworkEvent{ .Type = NetworkEvent::Kind::Message, .Peer = peer, .Name = std::move(name) }; };
 
 		deliver({ message(1, "Heard"), message(1, "Nobody"), message(1, "Nobody") });
-		CHECK(BrecciaTest::Eval(scene, "return Heard") == "1");
-		CHECK(BrecciaTest::CountLogMessages(since, "which no Network.On handler listens for") == 1);
+		CHECK(SueviteTest::Eval(scene, "return Heard") == "1");
+		CHECK(SueviteTest::CountLogMessages(since, "which no Network.On handler listens for") == 1);
 		// A failed script's handlers are gone with it.
 		deliver({ message(1, "Orphan") });
-		CHECK(BrecciaTest::Eval(scene, "return tostring(OrphanHeard)") == "nil");
-		CHECK(BrecciaTest::CountLogMessages(since, "client 1 sent message 'Orphan', which no Network.On handler") == 1);
+		CHECK(SueviteTest::Eval(scene, "return tostring(OrphanHeard)") == "nil");
+		CHECK(SueviteTest::CountLogMessages(since, "client 1 sent message 'Orphan', which no Network.On handler") == 1);
 
 		// An RPC for a script that is not running calls nothing and adds no script error.
 		deliver({ NetworkEvent{ .Type = NetworkEvent::Kind::Rpc, .Peer = 1, .Entity = brokenEntity.GetUUID(), .Name = "Hit" } });
-		CHECK(BrecciaTest::Eval(scene, "return tostring(HitRan)") == "nil");
-		CHECK(BrecciaTest::CountLogMessages(since, "has no running script") == 1);
+		CHECK(SueviteTest::Eval(scene, "return tostring(HitRan)") == "nil");
+		CHECK(SueviteTest::CountLogMessages(since, "has no running script") == 1);
 		CHECK(scripts.GetErrors().size() == errors);
 
 		// One sender's flood of names fills only its own budget.
@@ -1852,10 +1852,10 @@ TEST_SUITE("Network")
 		for (int i = 0; i < 100; i++)
 			flood.push_back(message(1, "Miss" + std::to_string(i)));
 		deliver(flood);
-		CHECK(BrecciaTest::CountLogMessages(since, "client 1 sent message 'Miss") < 64);
-		CHECK(BrecciaTest::CountLogMessages(since, "problems with script messages from client 1 were logged") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "client 1 sent message 'Miss") < 64);
+		CHECK(SueviteTest::CountLogMessages(since, "problems with script messages from client 1 were logged") == 1);
 		deliver({ message(2, "Other") });
-		CHECK(BrecciaTest::CountLogMessages(since, "client 2 sent message 'Other'") == 1);
+		CHECK(SueviteTest::CountLogMessages(since, "client 2 sent message 'Other'") == 1);
 		scene.OnRuntimeStop();
 
 		// In a session: a handler destroys an entity, whose own handler then misses a message of the same frame. The log
@@ -1872,8 +1872,8 @@ TEST_SUITE("Network")
 		REQUIRE(session.ClientNetwork(0).SendScript(0, { NetScriptKind::Message, 0, "Doomed", nlohmann::json::array() }, true, error));
 		session.Run(5);
 		CHECK_FALSE(session.Host().FindEntityByName("Doomed"));
-		CHECK(BrecciaTest::Eval(session.Host(), "return tostring(DoomedHeard)") == "nil");
-		CHECK(BrecciaTest::CountLogMessages(since, "belong to entities being destroyed") == 1);
+		CHECK(SueviteTest::Eval(session.Host(), "return tostring(DoomedHeard)") == "nil");
+		CHECK(SueviteTest::CountLogMessages(since, "belong to entities being destroyed") == 1);
 	}
 
 	TEST_CASE("A peer's physics never moves another scene's character with the same UUID")

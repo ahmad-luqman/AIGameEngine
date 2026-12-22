@@ -1,7 +1,7 @@
 #include <doctest/doctest.h>
 
-#include <Breccia/Math/Math.h>
-#include <Breccia/Math/Random.h>
+#include <Suevite/Math/Math.h>
+#include <Suevite/Math/Random.h>
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -11,7 +11,7 @@
 #include <limits>
 #include <random>
 
-using namespace Breccia;
+using namespace Suevite;
 
 TEST_SUITE("Random")
 {

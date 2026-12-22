@@ -3,9 +3,9 @@
 
 #include "GPUFixture.h"
 
-#include <Breccia/Renderer/GraphicsDevice.h>
-#include <Breccia/Renderer/ShaderUtils.h>
-#include <Breccia/Renderer/SsaoBlur.h>
+#include <Suevite/Renderer/GraphicsDevice.h>
+#include <Suevite/Renderer/ShaderUtils.h>
+#include <Suevite/Renderer/SsaoBlur.h>
 
 #include <glm/glm.hpp>
 
@@ -16,7 +16,7 @@
 #include <limits>
 #include <vector>
 
-using namespace Breccia;
+using namespace Suevite;
 
 namespace {
 

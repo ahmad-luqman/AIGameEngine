@@ -1,18 +1,18 @@
 #include <doctest/doctest.h>
 
-#include <Breccia/Asset/AssetManager.h>
-#include <Breccia/Asset/AssetRegistry.h>
-#include <Breccia/Automation/AutomationSession.h>
-#include <Breccia/Automation/CommandRegistry.h>
-#include <Breccia/Core/FileSystem.h>
-#include <Breccia/Core/FileWatcher.h>
-#include <Breccia/Core/Log.h>
-#include <Breccia/Core/PackArchive.h>
-#include <Breccia/Core/Platform.h>
-#include <Breccia/Core/TextEncoding.h>
-#include <Breccia/Project/Exporter.h>
-#include <Breccia/Project/Project.h>
-#include <Breccia/Project/ProjectValidator.h>
+#include <Suevite/Asset/AssetManager.h>
+#include <Suevite/Asset/AssetRegistry.h>
+#include <Suevite/Automation/AutomationSession.h>
+#include <Suevite/Automation/CommandRegistry.h>
+#include <Suevite/Core/FileSystem.h>
+#include <Suevite/Core/FileWatcher.h>
+#include <Suevite/Core/Log.h>
+#include <Suevite/Core/PackArchive.h>
+#include <Suevite/Core/Platform.h>
+#include <Suevite/Core/TextEncoding.h>
+#include <Suevite/Project/Exporter.h>
+#include <Suevite/Project/Project.h>
+#include <Suevite/Project/ProjectValidator.h>
 
 #include "AutomationTestUtils.h"
 #include "TestUtils.h"
@@ -24,11 +24,11 @@
 #include <string_view>
 #include <vector>
 
-using namespace Breccia;
-using BrecciaTest::Contains;
-using BrecciaTest::EscapedNonUtf8Name;
-using BrecciaTest::NonUtf8Name;
-using BrecciaTest::Run;
+using namespace Suevite;
+using SueviteTest::Contains;
+using SueviteTest::EscapedNonUtf8Name;
+using SueviteTest::NonUtf8Name;
+using SueviteTest::Run;
 using json = nlohmann::json;
 using Entries = std::set<std::string>;
 
@@ -81,7 +81,7 @@ namespace {
 			: m_Temp(name)
 		{
 			REQUIRE(m_Temp.IsValid());
-			Available = BrecciaTest::CanCreateNonUtf8Names(m_Temp.GetDirectory());
+			Available = SueviteTest::CanCreateNonUtf8Names(m_Temp.GetDirectory());
 			if (!Available)
 			{
 				MESSAGE("this file system refuses such names; Linux and Windows run the test");
@@ -107,7 +107,7 @@ namespace {
 			Write(assets / NonUtf8Name("Art", ".meta") / "Inside.png", "image");
 		}
 
-		const BrecciaTest::TempProject& GetTemp() const { return m_Temp; }
+		const SueviteTest::TempProject& GetTemp() const { return m_Temp; }
 		std::filesystem::path GetAssets() const { return m_Temp.GetDirectory() / "Assets"; }
 
 		// Folders, which every filter reports, as they may hold anything.
@@ -140,7 +140,7 @@ namespace {
 		bool Available = false;
 
 	private:
-		BrecciaTest::TempProject m_Temp;
+		SueviteTest::TempProject m_Temp;
 	};
 
 }
@@ -620,11 +620,11 @@ TEST_SUITE("Unicode")
 		NonUtf8Project project("NonUtf8Export");
 		if (!project.Available)
 			return;
-		const BrecciaTest::TempProject& temp = project.GetTemp();
+		const SueviteTest::TempProject& temp = project.GetTemp();
 		temp.WriteFile("FakeRuntime", "binary");
-		const BrecciaTest::ScopedFakeVulkanSdk sdk(temp);
+		const SueviteTest::ScopedFakeVulkanSdk sdk(temp);
 		Project::GetActive()->GetConfig().StartScene = "Assets/Scenes/Main.bscene";
-		const BrecciaTest::TempDirectory directory("NonUtf8ExportOut");
+		const SueviteTest::TempDirectory directory("NonUtf8ExportOut");
 		const std::filesystem::path output = directory.GetPath() / "Build";
 		ExportOptions options;
 		options.RuntimeExecutable = temp.GetDirectory() / "FakeRuntime";
@@ -678,7 +678,7 @@ TEST_SUITE("Unicode")
 		NonUtf8Project project("NonUtf8Links");
 		if (!project.Available)
 			return;
-		const BrecciaTest::TempProject& temp = project.GetTemp();
+		const SueviteTest::TempProject& temp = project.GetTemp();
 		const std::filesystem::path assets = project.GetAssets();
 		std::error_code linkError;
 		std::filesystem::create_directory_symlink(assets / "Scenes", assets / NonUtf8Name("LinkedFolder"), linkError);
@@ -715,9 +715,9 @@ TEST_SUITE("Unicode")
 
 		// A linked folder or a broken link would stop an archive, were they not skipped first.
 		temp.WriteFile("FakeRuntime", "binary");
-		const BrecciaTest::ScopedFakeVulkanSdk sdk(temp);
+		const SueviteTest::ScopedFakeVulkanSdk sdk(temp);
 		Project::GetActive()->GetConfig().StartScene = "Assets/Scenes/Main.bscene";
-		const BrecciaTest::TempDirectory output("NonUtf8LinksOut");
+		const SueviteTest::TempDirectory output("NonUtf8LinksOut");
 		ExportOptions options;
 		options.RuntimeExecutable = temp.GetDirectory() / "FakeRuntime";
 		options.Archive = true;
@@ -730,7 +730,7 @@ TEST_SUITE("Unicode")
 
 	TEST_CASE("Links to nothing do not stop an asset list, and an unreadable one does not stop a folder listing")
 	{
-		BrecciaTest::TempProject temp("BrokenLinkLists");
+		SueviteTest::TempProject temp("BrokenLinkLists");
 		REQUIRE(temp.IsValid());
 		const std::filesystem::path assets = temp.GetDirectory() / "Assets";
 		temp.WriteFile("Assets/Good.png", "image");
@@ -760,7 +760,7 @@ TEST_SUITE("Unicode")
 
 	TEST_CASE("asset.list says when it could not list everything")
 	{
-		BrecciaTest::TempProject temp("AssetListNoFolder");
+		SueviteTest::TempProject temp("AssetListNoFolder");
 		REQUIRE(temp.IsValid());
 		CommandRegistry registry;
 		AutomationSession session;
@@ -775,9 +775,9 @@ TEST_SUITE("Unicode")
 
 	TEST_CASE("A project under a folder with such a name keeps its keys")
 	{
-		BrecciaTest::TempProject temp("NonUtf8Parent");
+		SueviteTest::TempProject temp("NonUtf8Parent");
 		REQUIRE(temp.IsValid());
-		if (!BrecciaTest::CanCreateNonUtf8Names(temp.GetDirectory()))
+		if (!SueviteTest::CanCreateNonUtf8Names(temp.GetDirectory()))
 			return;
 		const std::filesystem::path directory = temp.GetDirectory() / NonUtf8Name("Parent") / "Game";
 		std::string error;

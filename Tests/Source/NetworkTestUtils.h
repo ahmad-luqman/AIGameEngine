@@ -5,20 +5,20 @@
 
 #include <doctest/doctest.h>
 
-#include <Breccia/Network/NetBuffer.h>
-#include <Breccia/Network/NetProtocol.h>
-#include <Breccia/Network/NetValue.h>
-#include <Breccia/Network/NetworkSettings.h>
-#include <Breccia/Network/NetworkSystem.h>
-#include <Breccia/Network/Replication.h>
-#include <Breccia/Network/ReplicationSchema.h>
-#include <Breccia/Network/SimulatedNetwork.h>
-#include <Breccia/Physics/PhysicsWorld.h>
-#include <Breccia/Scene/ComponentRegistry.h>
-#include <Breccia/Scene/Components.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/Scene.h>
-#include <Breccia/Scene/SceneSerializer.h>
+#include <Suevite/Network/NetBuffer.h>
+#include <Suevite/Network/NetProtocol.h>
+#include <Suevite/Network/NetValue.h>
+#include <Suevite/Network/NetworkSettings.h>
+#include <Suevite/Network/NetworkSystem.h>
+#include <Suevite/Network/Replication.h>
+#include <Suevite/Network/ReplicationSchema.h>
+#include <Suevite/Network/SimulatedNetwork.h>
+#include <Suevite/Physics/PhysicsWorld.h>
+#include <Suevite/Scene/ComponentRegistry.h>
+#include <Suevite/Scene/Components.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/Scene.h>
+#include <Suevite/Scene/SceneSerializer.h>
 
 #include "TestUtils.h"
 
@@ -31,9 +31,9 @@
 
 namespace NetworkTestUtils {
 
-	using namespace Breccia;
+	using namespace Suevite;
 
-	constexpr float Step = BrecciaTest::Step;
+	constexpr float Step = SueviteTest::Step;
 
 	inline NetworkSystem::Identity TestIdentity()
 	{

@@ -1,16 +1,16 @@
 #pragma once
 
-#include <Breccia/Audio/AudioEngine.h>
-#include <Breccia/Core/FileSystem.h>
-#include <Breccia/Core/Input.h>
-#include <Breccia/Core/Log.h>
-#include <Breccia/Core/PackArchive.h>
-#include <Breccia/Core/Platform.h>
-#include <Breccia/Project/Project.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/Scene.h>
-#include <Breccia/Scripting/ScriptEngine.h>
-#include <Breccia/UI/GameUI.h>
+#include <Suevite/Audio/AudioEngine.h>
+#include <Suevite/Core/FileSystem.h>
+#include <Suevite/Core/Input.h>
+#include <Suevite/Core/Log.h>
+#include <Suevite/Core/PackArchive.h>
+#include <Suevite/Core/Platform.h>
+#include <Suevite/Project/Project.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/Scene.h>
+#include <Suevite/Scripting/ScriptEngine.h>
+#include <Suevite/UI/GameUI.h>
 
 #include <doctest/doctest.h>
 
@@ -26,26 +26,26 @@
 #include <utility>
 #include <vector>
 
-namespace BrecciaTest {
+namespace SueviteTest {
 
 	// Fixed frame time of the tests (60 Hz).
 	inline constexpr float Step = 1.0f / 60.0f;
 
-	// Scratch root of this test run: <temp>/BrecciaTests/Run-<process ID>-<clock>, unique per process, so test runs at the
-	// same time (the BrecciaTests shards ctest starts together, Debug and ASan builds) never share or delete each other's
+	// Scratch root of this test run: <temp>/SueviteTests/Run-<process ID>-<clock>, unique per process, so test runs at the
+	// same time (the SueviteTests shards ctest starts together, Debug and ASan builds) never share or delete each other's
 	// files. The process ID keeps processes started in the same clock tick apart; the clock keeps a reused process ID out
 	// of a crashed earlier run's leftover directory.
 	inline const std::filesystem::path& GetRunDirectory()
 	{
-		static const std::string run = "Run-" + std::to_string(Breccia::Platform::GetProcessId()) + "-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-		static const std::filesystem::path directory = std::filesystem::temp_directory_path() / "BrecciaTests" / run;
+		static const std::string run = "Run-" + std::to_string(Suevite::Platform::GetProcessId()) + "-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+		static const std::filesystem::path directory = std::filesystem::temp_directory_path() / "SueviteTests" / run;
 		return directory;
 	}
 
 	// Whether a directory holds a leftover temporary file of FileSystem's atomic writes (*.tmp).
 	inline bool HasTempFiles(const std::filesystem::path& directory)
 	{
-		REQUIRE_MESSAGE(std::filesystem::is_directory(directory), "not a directory: ", Breccia::FileSystem::PathToUtf8(directory));
+		REQUIRE_MESSAGE(std::filesystem::is_directory(directory), "not a directory: ", Suevite::FileSystem::PathToUtf8(directory));
 		std::error_code error;
 		for (const auto& entry : std::filesystem::directory_iterator(directory, error))
 		{
@@ -60,13 +60,13 @@ namespace BrecciaTest {
 	{
 	public:
 		explicit TempDirectory(const std::string& name)
-			: m_Path(GetRunDirectory() / Breccia::FileSystem::PathFromUtf8(name))
+			: m_Path(GetRunDirectory() / Suevite::FileSystem::PathFromUtf8(name))
 		{
 			std::error_code error;
 			std::filesystem::remove_all(m_Path, error);
-			REQUIRE_MESSAGE(!error, "cannot empty '", Breccia::FileSystem::PathToUtf8(m_Path), "': ", Breccia::FileSystem::DescribeError(error));
+			REQUIRE_MESSAGE(!error, "cannot empty '", Suevite::FileSystem::PathToUtf8(m_Path), "': ", Suevite::FileSystem::DescribeError(error));
 			std::filesystem::create_directories(m_Path, error);
-			REQUIRE_MESSAGE(!error, "cannot create '", Breccia::FileSystem::PathToUtf8(m_Path), "': ", Breccia::FileSystem::DescribeError(error));
+			REQUIRE_MESSAGE(!error, "cannot create '", Suevite::FileSystem::PathToUtf8(m_Path), "': ", Suevite::FileSystem::DescribeError(error));
 		}
 		~TempDirectory()
 		{
@@ -90,9 +90,9 @@ namespace BrecciaTest {
 	{
 #if defined(_WIN32)
 		constexpr wchar_t Units[] = { 0xD800, 0xD801, 0xDC00 };
-		std::wstring name = Breccia::FileSystem::PathFromUtf8(stem).native();
+		std::wstring name = Suevite::FileSystem::PathFromUtf8(stem).native();
 		name.push_back(Units[variant]);
-		return std::filesystem::path(name + Breccia::FileSystem::PathFromUtf8(extension).native());
+		return std::filesystem::path(name + Suevite::FileSystem::PathFromUtf8(extension).native());
 #else
 		return std::filesystem::path(stem + std::string(1, static_cast<char>(0xFF - variant)) + extension);
 #endif
@@ -130,14 +130,14 @@ namespace BrecciaTest {
 		// With no value, the variable is removed for the scope.
 		ScopedEnvVar(std::string name, const std::optional<std::string>& value)
 			: m_Name(std::move(name))
-			, m_Previous(Breccia::Platform::GetEnvVar(m_Name.c_str()))
+			, m_Previous(Suevite::Platform::GetEnvVar(m_Name.c_str()))
 		{
-			const bool changed = value ? Breccia::Platform::SetEnvVar(m_Name.c_str(), *value) : Breccia::Platform::UnsetEnvVar(m_Name.c_str());
+			const bool changed = value ? Suevite::Platform::SetEnvVar(m_Name.c_str(), *value) : Suevite::Platform::UnsetEnvVar(m_Name.c_str());
 			REQUIRE_MESSAGE(changed, "cannot change ", m_Name);
 		}
 		~ScopedEnvVar()
 		{
-			const bool restored = m_Previous ? Breccia::Platform::SetEnvVar(m_Name.c_str(), *m_Previous) : Breccia::Platform::UnsetEnvVar(m_Name.c_str());
+			const bool restored = m_Previous ? Suevite::Platform::SetEnvVar(m_Name.c_str(), *m_Previous) : Suevite::Platform::UnsetEnvVar(m_Name.c_str());
 			CHECK_MESSAGE(restored, "cannot restore ", m_Name);
 		}
 
@@ -164,17 +164,17 @@ namespace BrecciaTest {
 	private:
 		static void Restore()
 		{
-			Breccia::GameUI::SetHostState({});
-			Breccia::Input::SetCursorMode(Breccia::CursorMode::Normal);
-			Breccia::Input::SetGameMuted(false);
-			Breccia::Input::Reset();
-			Breccia::Input::ForgetInjectedGamepads();
-			Breccia::Input::EndFrame();
+			Suevite::GameUI::SetHostState({});
+			Suevite::Input::SetCursorMode(Suevite::CursorMode::Normal);
+			Suevite::Input::SetGameMuted(false);
+			Suevite::Input::Reset();
+			Suevite::Input::ForgetInjectedGamepads();
+			Suevite::Input::EndFrame();
 		}
 	};
 
 	// The result of a Lua chunk in the engine (see ScriptEngine::ExecuteString), or "error: <message>".
-	inline std::string Eval(Breccia::ScriptEngine& engine, const std::string& code)
+	inline std::string Eval(Suevite::ScriptEngine& engine, const std::string& code)
 	{
 		std::string result;
 		if (!engine.ExecuteString(code, result))
@@ -182,13 +182,13 @@ namespace BrecciaTest {
 		return result;
 	}
 
-	inline std::string Eval(Breccia::Scene& scene, const std::string& code)
+	inline std::string Eval(Suevite::Scene& scene, const std::string& code)
 	{
 		return Eval(*scene.GetScriptEngine(), code);
 	}
 
 	// Every snippet must fail with a message containing its expected fragment.
-	inline void CheckLuaErrors(Breccia::ScriptEngine& engine, std::span<const std::pair<const char*, const char*>> cases)
+	inline void CheckLuaErrors(Suevite::ScriptEngine& engine, std::span<const std::pair<const char*, const char*>> cases)
 	{
 		std::string result;
 		for (const auto& [code, expected] : cases)
@@ -198,7 +198,7 @@ namespace BrecciaTest {
 		}
 	}
 
-	inline uint64_t IdOf(Breccia::Entity entity)
+	inline uint64_t IdOf(Suevite::Entity entity)
 	{
 		return static_cast<uint64_t>(entity.GetUUID());
 	}
@@ -211,11 +211,11 @@ namespace BrecciaTest {
 			: m_Directory(name)
 		{
 			std::string error;
-			m_Project = Breccia::Project::Create(m_Directory.GetPath(), name, error);
-			Breccia::Project::SetActive(m_Project);
+			m_Project = Suevite::Project::Create(m_Directory.GetPath(), name, error);
+			Suevite::Project::SetActive(m_Project);
 		}
 
-		~TempProject() { Breccia::Project::SetActive(nullptr); }
+		~TempProject() { Suevite::Project::SetActive(nullptr); }
 
 		TempProject(const TempProject&) = delete;
 		TempProject& operator=(const TempProject&) = delete;
@@ -223,7 +223,7 @@ namespace BrecciaTest {
 		// Writes a project-relative file (a UTF-8 path) and returns its project-relative path.
 		std::string WriteFile(const std::string& relativePath, const std::string& contents) const
 		{
-			Breccia::FileSystem::WriteTextFile(m_Directory.GetPath() / Breccia::FileSystem::PathFromUtf8(relativePath), contents);
+			Suevite::FileSystem::WriteTextFile(m_Directory.GetPath() / Suevite::FileSystem::PathFromUtf8(relativePath), contents);
 			return relativePath;
 		}
 
@@ -232,15 +232,15 @@ namespace BrecciaTest {
 
 	private:
 		TempDirectory m_Directory;
-		Breccia::Ref<Breccia::Project> m_Project;
+		Suevite::Ref<Suevite::Project> m_Project;
 	};
 
 	// Mounts an archive for the scope; FileSystem's mount is global, so a failing check must not leak it into other tests.
 	class ScopedMount
 	{
 	public:
-		ScopedMount(const std::filesystem::path& root, Breccia::Ref<Breccia::PackArchive> archive) { Breccia::FileSystem::Mount(root, std::move(archive)); }
-		~ScopedMount() { Breccia::FileSystem::Unmount(); }
+		ScopedMount(const std::filesystem::path& root, Suevite::Ref<Suevite::PackArchive> archive) { Suevite::FileSystem::Mount(root, std::move(archive)); }
+		~ScopedMount() { Suevite::FileSystem::Unmount(); }
 
 		ScopedMount(const ScopedMount&) = delete;
 		ScopedMount& operator=(const ScopedMount&) = delete;
@@ -256,7 +256,7 @@ namespace BrecciaTest {
 #if defined(__APPLE__)
 			project.WriteFile("FakeVulkanSDK/lib/libvulkan.1.dylib", "stand-in");
 			project.WriteFile("FakeVulkanSDK/lib/libMoltenVK.dylib", "stand-in");
-			m_Variable.emplace("VULKAN_SDK", Breccia::FileSystem::PathToUtf8(project.GetDirectory() / "FakeVulkanSDK"));
+			m_Variable.emplace("VULKAN_SDK", Suevite::FileSystem::PathToUtf8(project.GetDirectory() / "FakeVulkanSDK"));
 #else
 			(void)project;
 #endif
@@ -271,7 +271,7 @@ namespace BrecciaTest {
 	{
 		uint64_t next = 0;
 		int count = 0;
-		for (const Breccia::LogMessage& message : Breccia::Log::GetHistory().GetMessagesSince(since, next))
+		for (const Suevite::LogMessage& message : Suevite::Log::GetHistory().GetMessagesSince(since, next))
 		{
 			if (message.Text.find(text) != std::string::npos)
 				count++;
@@ -327,8 +327,8 @@ namespace BrecciaTest {
 	// before the scene so the scene's sounds are released first.
 	struct HeadlessAudio
 	{
-		explicit HeadlessAudio(const Breccia::AudioDevicelessFormat& format = {}) { REQUIRE(Breccia::AudioEngine::Init(true, format)); }
-		~HeadlessAudio() { Breccia::AudioEngine::Shutdown(); }
+		explicit HeadlessAudio(const Suevite::AudioDevicelessFormat& format = {}) { REQUIRE(Suevite::AudioEngine::Init(true, format)); }
+		~HeadlessAudio() { Suevite::AudioEngine::Shutdown(); }
 
 		HeadlessAudio(const HeadlessAudio&) = delete;
 		HeadlessAudio& operator=(const HeadlessAudio&) = delete;

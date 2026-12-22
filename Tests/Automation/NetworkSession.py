@@ -1,9 +1,9 @@
-"""A network session over real UDP between BrecciaRuntime processes (ctest NetworkSession): a headless host on a port the
+"""A network session over real UDP between SueviteRuntime processes (ctest NetworkSession): a headless host on a port the
 system picks, and a headless client that must connect, receive the networked entities and leave cleanly; a client of
 another game, which the host refuses; one aimed at a port nobody answers on; one killed mid-session, which the host must
 time out; and a host that stops on its own, which must tell its client. Clients that end unconnected exit with code 8.
 
-Usage: NetworkSession.py <breccia CLI> <BrecciaRuntime>
+Usage: NetworkSession.py <suevite CLI> <SueviteRuntime>
 """
 import json
 import os
@@ -81,7 +81,7 @@ return Bob
 def main():
     cli, runtime = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
     with tempfile.TemporaryDirectory() as temp:
-        env = {**os.environ, "BRECCIA_USER_DATA_DIR": str(Path(temp) / "User")}
+        env = {**os.environ, "SUEVITE_USER_DATA_DIR": str(Path(temp) / "User")}
 
         def run(*arguments):
             # The log goes to stderr: one stream to search.

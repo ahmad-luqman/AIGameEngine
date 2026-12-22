@@ -5,14 +5,14 @@
 // session or crash the receiver.
 #include "FuzzCommon.h"
 
-#include <Breccia/Network/NetProtocol.h>
-#include <Breccia/Network/NetworkSystem.h>
-#include <Breccia/Network/ReplicationSchema.h>
-#include <Breccia/Network/SimulatedNetwork.h>
-#include <Breccia/Physics/PhysicsWorld.h>
-#include <Breccia/Scene/Components.h>
-#include <Breccia/Scene/Entity.h>
-#include <Breccia/Scene/Scene.h>
+#include <Suevite/Network/NetProtocol.h>
+#include <Suevite/Network/NetworkSystem.h>
+#include <Suevite/Network/ReplicationSchema.h>
+#include <Suevite/Network/SimulatedNetwork.h>
+#include <Suevite/Physics/PhysicsWorld.h>
+#include <Suevite/Scene/Components.h>
+#include <Suevite/Scene/Entity.h>
+#include <Suevite/Scene/Scene.h>
 
 #include <memory>
 #include <span>
@@ -21,7 +21,7 @@
 
 namespace {
 
-	using namespace Breccia;
+	using namespace Suevite;
 
 	constexpr float Step = 1.0f / 60.0f;
 
@@ -204,7 +204,7 @@ namespace {
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
-	BrecciaFuzz::Init();
+	SueviteFuzz::Init();
 	static const bool configured = [] {
 		// Each rebuilt client starts a physics world; a small one starts quickly.
 		PhysicsCapacity capacity;

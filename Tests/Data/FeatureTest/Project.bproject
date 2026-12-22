@@ -1,8 +1,8 @@
 {
-	"Format": "BrecciaProject",
+	"Format": "SueviteProject",
 	"Name": "FeatureTest",
 	"Version": "1.2.3",
-	"Company": "Breccia Tests",
+	"Company": "Suevite Tests",
 	"Icon": "Assets/Textures/Icon.png",
 	"StartScene": "Assets/Scenes/FeatureTest.bscene",
 	"WindowWidth": 1280,
