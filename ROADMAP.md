@@ -35,7 +35,7 @@ What that settles:
 | 2D pipeline (sprites, tilemaps, 2D physics) | Not planned, not ruled out. 2D-style games can be made from 3D scenes today. |
 | Consoles (PlayStation, Xbox, Switch) | **Non-goal.** Platform SDKs are under NDA and cannot live in an open MIT repository, and a one-developer project cannot carry the certification work. Even Godot reaches consoles only through third parties. |
 
-**Status words.** Suevite is early alpha: version 0.1.0, no tagged release, no external users and no shipped game. The
+**Status words.** Suevite is early alpha: version 0.1.0 (a pre-release), no external users and no shipped game. The
 code is held to production standards (the tests, fuzzing, sanitizers and pinned determinism in AGENTS.md); "production
 ready" is a claim for after P1.
 
@@ -55,7 +55,7 @@ ready" is a claim for after P1.
   open with JSON, and `project.validate` refuses clips the engine cannot decode. Their residuals are in P1.
 - The largest gaps, by the assessment: networking without scene switching, no navigation, no occlusion culling, global illumination, fog,
   decals, terrain or custom shaders, no Lua debugger, a CPU cost that grows linearly with entity count, no GPU memory
-  management, and no release, tutorial or real game.
+  management, and no real game.
 
 ---
 
@@ -93,9 +93,10 @@ it: a host and in-process clients in its gameplay test, and a dedicated server a
 These close the gap between "works on the developer's machine" and an engine other people can use, and test the
 agent claim that is Suevite's reason to exist.
 
-### Release v0.1.0 — M
-- Binary downloads of the editor, runtime and CLI from the existing release pipeline (signed once its certificates are
-  set up; universal on macOS), on a `v0.1.0` tag.
+### Signed downloads — S
+- v0.1.0 shipped signed ad hoc on macOS and unsigned on Windows, so both systems warn before it first runs. The release
+  pipeline signs once its secrets are set (`Docs/Shipping.md`); what is missing is a paid Apple Developer account and a
+  Windows code signing certificate.
 
 ### Agent sight and parity — M
 - `render.*` in the headless CLI (an offscreen device when a GPU is present), so an agent sees the frame it stepped to
