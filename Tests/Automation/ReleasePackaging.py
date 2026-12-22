@@ -371,11 +371,11 @@ def main():
         # The sample archive holds the platform package, whose Assets are packed into Assets.bpak.
         contents = members(output / sample)
         if sys.platform == "darwin":
-            require({"Tetris.app/Contents/Info.plist", "Tetris.app/Contents/MacOS/Tetris", "Tetris.app/Contents/Resources/Assets.bpak"} <= contents.keys(), f"sample archive: {sorted(contents)[:20]}")
+            require({"Tetris.app/Contents/Info.plist", "Tetris.app/Contents/MacOS/Tetris", "Tetris.app/Contents/Resources/Assets.bpak", "Tetris.app/Contents/Resources/THIRD_PARTY_NOTICES.txt"} <= contents.keys(), f"sample archive: {sorted(contents)[:20]}")
         elif sys.platform == "win32":
-            require({"Tetris/Tetris.exe", "Tetris/Project.bproject", "Tetris/Assets.bpak"} <= contents.keys(), f"sample archive: {sorted(contents)[:20]}")
+            require({"Tetris/Tetris.exe", "Tetris/Project.bproject", "Tetris/Assets.bpak", "Tetris/THIRD_PARTY_NOTICES.txt"} <= contents.keys(), f"sample archive: {sorted(contents)[:20]}")
         elif sample.endswith(".tar.gz"):
-            require(contents.get("Tetris.AppDir/AppRun") is True and {"Tetris.AppDir/Tetris", "Tetris.AppDir/Assets.bpak"} <= contents.keys(), f"sample archive: {sorted(contents)[:20]}")
+            require(contents.get("Tetris.AppDir/AppRun") is True and {"Tetris.AppDir/Tetris", "Tetris.AppDir/Assets.bpak", "Tetris.AppDir/THIRD_PARTY_NOTICES.txt"} <= contents.keys(), f"sample archive: {sorted(contents)[:20]}")
         else:
             require(sample.endswith(".AppImage"), f"sample: {sample}")
         require(not any("/Assets/" in name for name in contents), f"the sample ships loose assets: {[name for name in contents if '/Assets/' in name][:5]}")
@@ -384,7 +384,7 @@ def main():
             folder = f"Suevite-{version}-{platform}"
             contents = members(output / engine)
             wanted = {f"{folder}/bin/{tool}{exe}" for tool in package_release.TOOLS}
-            wanted |= {f"{folder}/Samples/Tetris/Project.bproject", f"{folder}/Docs/Shipping.md", f"{folder}/LICENSE"}
+            wanted |= {f"{folder}/Samples/Tetris/Project.bproject", f"{folder}/Docs/Shipping.md", f"{folder}/LICENSE", f"{folder}/THIRD_PARTY_NOTICES.txt"}
             if sys.platform == "darwin":
                 wanted |= {f"{folder}/bin/libvulkan.1.dylib", f"{folder}/bin/libMoltenVK.dylib", f"{folder}/bin/vulkan/icd.d/MoltenVK_icd.json"}
             require(wanted <= contents.keys(), f"tools archive lacks {sorted(wanted - contents.keys())}")

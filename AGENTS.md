@@ -23,7 +23,7 @@ to work in this repository. Read it fully before changing code. Task-specific pr
 | `Suevite-CLI/` | Headless command-line tool (`suevite`): project/scene authoring, validation, export. |
 | `Tests/` | doctest unit tests (`SueviteTests`, headless), the feature-test project, and an optional GPU render test. |
 | `Samples/` | Example games built through the automation API (e.g. `Samples/Tetris`), tested by ctest. |
-| `cmake/` | Dependency pins (`Dependencies.cmake`), warnings, shader embedding, format check. |
+| `cmake/` | Dependency pins (`Dependencies.cmake`), warnings, shader and license embedding, format check. |
 | `scripts/` | `build.sh`, `test.sh`, `format.sh`; release tooling `package_release.py`, `sign-macos.sh`, `sign-windows.py`, `ci-universal-vulkan.sh` (macOS universal Vulkan libraries). |
 
 Engine modules (`Suevite/Source/Suevite/<Module>/`): `Core` (application, window, input incl. gamepads, log, file
@@ -549,5 +549,8 @@ Other rules:
 ## Dependencies
 
 All third-party libraries are pinned in `cmake/Dependencies.cmake` to an exact tag or commit. To
-upgrade one, change the pin, rebuild from a clean build directory, and run the full test suite.
+upgrade one, change the pin, rebuild from a clean build directory, and run the full test suite. After adding or
+upgrading one, also run `python3 scripts/generate_notices.py`: it rewrites `THIRD_PARTY_NOTICES.txt` from the fetched
+sources (a new dependency needs an entry in the script), which the engine embeds and every export ships
+(`Project/ThirdPartyNotices`). The `ThirdPartyNotices` ctest fails while the file is stale.
 Never vendor modified third-party code into the repository.

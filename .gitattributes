@@ -1,0 +1,2 @@
+# Embedded in the engine byte for byte, so Windows checkouts must not turn its line ends into CRLF.
+THIRD_PARTY_NOTICES.txt text eol=lf

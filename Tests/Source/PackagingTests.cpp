@@ -8,6 +8,7 @@
 #include <Suevite/Project/Packaging.h>
 #include <Suevite/Project/Project.h>
 #include <Suevite/Project/ProjectValidator.h>
+#include <Suevite/Project/ThirdPartyNotices.h>
 #include <Suevite/Scene/Scene.h>
 
 #include <stb_image.h>
@@ -741,6 +742,15 @@ TEST_SUITE("Packaging")
 		const auto anonymous = VersionStrings(ParseVersionBlock(BuildVersionInfo(info), 0));
 		CHECK(anonymous.count(u"CompanyName") == 0);
 		CHECK(anonymous.count(u"LegalCopyright") == 0);
+	}
+
+	TEST_CASE("The embedded third-party notices are the whole file")
+	{
+		const std::string_view text = ThirdPartyNotices::GetText();
+		CHECK(text.starts_with("Suevite: third-party notices\n"));
+		CHECK(text.ends_with("limitations under the License.\n")); // the last line of the Apache License
+		CHECK(text.find("Lua.org, PUC-Rio") != std::string_view::npos);
+		CHECK(text.find('\r') == std::string_view::npos);
 	}
 
 	TEST_CASE("Package exports read the version and icon before writing anything")

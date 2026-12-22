@@ -126,6 +126,7 @@ def check_package(exported, output, has_icon=True):
     # Every platform says when the package has no project icon.
     require(has_icon != any("the project has no icon" in warning for warning in warnings), f"no-icon warning: {warnings}")
     if sys.platform == "darwin":
+        check_notices(package / "Contents" / "Resources")
         require(package == output / "Smoke_Game.app" and executable == package / "Contents" / "MacOS" / "Smoke_Game", f"unexpected bundle {exported}")
         contents = package / "Contents"
         info = plistlib.loads((contents / "Info.plist").read_bytes())
@@ -160,6 +161,7 @@ def check_package(exported, output, has_icon=True):
     elif sys.platform == "win32":
         require(package == output and executable == output / "Smoke_Game.exe" and len(warnings) == (0 if has_icon else 1), f"unexpected package {exported}")
         check_windows_resources(executable, has_icon)
+        check_notices(output)
     else:
         app_dir = output / "Smoke_Game.AppDir"
         require(executable == app_dir / "Smoke_Game", f"unexpected AppDir {exported}")
@@ -167,6 +169,7 @@ def check_package(exported, output, has_icon=True):
         desktop = (app_dir / "Smoke_Game.desktop").read_text()
         require("Name=Smoke Game\n" in desktop and "Exec=Smoke_Game\n" in desktop and "X-AppImage-Version=2.5.0.7\n" in desktop, f"desktop entry: {desktop}")
         require((app_dir / "Project.bproject").is_file(), "AppDir contents")
+        check_notices(app_dir)
         # The project icon padded to a square, or Suevite's default icon (with a warning).
         require(png_size(app_dir / "Smoke_Game.png") == ((300, 300) if has_icon else (256, 256)), f"AppDir icon size {png_size(app_dir / 'Smoke_Game.png')}")
         require(has_icon or any("uses Suevite's default icon" in warning for warning in warnings), f"default icon warning: {warnings}")
@@ -215,6 +218,13 @@ def check_hardened_runtime(cli, project, temp, env):
     require(not any("libvulkan" in warning for warning in warnings), f"a library holding every architecture of the runtime was warned about: {warnings}")
 
 
+def check_notices(directory):
+    """An export carries the licenses of what its runtime contains, exactly as the repository has them."""
+    notices = Path(__file__).resolve().parents[2] / "THIRD_PARTY_NOTICES.txt"
+    exported = directory / notices.name
+    require(exported.is_file() and exported.read_bytes() == notices.read_bytes(), f"{exported} is missing or differs from the repository's")
+
+
 def main():
     cli, model = map(lambda value: str(Path(value).resolve()), sys.argv[1:3])
     # Spaces in every path: the smoke test must quote the exported executable and run it from its own folder.
@@ -261,6 +271,7 @@ def main():
         exported = ok("project.export", {"output": str(output), "smokeTestFrames": 30})
         executable = Path(exported["executable"])
         require(executable.parent == output and executable.stem == "Smoke_Game", f"unexpected executable {executable}")
+        check_notices(output)
         smoke = exported["smokeTest"]
         require(smoke["passed"] and smoke["outcome"] == "exited" and smoke["exitCode"] == 0, f"smoke test: {smoke}")
         require("Runtime: playing 'Assets/Scenes/Main.bscene'" in smoke["log"], f"smoke log: {smoke['log']}")

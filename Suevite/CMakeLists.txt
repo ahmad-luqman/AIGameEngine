@@ -89,6 +89,9 @@ suevite_embed_shaders(Suevite
 	EXTRA_INCLUDE_DIRS "${fsr1_SOURCE_DIR}/ffx-fsr"
 	SOURCES ${SUEVITE_SHADER_SOURCES})
 
+include(ThirdPartyNotices)
+suevite_embed_notices(Suevite "${PROJECT_SOURCE_DIR}/THIRD_PARTY_NOTICES.txt")
+
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/Source" FILES ${SUEVITE_SOURCES})
 
 # stb_image calls memcpy(NULL, src, 0) when a PNG's first IDAT chunk is empty (valid PNG; unfixed upstream).

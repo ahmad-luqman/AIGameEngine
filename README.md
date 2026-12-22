@@ -64,4 +64,5 @@ build/bin/suevite --project Samples/Tetris project.export '{"output": "Dist/Tetr
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Third-party libraries fetched at build time keep their own licenses.
+MIT — see [LICENSE](LICENSE). The libraries fetched at build time keep their own licenses, collected in
+[THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt), which every exported game carries.

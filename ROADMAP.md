@@ -100,8 +100,6 @@ agent claim that is Suevite's reason to exist.
   scene with ground, light and camera instead of an empty void.
 - A CHANGELOG, a stability policy (what may break before 1.0), CONTRIBUTING and SECURITY files, and branch protection on
   `main`.
-- Third-party notices in exported games (the licenses of the libraries an export links), so exports meet those
-  licenses.
 
 ### Agent sight and parity — M
 - `render.*` in the headless CLI (an offscreen device when a GPU is present), so an agent sees the frame it stepped to

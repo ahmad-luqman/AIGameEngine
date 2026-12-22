@@ -51,10 +51,10 @@ namespace Suevite {
 	};
 
 	// Produces a standalone game: the runtime executable (named after the project, sanitized), the project file, its input
-	// actions and Assets (a folder, or Assets.bpak with ExportOptions::Archive), plus on macOS the Vulkan loader and MoltenVK
-	// with a relative ICD manifest; with ExportOptions::Package, a platform package around them. The runtime started from
-	// the export finds the project (GetExportedProjectDirectory), mounts its archive (MountExportedArchive) and plays its
-	// start scene.
+	// actions, Assets (a folder, or Assets.bpak with ExportOptions::Archive) and the licenses of what the runtime contains
+	// (ThirdPartyNotices), plus on macOS the Vulkan loader and MoltenVK with a relative ICD manifest; with
+	// ExportOptions::Package, a platform package around them. The runtime started from the export finds the project
+	// (GetExportedProjectDirectory), mounts its archive (MountExportedArchive) and plays its start scene.
 	class Exporter
 	{
 	public:
