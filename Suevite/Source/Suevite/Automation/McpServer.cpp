@@ -40,7 +40,7 @@ namespace Suevite {
 				const std::optional<ImagePreview> preview = MakeImagePreview(FileSystem::PathFromUtf8(path->get<std::string>()), MaxImageSide, MaxImageBytes, error);
 				if (!preview)
 				{
-					content.push_back(TextContent("The image in '" + field + "' is not attached: " + error));
+					content.push_back(TextContent(fmt::format("The image in '{}' is not attached: {}", field, error)));
 					continue;
 				}
 				content.push_back({ { "type", "image" }, { "data", EncodeBase64(preview->Png) }, { "mimeType", "image/png" } });
