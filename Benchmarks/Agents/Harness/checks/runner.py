@@ -1,4 +1,4 @@
-from framework import Task, expect
+from framework import REMOVAL_FRAMES, Task, expect
 
 task = Task("runner", ["Player", "Coin*"], ["phase", "distance", "lane", "coins"])
 
@@ -77,7 +77,7 @@ def collects_coins(game):
     game.expect_state(coins=0)
     run_to(game, 13.5)
     game.expect_state(coins=1)
-    expect(len(game.all("Coin*")) == 9, "a collected coin should be removed")
+    game.expect_count("Coin*", 9, "a collected coin should be removed")
 
 
 @task.check("rules")
@@ -118,10 +118,10 @@ def stands_still_and_restarts(game):
     place = game.ground("Player")
     game.press("Left", settle=20)
     game.expect_near("Player", place, 0.05)
-    game.press("R")
+    game.press("R", settle=REMOVAL_FRAMES)
     game.expect_state(phase="playing", lane=2, coins=0)
-    expect(game.ground("Player")[1] < 1, "the course should start again")
-    expect(len(game.all("Coin*")) == 10, "a new course should have every coin")
+    expect(game.ground("Player")[1] < 4, "the course should start again")
+    game.expect_count("Coin*", 10, "a new course should have every coin")
 
 
 @task.check("journey")
@@ -130,7 +130,7 @@ def finishes_with_every_coin(game):
     game.wait(lambda: game.state.get("phase") != "playing", 5, "the end of the course")
     game.expect_state(phase="won", coins=10)
     game.expect_number("distance", game.state.get("distance"), 200, 0.4)
-    expect(not game.all("Coin*"), "collected coins should be removed")
+    game.expect_count("Coin*", 0, "collected coins should be removed")
     game.press("R")
     game.expect_state(phase="playing", coins=0)
     game.expect_no_errors()

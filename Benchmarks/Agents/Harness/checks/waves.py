@@ -1,6 +1,6 @@
 import math
 
-from framework import Task, expect
+from framework import REMOVAL_FRAMES, Task, expect
 
 task = Task("waves", ["Player", "Enemy*", "Bullet*"], ["phase", "wave", "health", "score", "enemies"])
 
@@ -10,7 +10,7 @@ KEYS = {(0, 1): ["Up"], (0, -1): ["Down"], (1, 0): ["Right"], (-1, 0): ["Left"],
 
 
 def begin(game):
-    game.wait(lambda: game.all("Enemy*"), 1.2, "the first wave")
+    game.wait(lambda: game.state.get("enemies") and game.all("Enemy*"), 1.2, "the first wave")
 
 
 def fight(game, seconds, until):
@@ -78,11 +78,11 @@ def fires_4_bullets_per_second(game):
     game.seconds(0.6, ["Space"])
     bullets = game.all("Bullet*")
     # A bullet that met an enemy is gone and shows in the score.
-    fired = len(bullets) + game.state.get("score", 0) / 10
-    expect(fired == 3, f"0.6 s of fire should give 3 bullets, not {fired:g}")
+    hits = game.state.get("score", 0) / 10
+    expect(3 - hits <= len(bullets) <= 3, f"0.6 s of fire should give 3 bullets, not {len(bullets)} and {hits:g} hits")
     # The first one is far ahead, unless it was the one that met an enemy.
     furthest = max(north for _, _, north in bullets)
-    expect(all(abs(x) < 0.3 for x, _, _ in bullets) and (furthest > 7 or fired > len(bullets)), f"bullets should fly north at 16 units per second: {bullets}")
+    expect(all(abs(x) < 0.3 for x, _, _ in bullets) and (furthest > 7 or hits), f"bullets should fly north at 16 units per second: {bullets}")
     before = min(bullets, key=lambda bullet: bullet[2])[2]
     game.step(6, [])
     after = [north for _, _, north in game.all("Bullet*")]
@@ -125,7 +125,8 @@ def contact_costs_health(game):
     # Enemies may arrive in the same frame, and more than 3 of them leave the health at 0.
     if health:
         game.expect_state(enemies=1 + health)
-        expect(len(game.all("Enemy*")) == 1 + health, "an enemy that touched the player should be removed")
+        # More may arrive while this one is given time to go.
+        game.expect_count("Enemy*", lambda: game.state.get("enemies"), "an enemy that touched the player should be removed")
 
 
 @task.check("rules")
@@ -135,20 +136,20 @@ def a_bullet_kills_for_10_points(game):
     game.expect_state(score=10)
     left = 4 - 1 - (3 - game.state["health"])
     game.expect_state(enemies=left)
-    game.step(2)
-    expect(len(game.all("Enemy*")) == left, "a shot enemy should be removed")
+    game.expect_count("Enemy*", lambda: game.state.get("enemies"), "a shot enemy should be removed")
 
 
 @task.check("lifecycle")
 def loses_at_0_health_and_restarts(game):
     game.wait(lambda: game.state.get("phase") == "lost", 7, "losing without a fight")
     game.expect_state(health=0)
+    game.step(REMOVAL_FRAMES)
     place = game.ground("Player")
     enemies = sorted(game.all("Enemy*"))
     game.seconds(0.5, ["Right"])
     game.expect_near("Player", place, 0.05)
     expect(sorted(game.all("Enemy*")) == enemies, "enemies should stand still when the game is lost")
-    game.press("R")
+    game.press("R", settle=REMOVAL_FRAMES)
     game.expect_state(phase="playing", wave=1, health=3, score=0)
     game.expect_near("Player", (0, 0))
     begin(game)
@@ -160,7 +161,7 @@ def the_next_wave_follows_after_2_seconds(game):
     begin(game)
     fight(game, 40, lambda: game.state.get("enemies") == 0)
     game.expect_state(phase="playing", wave=1, enemies=0)
-    passed = game.wait(lambda: game.all("Enemy*"), 3, "the second wave")
+    passed = game.wait(lambda: game.state.get("enemies"), 3, "the second wave")
     game.expect_number("the time to the second wave", passed, 2, 0.15)
     game.expect_state(wave=2, enemies=6)
     x, north = game.ground("Player")
@@ -175,7 +176,7 @@ def survives_all_waves(game):
     game.expect_state(phase="won", wave=3, enemies=0)
     lost = 3 - game.state["health"]
     game.expect_state(score=10 * (sum(COUNTS.values()) - lost))
-    game.press("R")
+    game.press("R", settle=REMOVAL_FRAMES)
     game.expect_state(phase="playing", wave=1, health=3, score=0)
     game.expect_no_errors()
 

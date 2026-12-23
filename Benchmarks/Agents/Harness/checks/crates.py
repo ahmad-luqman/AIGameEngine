@@ -1,6 +1,6 @@
 from collections import deque
 
-from framework import Task, expect
+from framework import REMOVAL_FRAMES, Task, expect
 
 task = Task("crates", ["Player", "Crate*"], ["phase", "level", "moves", "placed"])
 
@@ -49,12 +49,19 @@ def reach(game, level):
     for solved in range(1, level):
         finish(game, solved)
         game.wait(lambda: game.state.get("level") == solved + 1, 2, f"level {solved + 1}")
-        game.step(15)
+        game.step(REMOVAL_FRAMES)
 
 
 def expect_crates(game, wanted):
-    found = sorted((round(x, 1), round(north, 1)) for x, _, north in game.all("Crate*"))
-    expect(found == sorted(wanted), f"the crates should be at {sorted(wanted)}, not at {found}")
+    def found():
+        return sorted((round(x, 1), round(north, 1)) for x, _, north in game.all("Crate*"))
+
+    # Crates of the level before may still be going.
+    for _ in range(REMOVAL_FRAMES):
+        if found() == sorted(wanted):
+            return
+        game.step(1)
+    expect(found() == sorted(wanted), f"the crates should be at {sorted(wanted)}, not at {found()}")
 
 
 @task.check("start")
@@ -141,7 +148,7 @@ def next_level_follows_after_a_second(game):
     # Counted from the last move, whose key was pressed 20 frames before now.
     passed = 20 / 60 + game.wait(lambda: game.state.get("level") == 2, 2, "level 2")
     expect(0.9 <= passed <= 1.4, f"level 2 should start 1 second after level 1 is solved, not {passed:.2f}")
-    game.step(15)
+    game.step(REMOVAL_FRAMES)
     game.expect_near("Player", (1, -1))
     expect_crates(game, [(2, -2), (3, -2)])
     game.expect_state(moves=0, placed=0)

@@ -5,14 +5,17 @@ next to nothing, and each broken copy of a reference must fail the check that is
   calibrate.py --engine suevite --engine-path <folder of Suevite's download> [--task crates] [--repeat 5] [--picture]"""
 
 import argparse
+import os
+import re
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from engines import ENGINES
+from engines import ENGINES, GameError, LineProcess
 from evaluate import TASKS, evaluate, load
 from references import build_reference
 
@@ -113,6 +116,75 @@ def check_reference(engine, task, picture):
     return [f"the {task} reference fails {name}: {message}" for name, message in failed.items()]
 
 
+# Removes objects 0.2 seconds late, which RULES.md allows.
+SLOW_REMOVAL = {
+    "Suevite": (r"([\w.\[\]]+):Destroy\(\)", r"Stage.Remove(\1)", "Assets/Scripts/Stage.lua", "return Stage",
+                "function Stage.Remove(entity) Timer.After(0.2, function() entity:Destroy() end) end\n\nreturn Stage"),
+    "Godot": (r"([\w.\[\]]+)\.queue_free\(\)", r"remove(\1)", "stage.gd", "func begin()",
+              "func remove(node: Node) -> void:\n\tget_tree().create_timer(0.2).timeout.connect(node.queue_free)\n\n\nfunc begin()"),
+}
+
+
+def check_slow_removal(engine, task):
+    pattern, call, shared, before, after = SLOW_REMOVAL[engine.name]
+    with tempfile.TemporaryDirectory() as folder:
+        project = Path(folder, "game")
+        build_reference(engine, task, project)
+        for source in (project / SOURCES[engine.name], project / shared):
+            text = re.sub(pattern, call, source.read_text(encoding="utf-8"))
+            source.write_text(text.replace(before, after) if source.name == Path(shared).name else text, encoding="utf-8", newline="")
+        failed = failures(evaluate(engine, task, project, False))
+    return [f"{task}: {name} fails a game that removes objects within the time allowed: {message}" for name, message in failed.items()]
+
+
+class Stub:
+    """An engine whose games answer the start and then fail, to see that nothing is left running."""
+
+    name = "Stub"
+
+    def __init__(self):
+        self.started = []
+
+    def version(self):
+        return "Stub"
+
+    def prepare(self, project):
+        pass
+
+    def start(self, project, saves, prefixes, picture):
+        self.child = LineProcess([sys.executable, "-c", "import time; time.sleep(60)"], dict(os.environ))
+        self.started.append(self.child.process)
+        return self
+
+    def step(self, frames, down, up):
+        raise GameError("the first step fails")
+
+
+def check_faults(engine):
+    """Submissions that do not even start get 0 points, and none outlives its check."""
+    problems = []
+    with tempfile.TemporaryDirectory() as folder:
+        score = evaluate(engine, "crates", Path(folder), False)["score"]
+        if score:
+            problems.append(f"an empty folder scores {score}")
+        stub = Stub()
+        evaluate(stub, "crates", Path(folder), False)
+        running = [process for process in stub.started if process.poll() is None]
+        if running or not stub.started:
+            problems.append(f"{len(running)} of {len(stub.started)} games outlive a failed start")
+    noisy = LineProcess([sys.executable, "-u", "-c", "import time\nwhile True: print('noise'); time.sleep(0.05)"], dict(os.environ))
+    begun = time.monotonic()
+    try:
+        noisy.receive("@bench ", seconds=1)
+    except GameError:
+        pass
+    finally:
+        noisy.kill()
+    if time.monotonic() - begun > 10:
+        problems.append("a game that keeps printing holds up its reply's deadline")
+    return problems
+
+
 def check_starter(engine, task):
     with tempfile.TemporaryDirectory() as folder:
         project = Path(folder, "game")
@@ -149,7 +221,9 @@ def main():
     engine, tasks = ENGINES[options.engine](options.engine_path), options.task or TASKS
 
     work = [(check_reference, engine, task, options.picture) for task in tasks for _ in range(options.repeat)]
+    work += [(check_slow_removal, engine, task) for task in tasks]
     work += [(check_starter, engine, task) for task in tasks]
+    work.append((check_faults, engine))
     work += [(check_mutant, engine, task, check, changes[engine.name]) for task, check, changes in MUTANTS if task in tasks]
     with ThreadPoolExecutor(options.jobs) as pool:
         problems = [problem for found in pool.map(lambda item: item[0](*item[1:]), work) for problem in found]

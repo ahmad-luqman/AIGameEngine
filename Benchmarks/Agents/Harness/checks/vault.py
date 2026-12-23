@@ -1,6 +1,6 @@
 import math
 
-from framework import Task, expect
+from framework import REMOVAL_FRAMES, Task, expect
 
 task = Task("vault", ["Player", "Guard", "RedKey", "BlueKey", "Treasure", "Door1", "Door2"],
             ["phase", "health", "redKey", "blueKey", "door1", "door2"])
@@ -83,14 +83,13 @@ def walls_and_doors_stop_the_player(game):
 @task.check("rules")
 def takes_the_red_key_and_opens_the_first_door(game):
     take_red(game)
-    game.step(5)
-    expect(not game.all("RedKey"), "a taken key should be removed")
+    game.expect_count("RedKey", 0, "a taken key should be removed")
     walk(game, (-6.5, 0))
     game.expect_state(door1=False)
     walk(game, (-5.2, 0))
     game.expect_state(door1=True, door2=False)
     walk(game, (-3, 0))
-    expect(not game.all("Door1"), "an open door should be removed")
+    game.expect_count("Door1", 0, "an open door should be removed")
 
 
 @task.check("rules")
@@ -126,7 +125,7 @@ def loses_and_goes_on(game):
     place = game.ground("Player")
     game.seconds(0.3, ["Left"])
     game.expect_near("Player", place, 0.05)
-    game.press("R")
+    game.press("R", settle=REMOVAL_FRAMES)
     game.expect_state(phase="playing", health=3, redKey=True, door1=True, blueKey=False)
     game.expect_near("Player", (-5.5, 0), 0.5)
 
@@ -164,11 +163,11 @@ def new_game_forgets(game):
     game.launch()
     game.expect_near("Player", (-10, 0), 0.3)
     take_red(game)
-    game.press("N")
+    game.press("N", settle=REMOVAL_FRAMES)
     game.expect_state(phase="playing", health=3, redKey=False)
     game.expect_near("Player", (-10, 0), 0.3)
     game.step(5)
-    expect(len(game.all("RedKey")) == 1, "a new game should have the red key again")
+    game.expect_count("RedKey", 1, "a new game should have the red key again")
     game.launch()
     game.expect_state(redKey=False)
 

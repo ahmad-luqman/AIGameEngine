@@ -8,6 +8,9 @@ from engines import GameError
 
 FRAMES_PER_SECOND = 60
 
+# RULES.md: an object that leaves the game may stay for 0.25 seconds. One frame more for rounding.
+REMOVAL_FRAMES = 16
+
 # Points of each group, shared equally by its checks. "picture" needs a GPU.
 GROUPS = {"start": 10, "rules": 40, "lifecycle": 20, "journey": 20, "picture": 10}
 
@@ -45,7 +48,12 @@ class Game:
         self.saves.mkdir()
         self.process = None
         self.launches = 0
-        self.launch()
+        try:
+            self.launch()
+        except BaseException:
+            # The caller has no game to close.
+            self.close()
+            raise
 
     def launch(self):
         """Starts the game, ending the one that runs without warning. Every launch gets a new copy of the project, so
@@ -100,6 +108,16 @@ class Game:
         expect(len(found) == 1, f"there should be one {name}, not {len(found)}")
         return found[0]
 
+    def expect_count(self, name, wanted, message):
+        """How many there are, once objects that left the game have had their 0.25 seconds to go. `wanted` may be a function,
+        for a number that can change meanwhile."""
+        number = wanted if callable(wanted) else lambda: wanted
+        for _ in range(REMOVAL_FRAMES):
+            if len(self.all(name)) == number():
+                return
+            self.step(1)
+        expect(len(self.all(name)) == number(), f"{message} ({len(self.all(name))} {name}, not {number()})")
+
     def ground(self, name):
         x, _, north = self.one(name)
         return x, north
@@ -140,4 +158,4 @@ class Game:
         return False
 
 
-__all__ = ["CheckFailed", "FRAMES_PER_SECOND", "GROUPS", "Game", "GameError", "Task", "expect"]
+__all__ = ["CheckFailed", "FRAMES_PER_SECOND", "GROUPS", "REMOVAL_FRAMES", "Game", "GameError", "Task", "expect"]
