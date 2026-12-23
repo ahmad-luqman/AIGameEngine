@@ -1200,6 +1200,8 @@ TEST_SUITE("Archive")
 		// Audio that is compressed already stays streamable, whatever zstd could still save; other audio is compressed.
 		temp.WriteFile("Assets/Audio/Quiet.mp3", std::string(5000, 'm'));
 		temp.WriteFile("Assets/Audio/Lossless.FLAC", std::string(5000, 'f'));
+		temp.WriteFile("Assets/Audio/Theme.ogg", std::string(5000, 'v'));
+		temp.WriteFile("Assets/Audio/Voice.opus", std::string(5000, 'o'));
 		temp.WriteFile("Assets/Audio/Raw.wav", std::string(5000, 'w'));
 		const auto id = project->GetAssets().Ensure("Assets/Textures/ByUuid.png", error);
 		REQUIRE_MESSAGE(id, error);
@@ -1253,7 +1255,7 @@ TEST_SUITE("Archive")
 		CHECK(result.Warnings[0].find("keepOriginals") != std::string::npos);
 		CHECK(result.Warnings[0].find("Assets/Textures/Brick.jpg") != std::string::npos);
 		CHECK(result.Warnings[0].find("and 2 more") != std::string::npos);
-		for (const char* path : { "Assets/Audio/Quiet.mp3", "Assets/Audio/Lossless.FLAC" })
+		for (const char* path : { "Assets/Audio/Quiet.mp3", "Assets/Audio/Lossless.FLAC", "Assets/Audio/Theme.ogg", "Assets/Audio/Voice.opus" })
 			CHECK_MESSAGE(RequireEntry(*archive, path).Compression == PackArchive::Method::Store, path);
 		CHECK(RequireEntry(*archive, "Assets/Audio/Raw.wav").Compression == PackArchive::Method::Zstd);
 

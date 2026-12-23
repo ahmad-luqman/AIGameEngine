@@ -1,8 +1,9 @@
-// Audio files through the decoders the engine plays with (dr_wav, dr_flac, dr_mp3): opening, reading a stretch of them as
+// Audio files through the decoders the engine plays with (dr_wav, dr_flac, dr_mp3, libvorbis, libopus): opening, reading a stretch of them as
 // streaming does, and seeking back as a loop does.
 #include "FuzzCommon.h"
 
 #include <Suevite/Audio/AudioEngine.h>
+#include <Suevite/Audio/OggDecoder.h>
 
 #include <miniaudio.h>
 
@@ -16,7 +17,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 	(void)Suevite::AudioEngine::CanDecode(std::span(data, size), error);
 
 	ma_decoder decoder;
-	const ma_decoder_config config = ma_decoder_config_init(ma_format_f32, 2, 48000);
+	const ma_decoder_config config = Suevite::MakeDecoderConfig(2, 48000);
 	if (ma_decoder_init_memory(data, size, &config, &decoder) != MA_SUCCESS)
 		return 0;
 	float frames[2 * 1024];

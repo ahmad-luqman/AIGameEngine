@@ -139,6 +139,8 @@ ENTRIES = (
                                      "Copyright (c) 2009 Florian Loitsch <https://florian.loitsch.com/> (Grisu2)"),
            text("Contains Hedley by Evan Nemerson (CC0 1.0, public domain), and parts of Abseil:\n"
                 "Copyright 2018 The Abseil Authors\n" + APACHE))),
+    Entry("libogg", "https://github.com/xiph/ogg", "ogg", (file("COPYING"),)),
+    Entry("libvorbis", "https://github.com/xiph/vorbis", "vorbis", (file("COPYING"),)),
     Entry("Lua", "https://github.com/lua/lua", "lua", (comment("lua.h", "Lua.org, PUC-Rio.\n*\n"),)),
     Entry("meshoptimizer", "https://github.com/zeux/meshoptimizer", "meshoptimizer", (file("LICENSE.md"),)),
     Entry("miniaudio", "https://github.com/mackron/miniaudio", "miniaudio",
@@ -146,6 +148,8 @@ ENTRIES = (
     Entry("Native File Dialog Extended (in the editor only)", "https://github.com/btzy/nativefiledialog-extended", "nativefiledialog",
           (file("LICENSE"),), optional=True),
     Entry("NVRHI", "https://github.com/NVIDIA-RTX/NVRHI", "nvrhi", (file("LICENSE.txt"),)),
+    Entry("Opus", "https://github.com/xiph/opus", "opus", (file("COPYING"),)),
+    Entry("opusfile", "https://github.com/xiph/opusfile", "opusfile", (file("COPYING"),)),
     Entry("sol2", "https://github.com/ThePhD/sol2", "sol2",
           (file("LICENSE.txt"), text("Contains:"), comment("include/sol/compatibility/compat-5.3.c.h", "1994-2014 Lua.org"))),
     Entry("spdlog", "https://github.com/gabime/spdlog", "spdlog",

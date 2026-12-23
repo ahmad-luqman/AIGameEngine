@@ -108,7 +108,7 @@ namespace Suevite {
 		constexpr std::string_view OtherMediaExtensions[] = { ".hdr", ".ktx2", ".wav", ".ogg", ".mp3", ".flac", ".opus", ".ttf", ".otf", ".bin" };
 		// Stored without trying zstd, which saves 0.1 to 5% of them and would stop a long clip being read in part
 		// (PackArchive::ReadStored). The engine plays these, and WAV.
-		constexpr std::string_view EncodedAudioExtensions[] = { ".mp3", ".flac" };
+		constexpr std::string_view EncodedAudioExtensions[] = { ".mp3", ".flac", ".ogg", ".opus" };
 
 		bool IsListed(std::span<const std::string_view> extensions, std::string_view extension)
 		{

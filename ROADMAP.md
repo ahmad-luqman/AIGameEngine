@@ -52,7 +52,7 @@ ready" is a claim for after P1.
   Breakout, First Person, Movement Demo, Platformer and Arena (multiplayer) samples with scripted gameplay tests.
 - The assessment's five verified defects were fixed in PR #74: physics reports overflows and sizes its temporary memory
   from its capacity, the editor and CLI stop scripts that never return, the editor server closes connections that do not
-  open with JSON, and `project.validate` refuses clips the engine cannot decode. Their residuals are in P1.
+  open with JSON, and `project.validate` refuses clips the engine cannot decode. Their residuals have shipped too.
 - The largest gaps, by the assessment: networking without scene switching, no navigation, no occlusion culling, global illumination, fog,
   decals, terrain or custom shaders, no Lua debugger, a CPU cost that grows linearly with entity count, no GPU memory
   management, and no real game.
@@ -109,13 +109,6 @@ Lavapipe does not catch driver-specific bugs. The procedure and results table ar
 graphics on Windows (steps 1–3). Remaining: the interactive step on that laptop, an AMD GPU (e.g. AWS g4ad), a desktop
 NVIDIA GPU, and native Linux for all of them; also the Windows crash paths from PR #69 (deadline thread, watchdog
 timeouts, Open Report), which are only compile-tested. Optionally add an on-demand self-hosted GPU runner later.
-
-### Defect residuals
-- **Ogg Vorbis and Opus playback — M.** Clips are WAV, FLAC or MP3 (and FLAC inside Ogg); `project.validate` refuses other
-  clips an `AudioSource` names, and a script's `Audio.PlayOneShot` logs them at runtime. Use miniaudio's libvorbis and
-  libopus backends (`extras/decoders`), which need those libraries pinned, and fuzz them through `FuzzAudio`. Not its
-  bundled `stb_vorbis.c` 1.22: a 666-byte file stalled it for over a minute in `start_decoder`, and CVE-2023-45675, a
-  heap overflow, is in the same function.
 
 ---
 
