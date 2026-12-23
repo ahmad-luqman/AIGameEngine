@@ -517,7 +517,7 @@ TEST_SUITE("Audio")
 			for (size_t size = 1; size < file.size(); size += 211)
 			{
 				CAPTURE(size);
-				OpenClip clip(std::span(file).first(size));
+				OpenClip clip{ std::span(file).first(size) };
 				if (clip.IsOpen())
 					CHECK(clip.Read(clip.GetSampleRate() * uint64_t{ 10 }).size() <= clip.GetSampleRate() * size_t{ 10 });
 			}
