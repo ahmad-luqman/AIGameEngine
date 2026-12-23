@@ -754,7 +754,9 @@ namespace Suevite {
 		if (voice.Source.Spatial)
 		{
 			const auto distance = static_cast<float>(glm::length(glm::dvec3(voice.Position) - glm::dvec3(m_ListenerPosition)));
-			loudness *= voice.Source.MinDistance / std::clamp(distance, voice.Source.MinDistance, voice.Source.MaxDistance);
+			// The sound's own range, as a one-shot fades on without the end that a source has.
+			const float minDistance = ma_sound_get_min_distance(voice.Sound.get());
+			loudness *= minDistance / std::clamp(distance, minDistance, ma_sound_get_max_distance(voice.Sound.get()));
 		}
 		return loudness;
 	}
