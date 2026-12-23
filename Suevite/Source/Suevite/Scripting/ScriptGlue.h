@@ -84,7 +84,7 @@ namespace Suevite {
 	// Not stopped: C functions (a slow string.find), which run no instructions, and a single one can pass the heap limit by any
 	// amount; __gc finalizers, where Lua turns hooks off; since a hook's error leaves them off until a pcall restores them, the
 	// __close of a coroutine it ended (an xpcall message handler would be another, so ProtectedCall does not run it for the
-	// stop's error). A coroutine ending within the hook's period (256 instructions at most) charges nothing, as a new thread starts a new count, so loops of those run longer
+	// stop's error), and an endless function that a script put in the place of sol2's own message handler, a global. A coroutine ending within the hook's period (256 instructions at most) charges nothing, as a new thread starts a new count, so loops of those run longer
 	// than the limit says, though not without end, as the loop that starts them counts.
 	class ScriptCallBudget
 	{
