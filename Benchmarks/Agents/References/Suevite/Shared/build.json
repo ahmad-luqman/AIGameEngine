@@ -1,0 +1,6 @@
+[
+	{ "command": "scene.open", "params": { "path": "Assets/Scenes/Main.bscene" } },
+	{ "command": "entity.destroy", "params": { "entity": "Ground" } },
+	{ "command": "entity.create", "params": { "name": "Game", "components": { "Script": { "Script": "Assets/Scripts/Game.lua" } } } },
+	{ "command": "scene.save", "params": { "path": "Assets/Scenes/Main.bscene" } }
+]

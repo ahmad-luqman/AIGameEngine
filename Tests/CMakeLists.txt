@@ -184,6 +184,17 @@ if(Python3_Interpreter_FOUND)
 	# The basic and starter projects project.create makes are valid and play; the starter game's own test passes.
 	add_test(NAME StarterTemplate COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/Automation/StarterTemplate.py" $<TARGET_FILE:SueviteCLI>)
 	set_tests_properties(StarterTemplate PROPERTIES LABELS integration TIMEOUT 300)
+	# The evaluator of the agent benchmark, without an agent: reference games pass, empty projects and broken games do not.
+	add_test(NAME AgentBenchmark COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/Benchmarks/Agents/Harness/calibrate.py"
+		--engine suevite --engine-path $<TARGET_FILE:SueviteCLI>)
+	set_tests_properties(AgentBenchmark PROPERTIES LABELS integration TIMEOUT 600 COST 60)
+	# The same for Godot, on machines that have it: -DSUEVITE_BENCHMARK_GODOT=<folder with Godot.app, or the executable>.
+	set(SUEVITE_BENCHMARK_GODOT "" CACHE PATH "Godot for the agent benchmark's tests")
+	if(SUEVITE_BENCHMARK_GODOT)
+		add_test(NAME AgentBenchmarkGodot COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/Benchmarks/Agents/Harness/calibrate.py"
+			--engine godot --engine-path "${SUEVITE_BENCHMARK_GODOT}")
+		set_tests_properties(AgentBenchmarkGodot PROPERTIES LABELS integration TIMEOUT 600 COST 60)
+	endif()
 	# THIRD_PARTY_NOTICES.txt must hold the license of every dependency, as this build fetched it.
 	set(noticeSources "")
 	foreach(dependency IN ITEMS glfw glm VulkanHeaders nvrhi spdlog entt json jolt sol2 fsr1 lua imgui imguizmo miniaudio meshoptimizer
