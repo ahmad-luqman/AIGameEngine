@@ -178,7 +178,6 @@ Custom shaders come first because teams cannot work around their absence.
   large coordinates (camera-relative rendering, then origin shifting) with it.
 - **Game UI text — M.** Text shaping (HarfBuzz), fallback fonts, right-to-left text and IME input, then string tables
   for localization.
-- **Audio voices — M.** A voice cap with priorities, a limiter on the master bus, and occlusion by raycast.
 - **Asset formats — M.** Per-asset import settings in `.meta` files; FBX through a converter step.
 - **Vehicles and cloth — M each.** Jolt has both; expose them as components.
 

@@ -248,6 +248,11 @@ namespace Suevite {
 				return nullptr;
 			}
 		}
+		if (const auto voices = data.find("MaxVoices"); voices != data.end() && (!JsonToUInt32(*voices, config.MaxVoices) || config.MaxVoices < 1 || config.MaxVoices > ProjectConfig::MaxVoicesLimit))
+		{
+			outError = fmt::format("invalid project file '{}': MaxVoices must be an integer in [1, {}]", fileText, ProjectConfig::MaxVoicesLimit);
+			return nullptr;
+		}
 		if (const auto step = data.find("FixedTimestep"); step != data.end() && (!JsonToFloat(*step, config.FixedTimestep) || !IsValidFixedTimestep(config.FixedTimestep)))
 		{
 			outError = fmt::format("invalid project file '{}': FixedTimestep must be a number of seconds in (0, {}]", fileText, MaxFixedTimestep);
@@ -367,6 +372,7 @@ namespace Suevite {
 			{ "FixedTimestep", m_Config.FixedTimestep },
 			{ "RandomSeed", m_Config.RandomSeed },
 			{ "ScriptInstructionLimit", m_Config.ScriptInstructionLimit },
+			{ "MaxVoices", m_Config.MaxVoices },
 			{ "Network", m_Config.Network.ToJson() },
 		};
 		if (!FileSystem::WriteTextFile(GetProjectFilePath(), data.dump(1, '\t'), outError))

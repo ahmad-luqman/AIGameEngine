@@ -20,7 +20,7 @@ set(sueviteTestShards Editor Physics Animation Core)
 set(sueviteTestShard_Editor EditorHistoryTests EditorReviewTests JointAssetDraftTests)
 set(sueviteTestShard_Physics PhysicsTests CharacterControllerTests RagdollTests BenchmarkTests)
 set(sueviteTestShard_Animation AnimationTests SpringBoneTests MorphTargetTests InverseKinematicsTests RetargetingTests AnimationLayerTests PropertyTrackTests)
-set(sueviteTestShard_Core CoreTests ScriptingTests AudioTests ProjectTests)
+set(sueviteTestShard_Core CoreTests ScriptingTests AudioTests AudioVoiceTests ProjectTests)
 set(sueviteUnitTests "")
 set(sueviteShardPatterns "")
 foreach(shard IN LISTS sueviteTestShards)
@@ -467,7 +467,7 @@ add_test(NAME SampleMarbleRun
 add_test(NAME SampleBreakout
 	COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/Breakout" batch "${PROJECT_SOURCE_DIR}/Samples/Breakout/test_game.json")
 # First Person: mouse and stick look with a locked cursor, a character controller, raycast shooting, and the audio
-# effects (occlusion low-pass, the hall's reverb, the drone's Doppler); see Samples/FirstPerson/README.md.
+# effects (occlusion, the hall's reverb, the drone's Doppler); see Samples/FirstPerson/README.md.
 add_test(NAME SampleFirstPerson
 	COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/FirstPerson" batch "${PROJECT_SOURCE_DIR}/Samples/FirstPerson/test_game.json")
 # Layers and inverse kinematics on a walking mannequin: foot placement, look-at, a masked wave and a reach; see

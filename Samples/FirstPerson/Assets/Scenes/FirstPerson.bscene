@@ -789,6 +789,7 @@
 					"LowPass": 0.0,
 					"MaxDistance": 40.0,
 					"MinDistance": 2.0,
+					"Occlusion": 1.0,
 					"Pitch": 1.0,
 					"PlayOnStart": true,
 					"ReverbSend": 0.07999999821186066,

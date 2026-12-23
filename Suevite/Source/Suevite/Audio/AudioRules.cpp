@@ -57,7 +57,19 @@ namespace Suevite {
 			return fmt::format("Distortion must be a number from 0 to 1 (got {})", source.Distortion);
 		if (!IsValidAudioReverbSend(source.ReverbSend))
 			return fmt::format("ReverbSend must be a number from 0 to 1 (got {})", source.ReverbSend);
+		if (!IsFiniteInRange(source.Occlusion, 0.0f, 1.0f))
+			return fmt::format("Occlusion must be a number from 0 to 1 (got {})", source.Occlusion);
 		return {};
+	}
+
+	float GetOcclusionGain(float occlusion)
+	{
+		return std::lerp(1.0f, OccludedGain, occlusion);
+	}
+
+	float GetOcclusionCutoff(float occlusion)
+	{
+		return MaxAudioLowPass * std::pow(OccludedCutoff / MaxAudioLowPass, occlusion);
 	}
 
 	std::string ValidateAudioReverbZone(const AudioReverbZoneComponent& zone)

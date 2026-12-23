@@ -119,6 +119,16 @@ namespace Suevite {
 			return IsFinite(v) && glm::all(glm::lessThanEqual(glm::abs(v), glm::vec3(AudioSystem::MaxAudioCoordinate)));
 		}
 
+		// How long a voice that MaxVoices silences, or lets back in, fades: short, but no click.
+		constexpr float VoiceFadeSeconds = 0.01f;
+		// How much louder than a sounding voice a silent one must be to replace it (about 2 dB), so two that are about as loud
+		// do not keep swapping.
+		constexpr float SoundingBonus = 1.25f;
+		// The time in which occlusion covers most (63%) of the way to a new value.
+		constexpr float OcclusionGlideSeconds = 0.1f;
+		// Bodies this close to a sound do not occlude it: the floor it lies on, the thing it hit.
+		constexpr float OcclusionMargin = 0.1f;
+
 		// The linear velocity of the entity's own dynamic or kinematic body or character, else of its closest
 		// ancestor's (a camera on a character); nullopt when none has one, or when a static body comes first: a script
 		// can move a static body, which then reports no velocity, so its movement is measured instead.
@@ -239,12 +249,125 @@ namespace Suevite {
 		std::string ReportedEffectsProblem;
 		bool ReportedInvalidPosition = false;
 		bool ReportedInvalidVelocity = false;
+		// The settings the sound plays with. The live effects of an entity's source are read from its component instead.
+		AudioSourceComponent Source;
+		// The entity's UUID or the one-shot's number: what decides between voices that rank the same.
+		uint64_t Order = 0;
+		bool OneShot = false;
+		// Whether it was ever heard. Until then it starts without a fade, which would blunt its attack.
+		bool Started = false;
+		bool Silenced = false;
+		// The clip of a silenced voice reached its end.
+		bool Finished = false;
+		// A one-shot that fell out, fading before it goes.
+		bool Dropped = false;
+		// Where a silenced clip would be, in its frames, with its length and rate.
+		double Frame = 0.0;
+		// The engine's time, in its frames, up to which Frame is counted.
+		ma_uint64 FrameTime = 0;
+		// The engine's time by which the voice has faded in.
+		ma_uint64 FadedInTime = 0;
+		ma_uint64 Length = 0;
+		ma_uint32 SampleRate = 0;
+		// Occlusion is unset until first computed, which takes effect at once rather than gliding.
+		std::optional<float> Occlusion;
 		// The entity's previous world position, for its velocity.
 		std::optional<glm::vec3> LastPosition;
 		// What the sound was last given, for GetDopplerPitch.
 		glm::vec3 Position = glm::vec3(0.0f);
 		glm::vec3 Velocity = glm::vec3(0.0f);
 		float DopplerFactor = 0.0f;
+
+		// Playing as far as the game is concerned: heard, or silenced with some of its clip left.
+		bool IsPlaying() const { return Silenced ? !Finished : ma_sound_is_playing(Sound.get()) == MA_TRUE; }
+
+		ma_uint64 GetFadeFrames() const { return static_cast<ma_uint64>(VoiceFadeSeconds * static_cast<float>(ma_engine_get_sample_rate(ma_sound_get_engine(Sound.get())))); }
+
+		// How much the device mixes at a time; 0 without one. The engine's time moves after each block: the audio thread may be in
+		// the middle of one, and would find a fade that began at its start part of the way down already, which clicks.
+		ma_uint64 GetBlockFrames() const
+		{
+			const ma_device* device = ma_engine_get_device(ma_sound_get_engine(Sound.get()));
+			if (!device || device->playback.internalSampleRate == 0)
+				return 0;
+			return ma_uint64{ device->playback.internalPeriodSizeInFrames } * device->sampleRate / device->playback.internalSampleRate + 1;
+		}
+
+		void FadeIn(float from)
+		{
+			ma_sound_set_fade_in_pcm_frames(Sound.get(), from, 1.0f, GetFadeFrames());
+			FadedInTime = ma_engine_get_time_in_pcm_frames(ma_sound_get_engine(Sound.get())) + GetBlockFrames() + GetFadeFrames();
+		}
+
+		// Takes the voice out of the mix. Its clip goes on by the clock (AdvanceSilently).
+		void Silence()
+		{
+			Silenced = true;
+			FrameTime = ma_engine_get_time_in_pcm_frames(ma_sound_get_engine(Sound.get()));
+			if (SampleRate == 0)
+			{
+				ma_sound_get_data_format(Sound.get(), nullptr, nullptr, &SampleRate, nullptr, 0);
+				ma_sound_get_length_in_pcm_frames(Sound.get(), &Length);
+			}
+			if (!Started)
+				return;
+			ma_uint64 cursor = 0;
+			ma_sound_get_cursor_in_pcm_frames(Sound.get(), &cursor);
+			Frame = static_cast<double>(cursor);
+			// From the next block on, except while still fading in: until its start a fade plays at full volume.
+			const ma_uint64 delay = FrameTime < FadedInTime ? 0 : GetBlockFrames();
+			ma_sound_set_stop_time_with_fade_in_pcm_frames(Sound.get(), FrameTime + delay + GetFadeFrames(), GetFadeFrames());
+		}
+
+		// By the engine's time, which is what the voices in the mix go by: it runs on while the game is paused or hangs.
+		void AdvanceSilently()
+		{
+			if (!Silenced || Finished)
+				return;
+			const ma_engine* engine = ma_sound_get_engine(Sound.get());
+			const ma_uint64 now = ma_engine_get_time_in_pcm_frames(engine);
+			Frame += static_cast<double>(now - FrameTime) / ma_engine_get_sample_rate(engine) * SampleRate * Source.Pitch;
+			FrameTime = now;
+			// A clip of unknown length counts as over, unless it is only waiting for its turn to start.
+			const auto length = static_cast<double>(Length > 0 ? Length : GetFadeFrames());
+			if (Frame < length)
+				return;
+			if (Source.Loop && Length > 0)
+				Frame = std::fmod(Frame, length);
+			else
+				Finished = true;
+		}
+
+		// Puts the voice (back) into the mix, where its clip is by now.
+		ma_result Resume()
+		{
+			Silenced = false;
+			ma_sound* sound = Sound.get();
+			if (Effects.Node && ma_node_get_state(Effects.Node.get()) == ma_node_state_stopped)
+				ma_node_set_state(Effects.Node.get(), ma_node_state_started);
+			TailTime = 0.0f;
+			if (Started && ma_sound_is_playing(sound))
+			{
+				// Still fading out: turn back from there.
+				FadeIn(-1.0f);
+				ma_sound_reset_stop_time(sound);
+				return MA_SUCCESS;
+			}
+			// One that was never heard and is hardly late starts at its beginning, with its attack.
+			const auto frame = static_cast<ma_uint64>(Frame);
+			if (Started || frame > GetFadeFrames())
+			{
+				// miniaudio keeps some decoded frames per sound and would play those from before the seek first: a click. The
+				// audio thread leaves a stopped sound alone.
+				sound->processingCacheFramesRemaining = 0;
+				ma_sound_seek_to_pcm_frame(sound, frame);
+				FadeIn(0.0f);
+			}
+			if (Started)
+				ma_sound_reset_stop_time(sound);
+			Started = true;
+			return ma_sound_start(sound);
+		}
 
 		void SetPosition(const glm::vec3& position)
 		{
@@ -372,10 +495,12 @@ namespace Suevite {
 
 	AudioSystem::AudioSystem(Scene* scene)
 		: m_Scene(scene)
+		, m_MaxVoices(Project::GetActiveMaxVoices())
 	{
 		ma_engine* engine = AudioEngine::GetEngine();
 		if (!engine)
 			return;
+		AudioEngine::ResetDevicelessLimiter();
 
 		// Master feeds the engine's endpoint; every other bus feeds Master. Buses only mix: they are neither
 		// spatialized (a group has no position, so spatializing one would attenuate it by the listener's distance
@@ -478,13 +603,16 @@ namespace Suevite {
 		{
 			if (auto it = m_Sources.find(uuid); it != m_Sources.end())
 			{
-				ma_sound_start(it->second->Sound.get());
+				// Waiting voices, so that the ranking below picks which of them sound rather than their order here.
+				it->second->Silence();
 				// The scripts' OnCreate may have just moved the entity (to a spawn point): measuring from where Start
 				// found it would read that as a teleport on the first frame.
 				it->second->LastPosition.reset();
+				it->second->Occlusion.reset();
 			}
 		}
 		m_PendingStarts.clear();
+		LimitVoices();
 		m_Listener.LastPosition.reset();
 	}
 
@@ -541,11 +669,16 @@ namespace Suevite {
 		auto voice = std::make_unique<Voice>(std::move(sound), output);
 		if (source->Spatial)
 			voice->SetPosition(position);
-		ApplyEffects(*voice, entity, *source);
 		const UUID uuid = entity.GetUUID();
+		voice->Source = *source;
+		voice->Order = static_cast<uint64_t>(uuid);
+		// From the listener's last placement; Start's sources wait for its first.
 		if (mode == StartMode::Now)
-			ma_sound_start(voice->Sound.get());
-		else
+			UpdateOcclusion(*voice, entity, source->Occlusion, 0.0f);
+		ApplyEffects(*voice, entity, *source);
+		if (mode == StartMode::Now && !StartVoice(*voice, entity.GetName()))
+			return false;
+		if (mode == StartMode::OnBeginPlayback)
 			m_PendingStarts.insert(uuid);
 		m_Sources[uuid] = std::move(voice);
 		return true;
@@ -565,7 +698,159 @@ namespace Suevite {
 		if (it == m_Sources.end())
 			return false;
 		// A pending source (loaded, BeginPlayback not run yet) already counts as playing.
-		return m_PendingStarts.contains(uuid) || ma_sound_is_playing(it->second->Sound.get());
+		return m_PendingStarts.contains(uuid) || it->second->IsPlaying();
+	}
+
+	bool AudioSystem::IsSilenced(Entity entity) const
+	{
+		const auto it = m_Sources.find(entity.GetUUID());
+		return it != m_Sources.end() && it->second->Silenced && !it->second->Finished;
+	}
+
+	float AudioSystem::GetOcclusion(Entity entity) const
+	{
+		const auto it = m_Sources.find(entity.GetUUID());
+		return it != m_Sources.end() && it->second->IsPlaying() ? it->second->Occlusion.value_or(0.0f) : 0.0f;
+	}
+
+	AudioStats AudioSystem::GetStats() const
+	{
+		AudioStats stats;
+		stats.Dropped = m_DroppedOneShots;
+		stats.MaxVoices = m_MaxVoices;
+		for (const auto& [uuid, voice] : m_Sources)
+		{
+			if (voice->IsPlaying())
+				(voice->Silenced ? stats.Silenced : stats.Playing)++;
+		}
+		for (const std::unique_ptr<Voice>& voice : m_OneShots)
+		{
+			if (!voice->Silenced && voice->IsPlaying())
+				stats.Playing++;
+		}
+		stats.LimiterReduction = std::max(0.0f, -20.0f * std::log10(std::max(AudioEngine::GetLimiterGain(), 1e-6f)));
+		return stats;
+	}
+
+	bool AudioSystem::StartVoice(Voice& voice, std::string_view name)
+	{
+		if (GetStats().Playing >= m_MaxVoices)
+		{
+			voice.Silence();
+			return true;
+		}
+		const ma_result result = voice.Resume();
+		if (result != MA_SUCCESS)
+			SV_CORE_ERROR("Audio: cannot start '{}' ({})", name, ma_result_description(result));
+		return result == MA_SUCCESS;
+	}
+
+	float AudioSystem::GetLoudness(const Voice& voice) const
+	{
+		float loudness = voice.Source.Volume * GetOcclusionGain(voice.Occlusion.value_or(0.0f)) * m_BusVolumes[MasterIndex];
+		if (voice.Out.Bus && *voice.Out.Bus != MasterIndex)
+			loudness *= m_BusVolumes[*voice.Out.Bus];
+		if (voice.Source.Spatial)
+		{
+			const auto distance = static_cast<float>(glm::length(glm::dvec3(voice.Position) - glm::dvec3(m_ListenerPosition)));
+			loudness *= voice.Source.MinDistance / std::clamp(distance, voice.Source.MinDistance, voice.Source.MaxDistance);
+		}
+		return loudness;
+	}
+
+	void AudioSystem::LimitVoices()
+	{
+		struct Candidate
+		{
+			Voice* Sound;
+			uint32_t Priority;
+			float Loudness;
+		};
+		std::vector<Candidate> candidates;
+		const auto add = [&](Voice& voice) {
+			voice.AdvanceSilently();
+			if (!voice.Dropped && voice.IsPlaying())
+				candidates.push_back({ &voice, voice.Source.Priority, GetLoudness(voice) * (voice.Silenced ? 1.0f : SoundingBonus) });
+		};
+		for (auto& [uuid, voice] : m_Sources)
+		{
+			if (!m_PendingStarts.contains(uuid))
+				add(*voice);
+		}
+		for (const std::unique_ptr<Voice>& voice : m_OneShots)
+			add(*voice);
+
+		if (candidates.size() > m_MaxVoices)
+		{
+			std::ranges::sort(candidates, [](const Candidate& a, const Candidate& b) {
+				if (a.Priority != b.Priority)
+					return a.Priority > b.Priority;
+				if (a.Loudness != b.Loudness)
+					return a.Loudness > b.Loudness;
+				return a.Sound->OneShot != b.Sound->OneShot ? b.Sound->OneShot : a.Sound->Order < b.Sound->Order;
+			});
+		}
+		for (size_t i = 0; i < candidates.size(); i++)
+		{
+			Voice& voice = *candidates[i].Sound;
+			if (i < m_MaxVoices)
+			{
+				if (voice.Silenced)
+					voice.Resume();
+				continue;
+			}
+			if (!voice.Silenced)
+				voice.Silence();
+			if (voice.OneShot)
+			{
+				voice.Dropped = true;
+				m_DroppedOneShots++;
+			}
+		}
+	}
+
+	bool AudioSystem::IsOccluded(const glm::vec3& position, Entity entity) const
+	{
+		const PhysicsWorld* physics = m_Scene->GetPhysicsWorld();
+		const glm::vec3 toSound = position - m_ListenerPosition;
+		const float distance = glm::length(toSound);
+		if (!physics || !(distance > OcclusionMargin))
+			return false;
+		const Entity listener = m_Scene->GetEntityByUUID(m_Listener.ID);
+		// What the source or the listener is part of, or carries.
+		const auto belongsTo = [&](Entity body, Entity owner) { return owner && (body == owner || m_Scene->IsDescendantOf(body, owner) || m_Scene->IsDescendantOf(owner, body)); };
+		return std::ranges::any_of(physics->RaycastAll(m_ListenerPosition, toSound, distance - OcclusionMargin), [&](const RaycastHit& hit) {
+			const Entity body = m_Scene->GetEntityByUUID(hit.EntityID);
+			if (!body || belongsTo(body, entity) || belongsTo(body, listener))
+				return false;
+			for (Entity e = body; e; e = e.GetParent())
+			{
+				if (physics->HasCharacter(e))
+					return false;
+			}
+			return true;
+		});
+	}
+
+	void AudioSystem::UpdateOcclusion(Voice& voice, Entity entity, float occlusion, float seconds)
+	{
+		if (!voice.IsPlaying() && voice.Occlusion)
+			return;
+		const bool occludes = voice.Source.Spatial && IsFiniteInRange(occlusion, 0.0f, 1.0f) && occlusion > 0.0f;
+		const float target = occludes && IsOccluded(voice.Position, entity) ? occlusion : 0.0f;
+		const bool known = voice.Occlusion.has_value();
+		const float previous = voice.Occlusion.value_or(0.0f);
+		float value = target;
+		if (known)
+		{
+			value = target + (previous - target) * std::exp(-std::max(seconds, 0.0f) / OcclusionGlideSeconds);
+			if (std::abs(value - target) < 0.001f)
+				value = target;
+		}
+		voice.Occlusion = value;
+		// Always the first time: the volume may be left from an occlusion that was forgotten (BeginPlayback).
+		if (!known || value != previous)
+			ma_sound_set_volume(voice.Sound.get(), voice.Source.Volume * GetOcclusionGain(value));
 	}
 
 	bool AudioSystem::IsStreaming(Entity entity) const
@@ -603,6 +888,10 @@ namespace Suevite {
 		source.HighPass = options.HighPass;
 		source.Echo = options.Echo;
 		source.Distortion = options.Distortion;
+		source.Occlusion = options.Occlusion;
+		source.Priority = options.Priority;
+		source.Volume = volume;
+		source.Spatial = position != nullptr;
 		if (const auto problem = ValidateAudioEffects(source); !problem.empty())
 		{
 			SV_CORE_ERROR("Audio: cannot play one-shot '{}': {}", clip, problem);
@@ -623,15 +912,17 @@ namespace Suevite {
 		if (!sound)
 			return false;
 		ma_sound_set_volume(sound.get(), volume);
-		if (position)
-			ma_sound_set_position(sound.get(), position->x, position->y, position->z);
 		auto voice = std::make_unique<Voice>(std::move(sound), GetOutput(bus));
+		if (position)
+			voice->SetPosition(*position);
+		source.Clip = clip;
+		voice->Source = source;
+		voice->OneShot = true;
+		voice->Order = m_NextOneShot++;
+		UpdateOcclusion(*voice, {}, source.Occlusion, 0.0f);
 		ConfigureEffects(*voice, source, clip);
-		if (const auto result = ma_sound_start(voice->Sound.get()); result != MA_SUCCESS)
-		{
-			SV_CORE_ERROR("Audio: cannot start one-shot '{}' ({})", clip, ma_result_description(result));
+		if (!StartVoice(*voice, clip))
 			return false;
-		}
 		m_OneShots.push_back(std::move(voice));
 		return true;
 	}
@@ -670,7 +961,13 @@ namespace Suevite {
 		}
 		if (voice.Effects.Node)
 			SourceEffectsNodeSet(voice.Effects.Node.get(), highPass, echo, distortion);
-		const bool lowPass = effects.LowPass > 0.0f && voice.UpdateLowPass(engine, effects.LowPass, name);
+		float cutoff = effects.LowPass;
+		if (const float occlusion = voice.Occlusion.value_or(0.0f); occlusion > 0.0f)
+		{
+			const float occluded = std::min(GetOcclusionCutoff(occlusion), MaxAudioLowPassRateFraction * static_cast<float>(ma_engine_get_sample_rate(engine)));
+			cutoff = cutoff > 0.0f ? std::min(cutoff, occluded) : occluded;
+		}
+		const bool lowPass = cutoff > 0.0f && voice.UpdateLowPass(engine, cutoff, name);
 		// A failed send never creates its bus's reverb.
 		Reverb* reverb = effects.ReverbSend > 0.0f && !voice.Send.Failed && voice.Out.Bus ? GetReverbNode(*voice.Out.Bus) : nullptr;
 		if (reverb && !voice.UpdateSend(engine, effects.ReverbSend, name))
@@ -829,36 +1126,52 @@ namespace Suevite {
 			Entity entity = m_Scene->GetEntityByUUID(uuid);
 			if (!entity)
 				continue;
-			if (const auto* source = entity.TryGetComponent<AudioSourceComponent>())
-				ApplyEffects(*voice, entity, *source);
-			ma_sound* sound = voice->Sound.get();
-			if (ma_sound_is_spatialization_enabled(sound) == MA_FALSE)
-				continue;
-			const glm::vec3 position = glm::vec3(m_Scene->GetWorldTransform(entity)[3]);
-			const bool finite = IsUsablePosition(position);
-			if (ShouldReport(voice->ReportedInvalidPosition, !finite))
-				SV_CORE_ERROR("Audio: '{}' has a world position that is not finite (or is beyond {} units); its sound keeps its last position, unmoving", entity.GetName(), MaxAudioCoordinate);
-			if (!finite)
+			if (voice->Source.Spatial)
 			{
-				// Standing still, and measured afresh once it is finite again (no teleport across the gap).
-				voice->SetVelocity(glm::vec3(0.0f));
-				voice->LastPosition.reset();
-				continue;
+				const glm::vec3 position = glm::vec3(m_Scene->GetWorldTransform(entity)[3]);
+				const bool finite = IsUsablePosition(position);
+				if (ShouldReport(voice->ReportedInvalidPosition, !finite))
+					SV_CORE_ERROR("Audio: '{}' has a world position that is not finite (or is beyond {} units); its sound keeps its last position, unmoving", entity.GetName(), MaxAudioCoordinate);
+				if (finite)
+				{
+					voice->SetPosition(position);
+					if (const std::optional<glm::vec3> velocity = TrackVelocity(physics, entity, position, voice->LastPosition, seconds, voice->ReportedInvalidVelocity))
+						voice->SetVelocity(*velocity);
+				}
+				else
+				{
+					// Standing still, and measured afresh once it is finite again (no teleport across the gap).
+					voice->SetVelocity(glm::vec3(0.0f));
+					voice->LastPosition.reset();
+				}
 			}
-			voice->SetPosition(position);
-			if (const std::optional<glm::vec3> velocity = TrackVelocity(physics, entity, position, voice->LastPosition, seconds, voice->ReportedInvalidVelocity))
-				voice->SetVelocity(*velocity);
+			if (const auto* source = entity.TryGetComponent<AudioSourceComponent>())
+			{
+				voice->Source.Priority = source->Priority;
+				UpdateOcclusion(*voice, entity, source->Occlusion, seconds);
+				ApplyEffects(*voice, entity, *source);
+			}
 		}
+		for (const std::unique_ptr<Voice>& voice : m_OneShots)
+		{
+			if (voice->Source.Occlusion <= 0.0f)
+				continue;
+			UpdateOcclusion(*voice, {}, voice->Source.Occlusion, seconds);
+			ConfigureEffects(*voice, voice->Source, voice->Source.Clip);
+		}
+		LimitVoices();
 
 		AudioEngine::AdvanceDeviceless(seconds);
+		for (auto& [uuid, voice] : m_Sources)
+			voice->AdvanceSilently();
 
-		// Finished sources remain registered for queries, but their continuous effects must stop consuming
+		// Finished and silenced sources remain registered for queries, but their continuous effects must stop consuming
 		// audio-thread work once the tail ends. Play replaces the voice and starts a fresh chain.
 		for (auto& [uuid, voice] : m_Sources)
 		{
 			if (!voice->Effects.Node || ma_node_get_state(voice->Effects.Node.get()) != ma_node_state_started)
 				continue;
-			if (!ma_sound_at_end(voice->Sound.get()))
+			if (!voice->Silenced && !ma_sound_at_end(voice->Sound.get()))
 			{
 				voice->TailTime = 0.0f;
 				continue;
@@ -873,7 +1186,9 @@ namespace Suevite {
 		// Echo one-shots retain a three-second tail: 12 repeats at 0.35 feedback fall below -100 dB.
 		// Sources stay registered (and report !IsPlaying) until stopped.
 		std::erase_if(m_OneShots, [seconds](const std::unique_ptr<Voice>& voice) {
-			if (!ma_sound_at_end(voice->Sound.get()))
+			if (voice->Dropped && !voice->Started)
+				return true;
+			if (voice->Dropped ? ma_sound_is_playing(voice->Sound.get()) == MA_TRUE : ma_sound_at_end(voice->Sound.get()) == MA_FALSE)
 				return false;
 			if (std::isfinite(seconds) && seconds > 0.0f)
 				voice->TailTime += seconds;

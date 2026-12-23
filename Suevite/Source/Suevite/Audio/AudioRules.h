@@ -20,7 +20,7 @@ namespace Suevite {
 	// A linear gain: finite and not negative (above 1 amplifies).
 	bool IsValidAudioVolume(float volume);
 
-	// The first effect field (Doppler, LowPass, ReverbSend, HighPass, Echo, Distortion) out of its range, naming it and its value; empty when
+	// The first effect field (Doppler, LowPass, ReverbSend, HighPass, Echo, Distortion, Occlusion) out of its range, naming it and its value; empty when
 	// all are valid. Part of ValidateAudioSource; the AudioSystem also checks the effects alone, as they apply live.
 	std::string ValidateAudioEffects(const AudioSourceComponent& source);
 
@@ -42,6 +42,13 @@ namespace Suevite {
 	// The top of human hearing.
 	constexpr float MaxAudioLowPass = 20000.0f;
 	constexpr float MaxAudioLowPassRateFraction = 0.45f;
+
+	// What full occlusion does to a sound: half its level (-6 dB), and a low-pass that leaves what gets through a wall.
+	constexpr float OccludedGain = 0.5f;
+	constexpr float OccludedCutoff = 500.0f;
+	// The level and the low-pass cutoff (Hz) of a sound occluded by 0..1; the cutoff moves evenly in pitch.
+	float GetOcclusionGain(float occlusion);
+	float GetOcclusionCutoff(float occlusion);
 
 	inline bool IsValidAudioDoppler(float doppler)
 	{

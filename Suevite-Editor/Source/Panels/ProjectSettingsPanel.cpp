@@ -251,6 +251,11 @@ namespace Suevite {
 			Set({ { "scriptInstructionLimit", limit } });
 		HelpMarker("How many instructions one call into a script may run in the editor before it fails with an error, so an endless loop in a script stops with an error instead of hanging the editor. 0 removes the limit, and its overhead on tight Lua code. Exported games have no limit. Applies from the next Play.");
 
+		uint32_t voices = config.MaxVoices;
+		if (EditCommitted("Max Voices", voices, inputU32) && voices != config.MaxVoices)
+			Set({ { "maxVoices", voices } });
+		HelpMarker("How many sounds are mixed at once. Beyond it the least important fall silent: lower AudioSource Priority first, then quieter. Applies from the next Play.");
+
 		// Physics step: presets by rate, or any value in seconds.
 		const float step = config.FixedTimestep;
 		const std::string label = fmt::format("{} Hz ({:.5f} s)", std::lround(1.0f / step), step);

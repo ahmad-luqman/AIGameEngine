@@ -1009,7 +1009,7 @@ namespace Suevite {
 		// Decodes the clip while it plays instead of loading it whole: for long music and ambience.
 		bool Stream = false;
 		// The effects below apply while the sound plays (the AudioSystem re-reads them every frame), so scripts can
-		// drive them: occlusion, entering a hall. The fields above apply on the next Play.
+		// drive them: diving under water, entering a hall. The fields above apply on the next Play.
 		// Strength of the Doppler pitch shift from the source's and the listener's velocities: 0 = off, 1 =
 		// physical. Spatial sources only.
 		float Doppler = 0.0f;
@@ -1021,6 +1021,11 @@ namespace Suevite {
 		float HighPass = 0.0f;
 		float Echo = 0.0f;
 		float Distortion = 0.0f;
+		// Which sounds keep playing when there are more than the project's MaxVoices: higher first, then louder.
+		uint32_t Priority = 0;
+		// How much a solid body between the source and the listener lowers and muffles the sound, 0 (off) to 1. Spatial
+		// sources only.
+		float Occlusion = 0.0f;
 	};
 
 	// Spherical room centered at the entity's world position. Radius and BlendDistance are world units,

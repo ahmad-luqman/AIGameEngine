@@ -959,6 +959,25 @@ Writes a text asset (script, prefab, scene, animation graph, mask or joint map, 
 
 </details>
 
+## audio
+
+### `audio.stats`
+
+Returns the playing scene's sounds: playing (heard), silenced (AudioSources over the project's MaxVoices, which keep their place), dropped (one-shots MaxVoices refused or cut short since play started), maxVoices, and limiterReduction, how far the limiter after the Master bus turns the mix down now, in dB (0: not at all).
+
+<details><summary>Parameter JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "required": [],
+  "type": "object"
+}
+```
+
+</details>
+
 ## component
 
 ### `component.get`
@@ -3450,6 +3469,7 @@ Changes project settings and saves the project file.
 | `graphics` | Project graphics defaults; applies to the next Play session. Do not repeat a setting through its top-level alias. |
 | `icon` | string, project-relative PNG under Assets/ (at most 4096 px; 512 px or more recommended), the window and package icon; "" removes it |
 | `inputActions` | object {Actions: [{Name, Type: "Button" | "Axis", Bindings: [{Key | MouseButton | GamepadButton | GamepadAxis: name, Scale?, DeadZone?, Gamepad?}]}]}, replaces every input action and saves Input.binput (written only when the actions change); applies from the next play |
+| `maxVoices` | integer, how many sounds are mixed at once; beyond it the least important (AudioSource.Priority, then loudness) fall silent; applies from the next play |
 | `minRenderScale` | number in [0.25, 2], lowest scale dynamic resolution uses; it must be below renderScale, or dynamic resolution is inactive (a warning) |
 | `name` | string of at most 256 bytes |
 | `network` | object {Port: 1-65535, MaxClients: 1-1024, TickRate: 1-240 snapshots per second, MaxBytesPerSecond: 1024-104857600 per connection and direction, TimeoutSeconds: 1-600, InterpolationDelay: 0-1 seconds a client shows remote entities behind the newest snapshot (0: as they arrive), MaxMessagesPerSecond: 1-10000 script messages and RPCs per connection and direction}, replaces the network session settings (keys left out take their defaults); applies to the next session |
@@ -3594,6 +3614,20 @@ Changes project settings and saves the project file.
     "inputActions": {
       "description": "object {Actions: [{Name, Type: \"Button\" | \"Axis\", Bindings: [{Key | MouseButton | GamepadButton | GamepadAxis: name, Scale?, DeadZone?, Gamepad?}]}]}, replaces every input action and saves Input.binput (written only when the actions change); applies from the next play",
       "type": "object"
+    },
+    "maxVoices": {
+      "anyOf": [
+        {
+          "description": "integer, how many sounds are mixed at once; beyond it the least important (AudioSource.Priority, then loudness) fall silent; applies from the next play",
+          "maximum": 1024,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "integer, how many sounds are mixed at once; beyond it the least important (AudioSource.Priority, then loudness) fall silent; applies from the next play"
     },
     "minRenderScale": {
       "anyOf": [

@@ -1,6 +1,7 @@
 #include "Suevite/Audio/AudioEngine.h"
 
 #include "Suevite/Audio/AudioDecoders.h"
+#include "Suevite/Audio/Limiter.h"
 #include "Suevite/Core/Assert.h"
 #include "Suevite/Core/FileSystem.h"
 #include "Suevite/Core/Log.h"
@@ -52,6 +53,8 @@ namespace Suevite {
 		std::unique_ptr<ma_engine> s_Engine;
 		// Null without an output device. It calls the engine, which stops it before anything it uses goes.
 		std::unique_ptr<ma_device> s_Device;
+		// Applied to every mix, with or without a device.
+		std::unique_ptr<Limiter> s_Limiter;
 		// The engine's own rather than miniaudio's internal one, which could not be given the Ogg decoders.
 		std::unique_ptr<ma_resource_manager> s_ResourceManager;
 		// Report a persistent problem once until it clears, instead of every mix step.
@@ -314,6 +317,20 @@ namespace Suevite {
 				SV_CORE_ERROR("AudioEngine: more than {} resource-manager jobs in one mix step; a stream's job is stuck re-posting itself", MaxJobsPerChunk);
 		}
 
+		// Mixes the next frames and limits them. All of them, unlike miniaudio's own hook behind the mix, which is given only
+		// the frames some input produced: the last ones would wait in the limiter until something plays again.
+		ma_result MixFrames(ma_engine* engine, float* output, ma_uint64 frameCount)
+		{
+			// Silence where nothing plays. MA_AT_END is no failure: miniaudio's graph passes it up from an input it read last,
+			// and the frames are still a complete mix.
+			const ma_result result = ma_engine_read_pcm_frames(engine, output, frameCount, nullptr);
+			if (result != MA_SUCCESS && result != MA_AT_END)
+				return result;
+			auto* limiter = static_cast<Limiter*>(engine->pProcessUserData);
+			limiter->Process({ output, static_cast<size_t>(frameCount) * limiter->GetChannels() });
+			return MA_SUCCESS;
+		}
+
 		// Mixes the given duration when there is no device, appending the frames to output when it is not null.
 		// False (output unchanged) when a device is present (it pulls the mix itself), the engine is not
 		// initialized, seconds is not a finite number up to MaxMixSeconds, or the mix fails.
@@ -346,11 +363,7 @@ namespace Suevite {
 				// samples of the decoded clip.
 				RunResourceJobs(resourceManager);
 				const ma_uint64 frames = std::min(remaining, MixChunkFrames);
-				// A short read is padded with silence, which is what a device would play: the frames all count.
-				const ma_result result = ma_engine_read_pcm_frames(engine, scratch.data(), frames, nullptr);
-				// Not a failure: miniaudio's graph passes MA_AT_END up from an input it read last, and the frames are
-				// still a complete mix.
-				if (result != MA_SUCCESS && result != MA_AT_END)
+				if (const ma_result result = MixFrames(engine, scratch.data(), frames); result != MA_SUCCESS)
 				{
 					if (!s_MixFailureReported.exchange(true))
 						SV_CORE_ERROR("AudioEngine: mixing without a device failed: {}", ma_result_description(result));
@@ -369,7 +382,7 @@ namespace Suevite {
 		// The device's audio thread asks for the next frames.
 		void MixForDevice(ma_device* device, void* output, const void*, ma_uint32 frameCount)
 		{
-			ma_engine_read_pcm_frames(static_cast<ma_engine*>(device->pUserData), output, frameCount, nullptr);
+			MixFrames(static_cast<ma_engine*>(device->pUserData), static_cast<float*>(output), frameCount);
 		}
 
 		// The default output device in its own format, set up as an engine sets up a device of its own, and not started (the
@@ -415,8 +428,8 @@ namespace Suevite {
 			return outResult == MA_SUCCESS ? std::move(resourceManager) : nullptr;
 		}
 
-		// Starts the device; format applies without one.
-		ma_result InitEngine(ma_engine* engine, ma_log* log, ma_device* device, ma_resource_manager* resourceManager, const AudioDevicelessFormat& format)
+		// Starts the device; format applies without one. outLimiter has to outlive the engine.
+		ma_result InitEngine(ma_engine* engine, ma_log* log, ma_device* device, ma_resource_manager* resourceManager, const AudioDevicelessFormat& format, std::unique_ptr<Limiter>& outLimiter)
 		{
 			ma_engine_config config = ma_engine_config_init();
 			config.pLog = log;
@@ -431,6 +444,9 @@ namespace Suevite {
 				config.channels = format.Channels;
 				config.sampleRate = format.SampleRate;
 			}
+			outLimiter = device ? std::make_unique<Limiter>(device->playback.channels, device->sampleRate) : std::make_unique<Limiter>(format.Channels, format.SampleRate);
+			// Only carried by the engine, for MixFrames: there is no onProcess.
+			config.pProcessUserData = outLimiter.get();
 			return ma_engine_init(&config, engine);
 		}
 
@@ -468,9 +484,10 @@ namespace Suevite {
 		}
 
 		ma_result result = MA_SUCCESS;
+		std::unique_ptr<Limiter> limiter;
 		auto resourceManager = CreateResourceManager(log.get(), device ? device->sampleRate : format.SampleRate, device != nullptr, result);
 		if (resourceManager)
-			result = InitEngine(engine.get(), log.get(), device.get(), resourceManager.get(), format);
+			result = InitEngine(engine.get(), log.get(), device.get(), resourceManager.get(), format, limiter);
 		// A device can open and still not start.
 		if (result != MA_SUCCESS && device)
 		{
@@ -481,7 +498,7 @@ namespace Suevite {
 			device.reset();
 			resourceManager = CreateResourceManager(log.get(), format.SampleRate, false, result);
 			if (resourceManager)
-				result = InitEngine(engine.get(), log.get(), nullptr, resourceManager.get(), format);
+				result = InitEngine(engine.get(), log.get(), nullptr, resourceManager.get(), format, limiter);
 		}
 		if (result != MA_SUCCESS)
 		{
@@ -493,6 +510,7 @@ namespace Suevite {
 		s_Log = std::move(log);
 		s_Engine = std::move(engine);
 		s_Device = std::move(device);
+		s_Limiter = std::move(limiter);
 		s_ResourceManager = std::move(resourceManager);
 		if (s_Device)
 			SV_CORE_INFO("AudioEngine: output device initialized");
@@ -510,6 +528,7 @@ namespace Suevite {
 			ma_device_uninit(s_Device.get());
 		s_Device.reset();
 		s_Engine.reset();
+		s_Limiter.reset();
 		// After the engine, which was built on it (an engine never uninitializes a manager it was given). Every
 		// AudioSystem must already be destroyed: each sound holds a data source from this manager.
 		ma_resource_manager_uninit(s_ResourceManager.get());
@@ -533,6 +552,19 @@ namespace Suevite {
 	{
 		std::scoped_lock lock(s_Mutex);
 		return s_Engine.get();
+	}
+
+	float AudioEngine::GetLimiterGain()
+	{
+		std::scoped_lock lock(s_Mutex);
+		return s_Limiter ? s_Limiter->GetGain() : 1.0f;
+	}
+
+	void AudioEngine::ResetDevicelessLimiter()
+	{
+		std::scoped_lock lock(s_Mutex);
+		if (s_Limiter && !s_Device)
+			s_Limiter->Reset();
 	}
 
 	void AudioEngine::SetListener(const glm::vec3& position, const glm::vec3& forward, const glm::vec3& up, const glm::vec3& velocity)

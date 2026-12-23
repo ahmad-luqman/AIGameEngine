@@ -816,7 +816,7 @@ namespace Suevite {
 					const std::optional<glm::vec3> normal = RequirePhysics(context).GetCharacterGroundNormal(self.ResolveOrThrow());
 					return normal ? sol::optional<glm::vec3>(*normal) : sol::optional<glm::vec3>(); },
 
-																					"PlayAudio", [&context](const ScriptEntity& self) { return RequireAudio(context).Play(RequireEntityWith<AudioSourceComponent>(self, "PlayAudio", "AudioSource")); }, "StopAudio", [&context](const ScriptEntity& self) { RequireAudio(context).Stop(RequireEntityWith<AudioSourceComponent>(self, "StopAudio", "AudioSource")); }, "IsAudioPlaying", [&context](const ScriptEntity& self) { return RequireAudio(context).IsPlaying(self.ResolveOrThrow()); }, "GetAudioDopplerPitch", [&context](const ScriptEntity& self) { return RequireAudio(context).GetDopplerPitch(self.ResolveOrThrow()); },
+																					"PlayAudio", [&context](const ScriptEntity& self) { return RequireAudio(context).Play(RequireEntityWith<AudioSourceComponent>(self, "PlayAudio", "AudioSource")); }, "StopAudio", [&context](const ScriptEntity& self) { RequireAudio(context).Stop(RequireEntityWith<AudioSourceComponent>(self, "StopAudio", "AudioSource")); }, "IsAudioPlaying", [&context](const ScriptEntity& self) { return RequireAudio(context).IsPlaying(self.ResolveOrThrow()); }, "GetAudioDopplerPitch", [&context](const ScriptEntity& self) { return RequireAudio(context).GetDopplerPitch(self.ResolveOrThrow()); }, "GetAudioOcclusion", [&context](const ScriptEntity& self) { return RequireAudio(context).GetOcclusion(self.ResolveOrThrow()); },
 
 																					"PlayAnimation", [&context](const ScriptEntity& self, const sol::object& clip) {
 					if (clip.valid() && clip.get_type() != sol::type::string)
@@ -1300,6 +1300,14 @@ namespace Suevite {
 							effects.Echo = value;
 						else if (name == "Distortion")
 							effects.Distortion = value;
+						else if (name == "Occlusion")
+							effects.Occlusion = value;
+						else if (name == "Priority")
+						{
+							if (number < 0.0 || number > static_cast<double>(UINT32_MAX) || number != std::floor(number))
+								throw std::runtime_error(fmt::format("Audio.PlayOneShot: Priority must be an integer between 0 and {} (got {})", UINT32_MAX, number));
+							effects.Priority = static_cast<uint32_t>(number);
+						}
 						else
 							throw std::runtime_error("Audio.PlayOneShot: unknown effect option '" + name + "'");
 					}
@@ -1323,6 +1331,17 @@ namespace Suevite {
 				sol::table result = sol::state_view(state).create_table();
 				for (const AudioReverbField& field : AudioReverbFields)
 					result[field.Name] = reverb.*field.Member;
+				return result;
+			};
+
+			audio["GetStats"] = [&context](sol::this_state state) {
+				const AudioStats stats = RequireAudio(context).GetStats();
+				sol::table result = sol::state_view(state).create_table();
+				result["Playing"] = stats.Playing;
+				result["Silenced"] = stats.Silenced;
+				result["Dropped"] = stats.Dropped;
+				result["MaxVoices"] = stats.MaxVoices;
+				result["LimiterReduction"] = stats.LimiterReduction;
 				return result;
 			};
 
