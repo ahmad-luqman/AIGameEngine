@@ -2556,7 +2556,7 @@ namespace Suevite {
 				{ "diff", diff },
 			};
 			if (OptionalBool(params, "assertMatch", false) && !result.Matches)
-				throw CommandError("images differ: " + response.dump(-1, ' ', false, json::error_handler_t::replace));
+				throw CommandError("images differ: " + response.dump(-1, ' ', false, json::error_handler_t::replace), response);
 			return response;
 		}
 
@@ -3016,7 +3016,7 @@ namespace Suevite {
 			const json compareProperties = ImageCompareProperties();
 			json compareSchema = Schema::Object({ { "actual", Schema::String("string, image path (relative paths are project-relative)", true) }, { "reference", Schema::String("string, image path", true) } }, { "actual", "reference" });
 			compareSchema["properties"].update(compareProperties);
-			Add(registry, "image.compare", "Compares a PNG with a reference image within a tolerance; optionally writes a diff image (not when the sizes differ: 'diff' is then null) and fails on mismatch. similarity is 1 - meanDelta / 255 (1 = identical, 0 when the sizes differ); actual and diff are the resolved paths.", std::move(compareSchema),
+			Add(registry, "image.compare", "Compares a PNG with a reference image within a tolerance; optionally writes a diff image (not when the sizes differ: 'diff' is then null) and fails on mismatch (assertMatch; the reply then has both error and result). similarity is 1 - meanDelta / 255 (1 = identical, 0 when the sizes differ); actual and diff are the resolved paths.", std::move(compareSchema),
 				[](AutomationSession&, const json& params) {
 					return CompareImageFiles(Project::ResolvePath(RequireString(params, "actual")), Project::ResolvePath(RequireString(params, "reference")), params);
 				},

@@ -84,7 +84,8 @@ Tool names retain command names, including dots. Successes include JSON text con
 results, the same value in `structuredContent`. Commands that write a picture (`render.screenshot`, `render.compare`,
 `image.compare` with `diff`, `editor.screenshot`, `editor.game_view` with `path`, `editor.material_preview` and
 `editor.thumbnail`) also return it as image content, so the agent sees it without reading the file; `includeImage: false`
-leaves it out. A picture with a side over 1568 pixels, or over about 3.5 MB, is scaled down in the reply only. The argument
+leaves it out. A picture with a side over 1568 pixels, or over about 3.5 MB, is scaled down in the reply only. A comparison
+that fails on `assertMatch` returns its pictures too. The argument
 belongs to MCP: the other protocols do not take it. `editor.window_screenshot` returns only its path, as its file is written
 after the reply. Command validation and execution failures return
 `isError: true` with actionable text. Unknown tools and malformed call envelopes return JSON-RPC

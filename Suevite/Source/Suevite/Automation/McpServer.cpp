@@ -28,7 +28,7 @@ namespace Suevite {
 			return { { "type", "text" }, { "text", std::move(text) } };
 		}
 
-		// Adds the images a result names to its content. The command has succeeded, so one that cannot be attached is only noted.
+		// Adds the images a result names to its content. The command has run, so one that cannot be attached is only noted.
 		void AttachImages(const CommandInfo& command, const json& result, json& content)
 		{
 			for (const std::string& field : command.ImageResults)
@@ -181,12 +181,11 @@ namespace Suevite {
 			const bool ok = response["ok"].get<bool>();
 			const json& value = response[ok ? "result" : "error"];
 			json output = { { "content", json::array({ TextContent(ok ? value.dump(-1, ' ', false, json::error_handler_t::replace) : value.get<std::string>()) }) }, { "isError", !ok } };
+			// Of a failure too: how a comparison differs matters most when it fails.
+			if (const auto images = response.find("result"); includeImage && images != response.end() && images->is_object())
+				AttachImages(*command, *images, output["content"]);
 			if (ok && value.is_object())
-			{
-				if (includeImage)
-					AttachImages(*command, value, output["content"]);
 				output["structuredContent"] = value;
-			}
 			return result(std::move(output));
 		}
 		return Error(id, -32601, "Method not found: " + method);

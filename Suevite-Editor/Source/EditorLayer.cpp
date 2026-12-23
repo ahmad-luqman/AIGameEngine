@@ -621,14 +621,17 @@ namespace Suevite {
 							  CommandPolicy::Normal,
 							  { "path" } });
 
-		m_Commands.Register({ "editor.thumbnail", "Makes (or reads from the cache) the content-browser preview of an image, .hdr environment, model, prefab or material file and returns {kind, width, height, cached, cachePath, details, warnings when it could not be cached}; output also writes it to a PNG, refresh makes it again (re-reading the file and the files it uses).", EditorCommandSchemas::Thumbnail(), [this](AutomationSession&, const nlohmann::json& params) {
+		m_Commands.Register({ "editor.thumbnail", "Makes (or reads from the cache) the content-browser preview of an image, .hdr environment, model, prefab or material file and returns {kind, width, height, cached, cachePath, details, warnings when it could not be cached (cachePath is then null)}; output also writes it to a PNG, refresh makes it again (re-reading the file and the files it uses).", EditorCommandSchemas::Thumbnail(), [this](AutomationSession&, const nlohmann::json& params) {
 								 const std::string path = params["path"].get<std::string>();
 								 std::string error;
 								 const auto generated = m_Thumbnails->Generate(path, params.value("refresh", false), error);
 								 if (!generated)
 									 throw CommandError(error);
-								 nlohmann::json result{ { "kind", ThumbnailKindName(generated->Kind) }, { "width", generated->Image.Width }, { "height", generated->Image.Height }, { "cached", generated->Cached }, { "cachePath", FileSystem::PathToUtf8(generated->CachePath) }, { "details", generated->Details } };
-								 if (!generated->CacheWarning.empty())
+								 nlohmann::json result{ { "kind", ThumbnailKindName(generated->Kind) }, { "width", generated->Image.Width }, { "height", generated->Image.Height }, { "cached", generated->Cached }, { "cachePath", nullptr }, { "details", generated->Details } };
+								 // The file may still hold the preview of an older version when this one could not be stored.
+								 if (generated->CacheWarning.empty())
+									 result["cachePath"] = FileSystem::PathToUtf8(generated->CachePath);
+								 else
 									 result["warnings"] = nlohmann::json::array({ "not cached: " + generated->CacheWarning });
 								 if (const auto output = params.find("output"); output != params.end())
 								 {

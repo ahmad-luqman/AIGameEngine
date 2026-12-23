@@ -56,6 +56,16 @@ def check_thumbnails(call, require, output, project):
         if kind in ("Model", "Prefab", "Material"):
             centre, corner = pixels[(height // 2) * width + width // 2], pixels[2 * width + 2]
             require(sum(abs(a - b) for a, b in zip(centre, corner)) > 40, f"{relative}: nothing in the middle of the preview")
+    # A preview that cannot be stored names no cache file: the one there may show an older version.
+    stored = Path(call("editor.thumbnail", {"path": "Assets/Checker.png"})["cachePath"])
+    key = next(path for path in stored.parent.iterdir() if path.stem == stored.stem and path != stored)
+    key.unlink()
+    key.mkdir()
+    Path(key, "blocker").touch()
+    unstored = call("editor.thumbnail", {"path": "Assets/Checker.png", "refresh": True})
+    require(unstored["cachePath"] is None and "not cached" in unstored["warnings"][0], f"an unstored preview: {unstored}")
+    shutil.rmtree(key)
+    require(call("editor.thumbnail", {"path": "Assets/Checker.png"})["cachePath"] == str(stored), "the preview was not stored again")
     sky = call("editor.thumbnail", {"path": "Assets/Environments/Sky.hdr"})
     require(sky["width"] == 2 * sky["height"] and "HDR" in sky["details"][0], f"the environment keeps its 2:1 aspect: {sky}")
     crate = call("editor.thumbnail", {"path": "Assets/Crate.glb"})
