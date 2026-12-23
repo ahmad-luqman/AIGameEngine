@@ -37,9 +37,22 @@ def check_play_controls(call, require, output, project):
     call("image.compare", {"actual": again, "reference": lit, "assertMatch": True})
 
     cache = Path(project, "Cache", "Thumbnails")
-    require(any(cache.rglob("*.png")), "no cached previews to clear")
+
+    def previews():
+        found = {}
+        for path in cache.rglob("*.png"):
+            try:
+                status = path.stat()
+            except FileNotFoundError:
+                continue
+            found[path] = (status.st_ino, status.st_mtime_ns)
+        return found
+
+    # The old files must go; the editor makes new ones for what the content browser shows, perhaps before this looks again.
+    before = previews()
+    require(before, "no cached previews to clear")
     call("editor.clear_thumbnails")
     deadline = time.monotonic() + 15
-    while any(cache.rglob("*.png")):
+    while before.items() & previews().items():
         require(time.monotonic() < deadline, "editor.clear_thumbnails left cached previews")
         time.sleep(0.05)
