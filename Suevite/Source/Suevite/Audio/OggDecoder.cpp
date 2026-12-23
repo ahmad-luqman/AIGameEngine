@@ -39,8 +39,10 @@ namespace Suevite {
 			OggVorbis_File Vorbis;
 			ma_uint32 Channels;
 			ma_uint32 SampleRate;
-			// Frames up to the end, or to a chained stream in another format; 0 when the file does not say.
+			// Frames up to the end, or to a chained stream in another format; 0 when the file does not say, or not credibly.
 			ma_uint64 Length;
+			// Reading came to a stream in another format. What follows it is not part of the clip either, until a seek.
+			bool Ended;
 		};
 		static_assert(std::is_standard_layout_v<OggDecoder> && offsetof(OggDecoder, Base) == 0);
 
@@ -122,11 +124,29 @@ namespace Suevite {
 			return { static_cast<ma_uint32>(info->channels), static_cast<ma_uint32>(info->rate) };
 		}
 
-		// How much of the file plays: every chained stream up to the first in another format.
+		// The most frames the file can hold. A packet has at least a byte (and one more in the page's table) and decodes to at
+		// most 4096 frames in Vorbis and 5760 in Opus. Half a day at 48 kHz bounds the rest.
+		ma_uint64 GetLengthLimit(OggDecoder& decoder)
+		{
+			constexpr ma_uint64 MaxFrames = ma_uint64{ 1 } << 31;
+			constexpr ma_uint64 FramesPerByte = 4096;
+			const int64_t position = TellBytes(&decoder);
+			if (position < 0 || SeekBytes(&decoder, 0, SEEK_END) != 0)
+				return 0;
+			const int64_t size = TellBytes(&decoder);
+			if (SeekBytes(&decoder, position, SEEK_SET) != 0 || size < 0)
+				return 0;
+			return std::min(static_cast<ma_uint64>(size), MaxFrames / FramesPerByte) * FramesPerByte;
+		}
+
+		// How much of the file plays: every chained stream up to the first in another format. Taken from positions in the file,
+		// which can say anything, and miniaudio allocates this many frames: past what the file can hold it is unknown (0), and
+		// miniaudio allocates as it decodes.
 		ma_uint64 MeasureLength(OggDecoder& decoder)
 		{
 			const StreamFormat format = { decoder.Channels, decoder.SampleRate };
 			const int streams = decoder.Opus ? op_link_count(decoder.Opus) : static_cast<int>(ov_streams(&decoder.Vorbis));
+			const ma_uint64 limit = GetLengthLimit(decoder);
 			ma_uint64 length = 0;
 			for (int stream = 0; stream < streams; stream++)
 			{
@@ -136,8 +156,7 @@ namespace Suevite {
 					break;
 				}
 				const int64_t frames = decoder.Opus ? op_pcm_total(decoder.Opus, stream) : ov_pcm_total(&decoder.Vorbis, stream);
-				// Unknown for a file whose damaged positions add up to nonsense: it still plays as far as it decodes.
-				if (frames < 0 || length + static_cast<ma_uint64>(frames) > static_cast<ma_uint64>(std::numeric_limits<int64_t>::max()))
+				if (frames < 0 || static_cast<ma_uint64>(frames) > limit - length)
 					return 0;
 				length += static_cast<ma_uint64>(frames);
 			}
@@ -149,7 +168,7 @@ namespace Suevite {
 		ma_uint64 DecodeChunk(OggDecoder& decoder, float* destination, ma_uint64 frames)
 		{
 			const StreamFormat format = { decoder.Channels, decoder.SampleRate };
-			for (;;)
+			while (!decoder.Ended)
 			{
 				float** planes = nullptr;
 				const long decoded = decoder.Opus ? op_read_float(decoder.Opus, destination, static_cast<int>(frames * decoder.Channels), nullptr)
@@ -159,12 +178,18 @@ namespace Suevite {
 				if (decoded == OV_HOLE)
 					continue;
 				// Checked after the read, which may just have entered the next stream. Frames in its format are no frames of ours.
-				if (decoded <= 0 || GetStreamFormat(decoder, -1) != format)
+				if (decoded <= 0)
 					return 0;
+				if (GetStreamFormat(decoder, -1) != format)
+				{
+					decoder.Ended = true;
+					return 0;
+				}
 				if (planes)
 					ma_interleave_pcm_frames(ma_format_f32, decoder.Channels, static_cast<ma_uint64>(decoded), const_cast<const void**>(reinterpret_cast<void**>(planes)), destination);
 				return static_cast<ma_uint64>(decoded);
 			}
+			return 0;
 		}
 
 		ma_result OnRead(ma_data_source* source, void* output, ma_uint64 frameCount, ma_uint64* outRead)
@@ -194,7 +219,10 @@ namespace Suevite {
 				return MA_INVALID_ARGS;
 			const auto position = static_cast<int64_t>(frame);
 			const int result = decoder.Opus ? op_pcm_seek(decoder.Opus, position) : ov_pcm_seek(&decoder.Vorbis, position);
-			return result == 0 ? MA_SUCCESS : MA_BAD_SEEK;
+			if (result != 0)
+				return MA_BAD_SEEK;
+			decoder.Ended = false;
+			return MA_SUCCESS;
 		}
 
 		ma_result OnGetDataFormat(ma_data_source* source, ma_format* outFormat, ma_uint32* outChannels, ma_uint32* outSampleRate, ma_channel* outChannelMap, size_t channelMapCapacity)
@@ -222,8 +250,9 @@ namespace Suevite {
 
 		ma_result OnGetLength(ma_data_source* source, ma_uint64* outLength)
 		{
+			// 0 is how miniaudio's own decoders say that they do not know. After an error it would not load the clip.
 			*outLength = static_cast<const OggDecoder*>(source)->Length;
-			return *outLength == 0 ? MA_NOT_IMPLEMENTED : MA_SUCCESS;
+			return MA_SUCCESS;
 		}
 
 		ma_data_source_vtable s_DataSource = { &OnRead, &OnSeek, &OnGetDataFormat, &OnGetCursor, &OnGetLength, nullptr, 0 };

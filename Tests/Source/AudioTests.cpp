@@ -26,6 +26,7 @@
 #include <limits>
 #include <ranges>
 #include <span>
+#include <string_view>
 #include <vector>
 
 using namespace Suevite;
@@ -259,6 +260,28 @@ namespace {
 		ma_decoder m_Decoder = {};
 		bool m_Open = false;
 	};
+
+	// The file with another position (granule position) on its last Ogg page, whose checksum is made right again.
+	std::vector<uint8_t> WithLastPosition(std::vector<uint8_t> file, uint64_t position)
+	{
+		constexpr std::string_view Capture = "OggS";
+		const auto page = static_cast<size_t>(std::find_end(file.begin(), file.end(), Capture.begin(), Capture.end()) - file.begin());
+		REQUIRE(page + 27 < file.size());
+		for (size_t i = 0; i < 8; i++)
+			file[page + 6 + i] = static_cast<uint8_t>(position >> (8 * i));
+		for (size_t i = 0; i < 4; i++)
+			file[page + 22 + i] = 0;
+		uint32_t checksum = 0;
+		for (size_t i = page; i < file.size(); i++)
+		{
+			checksum ^= static_cast<uint32_t>(file[i]) << 24;
+			for (int bit = 0; bit < 8; bit++)
+				checksum = (checksum << 1) ^ ((checksum & 0x80000000u) != 0 ? 0x04c11db7u : 0u);
+		}
+		for (size_t i = 0; i < 4; i++)
+			file[page + 22 + i] = static_cast<uint8_t>(checksum >> (8 * i));
+		return file;
+	}
 
 	// The frequency of a channel of a decoded tone.
 	double ClipFrequency(std::span<const float> samples, uint32_t channels, uint32_t channel, uint32_t sampleRate)
@@ -542,6 +565,56 @@ TEST_SUITE("Audio")
 		OpenClip clip(damaged);
 		REQUIRE(clip.IsOpen());
 		CHECK(clip.Read(uint64_t{ 44100 } * 4).size() > size_t{ 44100 } * 2);
+	}
+
+	TEST_CASE("An Ogg file that lies about its length plays what it holds")
+	{
+		// The length is the last page's position, a 64-bit number nothing vouches for. miniaudio allocates for it when it
+		// loads a clip whole: 2^61 frames wrap around to a few bytes, and 2^33 are 64 GiB.
+		SueviteTest::TempProject project("AudioOggLength");
+		for (const auto& [name, sampleRate] : { std::pair{ "Tone.opus", 48000u }, std::pair{ "Tone.ogg", 44100u } })
+		{
+			for (const uint64_t position : { (uint64_t{ 1 } << 61) + 1000, uint64_t{ 1 } << 33, uint64_t{ 0 }, ~uint64_t{ 0 } })
+			{
+				CAPTURE(std::string(name));
+				CAPTURE(position);
+				const std::string key = std::string("Assets/Audio/") + name;
+				const std::vector<uint8_t> file = WithLastPosition(ReadAudioData(name), position);
+				// opusfile refuses an end before the start. What passes validation has to play.
+				std::string error;
+				if (!AudioEngine::CanDecode(file, error))
+				{
+					CHECK(position == 0);
+					continue;
+				}
+				project.WriteFile(key, std::string(file.begin(), file.end()));
+				// At its own rate: resampling would rescale the length first.
+				HeadlessAudio engine({ .Channels = 2, .SampleRate = sampleRate });
+				AudioSourceComponent source = Source(key);
+				source.Loop = false;
+				for (const bool stream : { false, true })
+				{
+					source.Stream = stream;
+					const std::vector<float> mix = PlayAlone(source, 1.0f, stream);
+					// Opus trims the last page to a position it can make sense of, so an early one may leave little.
+					if (position != 0)
+						CHECK(Rms(mix) > 0.1f);
+				}
+			}
+		}
+	}
+
+	TEST_CASE("A chained Ogg file does not come back after a short stream of another format")
+	{
+		// Half a second of stereo, one packet of mono, and stereo again: a single read can take in all of the mono.
+		const std::vector<uint8_t> file = ReadAudioData("ChainedShort.opus");
+		OpenClip clip(file);
+		REQUIRE(clip.IsOpen());
+		CHECK(clip.GetLength() == 24000);
+		CHECK(clip.Read(48000).size() == 48000);
+		CHECK(clip.Read(48000).empty());
+		REQUIRE(clip.Seek(12000));
+		CHECK(clip.Read(48000).size() == 24000);
 	}
 
 	TEST_CASE("Ogg clips play from sources, streamed as decoded, and looping")
