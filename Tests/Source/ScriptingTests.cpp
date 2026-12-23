@@ -754,6 +754,78 @@ TEST_SUITE("Scripting")
 		CHECK(error.find(TestLimitMessage) != std::string::npos);
 	}
 
+	TEST_CASE("An xpcall handler that never returns cannot outlast the limit")
+	{
+		LimitedProject project("EndlessHandler");
+		Scene scene;
+		scene.OnRuntimeStart();
+		ScriptEngine& engine = *scene.GetScriptEngine();
+		const std::string endless = "function() while true do end end";
+		for (const std::string& code : {
+				 // The stop's own error, which would reach the handler with hooks off.
+				 "xpcall(" + endless + ", " + endless + ")",
+				 // An ordinary error, whose handler is what runs out.
+				 "xpcall(error, " + endless + ", 'boom')",
+				 "coroutine.wrap(function() xpcall(" + endless + ", " + endless + ") end)()",
+				 "xpcall(function() xpcall(" + endless + ", " + endless + ") end, " + endless + ")",
+			 })
+		{
+			CAPTURE(code);
+			std::string result;
+			CHECK_FALSE(engine.ExecuteString(code, result));
+			CHECK(result.find(TestLimitMessage) != std::string::npos);
+			CHECK(engine.ExecuteString("return 'still here'", result));
+			CHECK(result == "still here");
+		}
+		scene.OnRuntimeStop();
+	}
+
+	TEST_CASE("xpcall behaves as Lua's own, with the limit and without")
+	{
+		for (const uint32_t limit : { DefaultScriptInstructionLimit, 0u })
+		{
+			CAPTURE(limit);
+			LimitedProject project("ProtectedCall", limit);
+			Scene scene;
+			scene.OnRuntimeStart();
+			std::string result;
+			REQUIRE_MESSAGE(scene.GetScriptEngine()->ExecuteString(R"(
+				local function pack(...) return select('#', ...), { ... } end
+				local function handler(e) return 'handled ' .. tostring(e), 'dropped' end
+				local n, r = pack(xpcall(function(...) return ... end, handler, 1, nil, 3, nil))
+				assert(n == 5 and r[1] == true and r[2] == 1 and r[3] == nil and r[4] == 3)
+				n, r = pack(xpcall(function() end, handler))
+				assert(n == 1 and r[1] == true)
+				n, r = pack(xpcall(error, handler, 'boom', 0))
+				assert(n == 2 and r[1] == false and r[2] == 'handled boom')
+				-- Error values keep their type, and the innermost handler takes the error.
+				local value = {}
+				n, r = pack(xpcall(error, function(e) return e end, value))
+				assert(n == 2 and r[2] == value)
+				n, r = pack(xpcall(function() return xpcall(error, handler, 'in', 0) end, function() return 'outer' end))
+				assert(n == 3 and r[1] == true and r[2] == false and r[3] == 'handled in')
+				-- Calling what is not a function is an error of the call; a handler that is none is one of xpcall.
+				assert(select(2, xpcall(nil, handler)):find('^handled attempt to call a nil value'))
+				assert(not pcall(xpcall, function() end) and not pcall(xpcall, function() end, 'text'))
+				-- Yielding inside, then returning or failing.
+				local thread = coroutine.create(function(...)
+					local ok, sum = xpcall(function(a) return a + coroutine.yield('first') end, handler, ...)
+					assert(ok and sum == 5)
+					return xpcall(function() coroutine.yield('second') error('late', 0) end, handler)
+				end)
+				assert(select(2, coroutine.resume(thread, 2)) == 'first')
+				assert(select(2, coroutine.resume(thread, 3)) == 'second')
+				n, r = pack(coroutine.resume(thread))
+				assert(n == 3 and r[1] == true and r[2] == false and r[3] == 'handled late')
+				return 'same'
+			)",
+																   result),
+							result);
+			CHECK(result == "same");
+			scene.OnRuntimeStop();
+		}
+	}
+
 	TEST_CASE("Scripts cannot reach the debug library that would remove the instruction limit")
 	{
 		Scene scene;

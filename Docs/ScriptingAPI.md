@@ -131,8 +131,8 @@ the line it reached.
   responding.
 
 Also not limited: time inside a C function (a slow `string.find` pattern), and how much one allocates; `__gc` finalizers; and, as
-Lua keeps hooks off after this error until a `pcall` restores them, an `xpcall` message handler the stop itself calls and the
-`__close` of a coroutine it ended. Coroutines that end within 256 instructions charge nothing themselves, so a loop of them runs
+Lua keeps hooks off after this error until a `pcall` restores them, the `__close` of a coroutine it ended. For the same reason
+the message handler of an `xpcall` does not run for this error: `xpcall` returns it as it is. Coroutines that end within 256 instructions charge nothing themselves, so a loop of them runs
 longer than the limit says, though only the loop's own count from ending.
 
 ## Math types

@@ -67,6 +67,7 @@ namespace Suevite {
 		// Coroutines copy this space from the main state, so the hook reaches the budget from any of them.
 		*static_cast<ScriptCallBudget**>(lua_getextraspace(m_State)) = this;
 		lua_sethook(m_State, &OnInstructions, LUA_MASKCOUNT, m_HookPeriod);
+		lua_register(m_State, "xpcall", &ProtectedCall);
 	}
 
 	void ScriptCallBudget::Enter()
@@ -124,6 +125,44 @@ namespace Suevite {
 		lua_pushstring(state, budget.m_Stop);
 		lua_concat(state, 2);
 		lua_error(state);
+	}
+
+	// Lua runs a message handler before anything unwinds, so for the stop's own error hooks are still off, and a handler that
+	// never returned would hang the host. The call has failed whatever the handler would say.
+	int ScriptCallBudget::HandleMessage(lua_State* state)
+	{
+		const ScriptCallBudget& budget = **static_cast<ScriptCallBudget**>(lua_getextraspace(state));
+		if (budget.IsSpent())
+			return 1;
+		lua_pushvalue(state, lua_upvalueindex(1));
+		lua_insert(state, 1);
+		lua_call(state, 1, 1);
+		return 1;
+	}
+
+	// luaB_xpcall of Lua's lbaselib.c, with the script's handler behind HandleMessage.
+	int ScriptCallBudget::ProtectedCall(lua_State* state)
+	{
+		const int count = lua_gettop(state);
+		luaL_checktype(state, 2, LUA_TFUNCTION);
+		lua_pushvalue(state, 2);
+		lua_pushcclosure(state, &HandleMessage, 1);
+		lua_replace(state, 2);
+		lua_pushboolean(state, 1);
+		lua_pushvalue(state, 1);
+		lua_rotate(state, 3, 2);
+		const int status = lua_pcallk(state, count - 2, LUA_MULTRET, 2, 2, &FinishProtectedCall);
+		return FinishProtectedCall(state, status, 2);
+	}
+
+	// extra: the function and its handler, which stay below the results.
+	int ScriptCallBudget::FinishProtectedCall(lua_State* state, int status, lua_KContext extra)
+	{
+		if (status == LUA_OK || status == LUA_YIELD)
+			return lua_gettop(state) - static_cast<int>(extra);
+		lua_pushboolean(state, 0);
+		lua_pushvalue(state, -2);
+		return 2;
 	}
 
 	namespace {
