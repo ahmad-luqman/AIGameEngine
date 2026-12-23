@@ -1,4 +1,5 @@
 #include "EditorContext.h"
+#include "AutomationTestUtils.h"
 #include "TestUtils.h"
 
 #include <Suevite/Automation/CommandSchema.h>
@@ -383,4 +384,31 @@ TEST_CASE("Editor UI rect gesture cancellation restores all fields and completed
 	CHECK(test.History.GetSize() == count + 1);
 	REQUIRE(test.History.Undo(test.Restore()));
 	CHECK(test.Session.GetScene()->GetEntityByUUID(id).GetComponent<UIRectComponent>() == initial);
+}
+
+TEST_CASE("The editor shows what a delete warns about")
+{
+	SueviteTest::TempProject project("EditorDeleteWarnings");
+	EditorFixture test;
+	const auto saveStartScene = [&test]() {
+		test.Run("scene.save", { { "path", "Assets/Maps/Start.bscene" } });
+		test.Run("project.set", { { "startScene", "Assets/Maps/Start.bscene" } });
+	};
+	for (const bool folder : { false, true })
+	{
+		CAPTURE(folder);
+		saveStartScene();
+		CHECK(test.Context.DeleteAsset(folder ? "Assets/Maps" : "Assets/Maps/Start.bscene", folder));
+		CHECK(SueviteTest::Contains(test.Context.StatusMessage, "start scene"));
+		CHECK(test.Context.StatusIsError);
+		CHECK_FALSE(FileSystem::Exists(Project::ResolvePath("Assets/Maps/Start.bscene")));
+	}
+
+	// Nothing to warn about, and a delete that fails.
+	test.Run("asset.create_folder", { { "path", "Assets/Empty" } });
+	CHECK(test.Context.DeleteAsset("Assets/Empty", true));
+	CHECK(test.Context.StatusMessage == "Deleted Assets/Empty");
+	CHECK_FALSE(test.Context.StatusIsError);
+	CHECK_FALSE(test.Context.DeleteAsset("Assets/Empty", true));
+	CHECK(test.Context.StatusIsError);
 }
