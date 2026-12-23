@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Rendering"))
 from LocalShadows import read_png
 from EditorUndoSelection import check_undo_selection
 from EditorPostProcess import check_post_process
+from EditorPlayControls import check_play_controls
 from EditorProjectSettings import check_project_settings
 from EditorGameView import check_game_view
 from EditorThumbnails import EXPECTED_ERRORS, check_thumbnails
@@ -249,6 +250,7 @@ def main():
                     check_post_process(call, require, output)
                     check_game_view(call, require, output)
                     check_thumbnails(call, require, output, temp)
+                    check_play_controls(call, require, output, temp)
                     check_project_settings(call, require, output)
                     check_ui(call, require, output)
                     check_animation_authoring(call, require, output)

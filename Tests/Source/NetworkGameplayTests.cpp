@@ -1012,17 +1012,26 @@ TEST_SUITE("Network")
 		const std::string hash = Run(registry, session, "scene.hash")["hash"];
 		CHECK(Run(registry, session, "scene.hash", { { "client", 1 } })["hash"] == hash);
 		CHECK(Run(registry, session, "scene.hash", { { "client", 2 }, { "expectHash", hash } })["hash"] == hash);
-		// Paused, the play scene runs no frame and neither do its clients; a Step advances them together.
+		// Paused, the host's frames (the editor's) run neither the play scene nor its clients; a step advances them together.
 		session.SetPaused(true);
 		const uint64_t hostFrame = session.GetScene()->GetFrameCount();
 		const uint64_t clientFrame = session.GetNetworkClient(1)->GetFrameCount();
-		Run(registry, session, "play.step", { { "frames", 30 } });
+		const auto runHostFrames = [&session](int frames) {
+			for (int i = 0; i < frames; i++)
+				session.UpdatePlayScene(1.0f / 60.0f);
+		};
+		runHostFrames(30);
 		CHECK(session.GetScene()->GetFrameCount() == hostFrame);
 		CHECK(session.GetNetworkClient(1)->GetFrameCount() == clientFrame);
+		// The editor's Step button.
 		session.GetScene()->Step(1);
-		Run(registry, session, "play.step", { { "frames", 3 } });
+		runHostFrames(3);
 		CHECK(session.GetScene()->GetFrameCount() == hostFrame + 1);
 		CHECK(session.GetNetworkClient(1)->GetFrameCount() == clientFrame + 1);
+		Run(registry, session, "play.step", { { "frames", 3 } });
+		CHECK(session.IsPaused());
+		CHECK(session.GetScene()->GetFrameCount() == hostFrame + 4);
+		CHECK(session.GetNetworkClient(1)->GetFrameCount() == clientFrame + 4);
 		session.SetPaused(false);
 		CHECK(Run(registry, session, "net.status", { { "client", 1 } })["state"] == "Connected");
 		// net.command reads (or changes) a client's scene.

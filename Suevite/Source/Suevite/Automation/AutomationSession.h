@@ -26,6 +26,7 @@ namespace Suevite {
 	class Project;
 	class Scene;
 	class SimulatedNetwork;
+	enum class RendererDebugView;
 	struct CommandInfo;
 
 	// Whether changed scripts were hot reloaded.
@@ -141,10 +142,11 @@ namespace Suevite {
 		void StopPlay();
 		bool IsPlaying() const;
 		bool IsSimulating() const;
-		// Advances the play scene by whole fixed frames (deterministic).
+		// Advances the play scene by whole fixed frames (deterministic). A paused scene runs them too and stays paused.
 		void Step(uint32_t frames, float frameTime);
 		// Pauses or resumes the play scene (the editor's Pause button); no-op when not playing or unchanged.
 		void SetPaused(bool paused);
+		bool IsPaused() const;
 
 		// --- Network sessions (net.*) -----------------------------------------------------------------
 		// The play scene's scripts start sessions (Lua Network.Host, Network.Connect) over the session's in-process network
@@ -290,6 +292,11 @@ namespace Suevite {
 		// Returns the recorded events and stops recording.
 		nlohmann::json StopRecording();
 
+		// What captures (Screenshot) and the editor's scene view show instead of the lit image. For the session: never saved,
+		// and kept through scene changes and Play.
+		RendererDebugView GetDebugView() const { return m_DebugView; }
+		void SetDebugView(RendererDebugView view) { m_DebugView = view; }
+
 		// --- Host capabilities ----------------------------------------------------------------------
 		// Renders the current scene to a PNG. Unset in headless hosts.
 		std::function<bool(const std::filesystem::path& path, uint32_t width, uint32_t height, std::string& outError)> Screenshot;
@@ -364,6 +371,8 @@ namespace Suevite {
 		// must not look like the watched one (an expired pointer locks to null).
 		std::weak_ptr<Project> m_WatchedProject;
 		Scope<SimulatedNetwork> m_Network;
+		// None (the enum is only declared here).
+		RendererDebugView m_DebugView{};
 		std::vector<Ref<Scene>> m_NetworkClients;
 		size_t m_InputPeer = 0;
 		std::vector<std::pair<size_t, std::vector<std::string>>> m_EndedClientErrors;

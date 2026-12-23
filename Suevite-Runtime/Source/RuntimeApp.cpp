@@ -183,13 +183,10 @@ namespace Suevite {
 			return nullptr;
 		}
 		const std::string debugView = commandLine.GetValue("debug-view").value_or("None");
-		if (debugView == "SSAO")
-			options.DebugView = RendererDebugView::SSAO;
-		else if (debugView == "Normals")
-			options.DebugView = RendererDebugView::Normals;
-		else if (debugView == "Depth")
-			options.DebugView = RendererDebugView::Depth;
-		else if (debugView != "None")
+		const auto debugViewName = std::ranges::find(RendererDebugViewNames, debugView);
+		if (debugViewName != std::end(RendererDebugViewNames))
+			options.DebugView = static_cast<RendererDebugView>(debugViewName - std::begin(RendererDebugViewNames));
+		else
 		{
 			// An error, not a warning: a typo would otherwise silently test the lit image instead.
 			SV_CORE_CRITICAL("Unknown --debug-view '{}' (valid: None, SSAO, Normals, Depth)", debugView);

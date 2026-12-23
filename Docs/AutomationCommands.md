@@ -512,6 +512,35 @@ Compresses an 8-bit PNG/JPEG/TGA/BMP source to a separate KTX2/BC7 asset with mi
 
 </details>
 
+### `asset.create_folder`
+
+Creates a folder under Assets/, with any missing folders above it. Fails when something already has that name. Commands that write files create their folders themselves.
+
+| Parameter | Type / description |
+|-----------|--------------------|
+| `path` | folder path under Assets/ |
+
+<details><summary>Parameter JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "path": {
+      "description": "folder path under Assets/",
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "path"
+  ],
+  "type": "object"
+}
+```
+
+</details>
+
 ### `asset.delete`
 
 Deletes one asset file and its .meta identity. Existing UUID references become unresolved; deleting the project's start scene or icon is reported in warnings. Stop Play or Simulate first.
@@ -530,6 +559,48 @@ Deletes one asset file and its .meta identity. Existing UUID references become u
       "description": "asset path",
       "minLength": 1,
       "type": "string"
+    }
+  },
+  "required": [
+    "path"
+  ],
+  "type": "object"
+}
+```
+
+</details>
+
+### `asset.delete_folder`
+
+Deletes a folder under Assets/; one that is not empty needs recursive, which deletes every file in it with its .meta identity and cannot be undone. Returns the removed files. References to them become unresolved, as after asset.delete, with the same warnings. Stop Play or Simulate first.
+
+| Parameter | Type / description |
+|-----------|--------------------|
+| `path` | folder path under Assets/ |
+| `recursive` | bool: delete everything in the folder (default false) |
+
+<details><summary>Parameter JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "path": {
+      "description": "folder path under Assets/",
+      "minLength": 1,
+      "type": "string"
+    },
+    "recursive": {
+      "anyOf": [
+        {
+          "description": "bool: delete everything in the folder (default false)",
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "bool: delete everything in the folder (default false)"
     }
   },
   "required": [
@@ -2504,9 +2575,9 @@ Describes the network session of the playing scene, or of an in-process client: 
 
 ## play
 
-### `play.start`
+### `play.pause`
 
-Starts play mode on a copy of the scene (scripts, physics, audio run).
+Pauses Play or Simulate (the editor's Pause). play.step still runs its frames, and the game stays paused after them. Does nothing when already paused.
 
 <details><summary>Parameter JSON Schema</summary>
 
@@ -2521,9 +2592,60 @@ Starts play mode on a copy of the scene (scripts, physics, audio run).
 
 </details>
 
+### `play.resume`
+
+Continues a paused Play or Simulate. Does nothing when it is not paused.
+
+<details><summary>Parameter JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "required": [],
+  "type": "object"
+}
+```
+
+</details>
+
+### `play.start`
+
+Starts play mode on a copy of the scene (scripts, physics, audio run). With simulate, only physics, animation and particles run: no scripts or audio.
+
+| Parameter | Type / description |
+|-----------|--------------------|
+| `simulate` | bool: the editor's Simulate instead of Play (default false) |
+
+<details><summary>Parameter JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "simulate": {
+      "anyOf": [
+        {
+          "description": "bool: the editor's Simulate instead of Play (default false)",
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "bool: the editor's Simulate instead of Play (default false)"
+    }
+  },
+  "required": [],
+  "type": "object"
+}
+```
+
+</details>
+
 ### `play.step`
 
-Advances play mode by N fixed frames (default dt 1/60), with every in-process network client (net.connect), and reports script errors (clientScriptErrors: those of in-process clients, [{client, errors, ended}], ended for a client that ended since the last step, present when there are some) and the playing scene (which Lua Scene.Load may switch).
+Advances play mode by N fixed frames (default dt 1/60; a paused game runs them and stays paused), with every in-process network client (net.connect), and reports script errors (clientScriptErrors: those of in-process clients, [{client, errors, ended}], ended for a client that ended since the last step, present when there are some) and the playing scene (which Lua Scene.Load may switch).
 
 | Parameter | Type / description |
 |-----------|--------------------|
@@ -3860,6 +3982,38 @@ Renders the current scene like render.screenshot and compares the image with a r
 
 </details>
 
+### `render.debug_view`
+
+Gets or sets the debug view (the editor's View > Debug View) that the scene view, render.screenshot and render.compare show, and returns {view}. The Game view never shows one. It belongs to the session and is not saved.
+
+| Parameter | Type / description |
+|-----------|--------------------|
+| `view` | what to show instead of the lit image; omit to only read it |
+
+<details><summary>Parameter JSON Schema</summary>
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "view": {
+      "description": "what to show instead of the lit image; omit to only read it",
+      "enum": [
+        "None",
+        "SSAO",
+        "Normals",
+        "Depth"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [],
+  "type": "object"
+}
+```
+
+</details>
+
 ### `render.screenshot`
 
 Renders the current scene from its primary camera (the editor camera when the scene has none), with its game UI, to a PNG (editor / GPU hosts only). The editor's debug view applies; editor.game_view's path never uses one and fails without a primary camera.
@@ -4180,7 +4334,7 @@ Hash of the current scene state (the play copy while playing), or of an in-proce
 
 ### `scene.info`
 
-Summary of the open scene: name, path, entity count, state, unsaved changes, undefined physics layers, animation authoring warnings and the physics step (fixedTimestep: the step in use; fixedTimestepOverride: the scene's own step, or null). With assertNoAnimationWarnings the command fails when there are animation authoring warnings, naming them.
+Summary of the open scene: name, path, entity count, state (playing, also true in Simulate; simulating; paused), unsaved changes, undefined physics layers, animation authoring warnings and the physics step (fixedTimestep: the step in use; fixedTimestepOverride: the scene's own step, or null). With assertNoAnimationWarnings the command fails when there are animation authoring warnings, naming them.
 
 | Parameter | Type / description |
 |-----------|--------------------|

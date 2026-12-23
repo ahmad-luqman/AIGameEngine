@@ -45,6 +45,8 @@ namespace Suevite {
 		Normals,
 		Depth
 	};
+	// By value: --debug-view, render.debug_view and the editor's View menu.
+	inline constexpr const char* RendererDebugViewNames[] = { "None", "SSAO", "Normals", "Depth" };
 
 	// Per-scene renderer configuration (serialized with the scene).
 	struct RendererSettings

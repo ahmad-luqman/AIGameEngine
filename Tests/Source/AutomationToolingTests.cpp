@@ -955,6 +955,83 @@ TEST_SUITE("Automation")
 		CHECK(RunError(registry, session, "assert.component", { { "entity", "Door" }, { "component", "Joint" }, { "exists", false }, { "fields", json::object() } }) == "'fields' cannot be checked with exists=false");
 	}
 
+	TEST_CASE("play.start simulates, and play.pause stops the game while play.step still runs its frames")
+	{
+		CommandRegistry registry;
+		AutomationSession session;
+		Run(registry, session, "scene.new", { { "empty", true } });
+		AddFallingBall(*session.GetEditScene());
+		CHECK(RunError(registry, session, "play.pause") == "not playing (use play.start)");
+		CHECK(RunError(registry, session, "play.resume") == "not playing (use play.start)");
+
+		CHECK(Run(registry, session, "play.start", { { "simulate", true } }) == json{ { "playing", true }, { "simulating", true } });
+		CHECK(session.IsSimulating());
+		CHECK(Contains(RunError(registry, session, "lua.exec", { { "code", "return 1" } }), "not playing"));
+		Run(registry, session, "play.step", { { "frames", 2 } });
+
+		CHECK(Run(registry, session, "play.pause")["paused"] == true);
+		CHECK(Run(registry, session, "play.pause")["paused"] == true);
+		json info = Run(registry, session, "scene.info");
+		CHECK(info["playing"] == true);
+		CHECK(info["simulating"] == true);
+		CHECK(info["paused"] == true);
+		// The host's own frames (the editor's) wait.
+		session.UpdatePlayScene(SueviteTest::Step);
+		CHECK(session.GetScene()->GetFrameCount() == 2);
+		CHECK(Run(registry, session, "play.step", { { "frames", 3 } })["frame"] == 5);
+		CHECK(session.IsPaused());
+		session.UpdatePlayScene(SueviteTest::Step);
+		CHECK(session.GetScene()->GetFrameCount() == 5);
+
+		CHECK(Run(registry, session, "play.resume")["paused"] == false);
+		session.UpdatePlayScene(SueviteTest::Step);
+		CHECK(session.GetScene()->GetFrameCount() == 6);
+		// A pause ends with its session.
+		Run(registry, session, "play.pause");
+		Run(registry, session, "play.stop");
+		CHECK_FALSE(session.IsPaused());
+		CHECK(Run(registry, session, "play.start") == json{ { "playing", true }, { "simulating", false } });
+		CHECK(Run(registry, session, "scene.info")["paused"] == false);
+		Run(registry, session, "play.stop");
+	}
+
+	TEST_CASE("Stepping a paused game runs exactly the frames an unpaused one does")
+	{
+		CommandRegistry registry;
+		AutomationSession session;
+		Run(registry, session, "scene.new", { { "empty", true } });
+		AddFallingBall(*session.GetEditScene());
+		std::string hashes[2];
+		for (const bool paused : { false, true })
+		{
+			Run(registry, session, "play.start");
+			if (paused)
+				Run(registry, session, "play.pause");
+			hashes[paused ? 1 : 0] = Run(registry, session, "play.step", { { "frames", 30 }, { "hash", true } })["stateHash"];
+			Run(registry, session, "play.stop");
+		}
+		CHECK(hashes[0] == hashes[1]);
+	}
+
+	TEST_CASE("render.debug_view belongs to the session and outlives Play")
+	{
+		CommandRegistry registry;
+		AutomationSession session;
+		CHECK(Run(registry, session, "render.debug_view") == json{ { "view", "None" } });
+		for (const char* view : RendererDebugViewNames)
+		{
+			CHECK(Run(registry, session, "render.debug_view", { { "view", view } })["view"] == view);
+			CHECK(Run(registry, session, "render.debug_view")["view"] == view);
+		}
+		CHECK(session.GetDebugView() == RendererDebugView::Depth);
+		CHECK_FALSE(RunError(registry, session, "render.debug_view", { { "view", "Wireframe" } }).empty());
+		CHECK(session.GetDebugView() == RendererDebugView::Depth);
+		Run(registry, session, "scene.new", { { "empty", true } });
+		Run(registry, session, "play.start");
+		Run(registry, session, "play.stop");
+		CHECK(session.GetDebugView() == RendererDebugView::Depth);
+	}
+
 	TEST_CASE("render.compare renders through the host and compares with the reference")
 	{
 		SueviteTest::TempProject project("RenderCompare");

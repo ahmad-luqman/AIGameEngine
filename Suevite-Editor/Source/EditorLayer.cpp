@@ -655,6 +655,12 @@ namespace Suevite {
 								 return result;
 							 } });
 
+		m_Commands.Register({ "editor.clear_thumbnails", "Deletes the cached content-browser previews (the content browser's Clear Thumbnail Cache); they are made again when needed.", EditorCommandSchemas::ClearThumbnails(), [this](AutomationSession&, const nlohmann::json&) {
+								 // Done before the next frame's ImGui pass: this frame may already draw the textures it frees.
+								 m_Thumbnails->RequestClear(true);
+								 return nlohmann::json::object();
+							 } });
+
 		m_Commands.Register({ "editor.material_preview", "Renders an entity's Material component on a sphere (the inspector's preview) to a PNG.", EditorCommandSchemas::MaterialPreview(), [this](AutomationSession& session, const nlohmann::json& params) {
 								 const UUID id = m_Commands.Execute(session, "entity.get", { { "entity", params["entity"] } })["ID"].get<uint64_t>();
 								 const Entity entity = session.GetScene()->GetEntityByUUID(id);
@@ -1014,7 +1020,6 @@ namespace Suevite {
 				m_WaitingHistory = m_History;
 			m_History.Reset(std::move(state));
 		}
-		m_Paused = false;
 	}
 
 	bool EditorLayer::PrepareCaptureRenderer(uint32_t width, uint32_t height, float scale, std::string& error)
@@ -1056,7 +1061,7 @@ namespace Suevite {
 			return false;
 
 		// The Game view never shows the editor's debug view; the other captures show the scene view's.
-		const RendererDebugView debugView = view == CaptureView::GameView ? RendererDebugView::None : m_DebugView;
+		const RendererDebugView debugView = view == CaptureView::GameView ? RendererDebugView::None : m_Session.GetDebugView();
 		{
 			const ScopedDebugView scopedDebugView(scene, debugView);
 			// Debug lines belong to the viewport frame; the scene view's capture adds its editor helpers.
@@ -1086,13 +1091,8 @@ namespace Suevite {
 			FinishGizmo(false);
 		m_Context.FinishFieldEdit();
 		m_Context.CommitHistory();
-		std::string error;
-		if (!m_Session.StartPlay(error, simulate))
-		{
-			m_Context.SetStatus(error, true);
+		if (!m_Context.Execute("play.start", { { "simulate", simulate } }))
 			return;
-		}
-		m_Paused = false;
 		m_Context.SetStatus(simulate ? "Simulating (physics only)" : "Playing", false);
 		if (!simulate)
 			StartPlayNetwork();
@@ -1137,7 +1137,6 @@ namespace Suevite {
 	void EditorLayer::Stop()
 	{
 		m_Session.StopPlay();
-		m_Paused = false;
 	}
 
 	bool EditorLayer::RestoreState(nlohmann::json& state, std::string& error)
@@ -1334,8 +1333,7 @@ namespace Suevite {
 			Scene& scene = *m_Session.GetScene();
 			m_Session.RecordViewChange();
 			// With the in-process network clients (net.connect), as play.step steps them.
-			if (!m_Paused || scene.IsPaused())
-				m_Session.UpdatePlayScene(ts);
+			m_Session.UpdatePlayScene(ts);
 			if (scene.IsQuitRequested())
 			{
 				Stop();
@@ -1500,7 +1498,7 @@ namespace Suevite {
 		// UI components show in the scene view outside Play, so layouts can be authored without playing (built
 		// empty in debug views, so the UI bounds overlay still gets this frame's canvas). In Play the game UI,
 		// including the scripts' immediate-mode UI, belongs to the Game view.
-		m_UIFrame.Build(m_DebugView == RendererDebugView::None && !playing ? &scene : nullptr, m_ViewportSize, false);
+		m_UIFrame.Build(m_Session.GetDebugView() == RendererDebugView::None && !playing ? &scene : nullptr, m_ViewportSize, false);
 		// As in the runtime, the game UI shows with or without a camera (a menu scene may have none).
 		m_GameUIFrame.Build(&scene, glm::max(m_GameImageSize, glm::vec2(1.0f)), playing);
 
@@ -1525,7 +1523,7 @@ namespace Suevite {
 		m_Renderer->SetRenderScale(ActiveRenderScale(&scene));
 		m_Renderer->SetDynamicResolution(ActiveDynamicResolution(&scene));
 		m_Renderer->SetViewportSize(width, height);
-		scene.GetRendererSettings().DebugView = m_DebugView;
+		scene.GetRendererSettings().DebugView = m_Session.GetDebugView();
 		// The script lines switch is independent of the editor helpers'.
 		if (m_ViewportSettings.Options().DebugLines)
 			DebugDraw::AddLines(scriptLines);
@@ -1891,12 +1889,10 @@ namespace Suevite {
 				ExecuteAndWarn("asset.refresh");
 			if (ImGui::BeginMenu("Debug View"))
 			{
-				const char* names[] = { "None", "SSAO", "Normals", "Depth" };
-				for (int i = 0; i < 4; i++)
-				{
-					if (ImGui::MenuItem(names[i], nullptr, static_cast<int>(m_DebugView) == i))
-						m_DebugView = static_cast<RendererDebugView>(i);
-				}
+				const char* current = RendererDebugViewNames[static_cast<size_t>(m_Session.GetDebugView())];
+				for (const char* name : RendererDebugViewNames)
+					if (ImGui::MenuItem(name, nullptr, name == current))
+						m_Context.Execute("render.debug_view", { { "view", name } });
 				ImGui::EndMenu();
 			}
 			// A project setting (it ships with the game), so it goes through project.set like any other.
@@ -2002,13 +1998,11 @@ namespace Suevite {
 			if (ImGui::Button("Stop", ImVec2(buttonWidth, 0.0f)))
 				Stop();
 			ImGui::SameLine();
-			if (ImGui::Button(m_Paused ? "Resume" : "Pause", ImVec2(buttonWidth, 0.0f)))
-			{
-				m_Paused = !m_Paused;
-				m_Session.SetPaused(m_Paused);
-			}
+			const bool paused = m_Session.IsPaused();
+			if (ImGui::Button(paused ? "Resume" : "Pause", ImVec2(buttonWidth, 0.0f)))
+				m_Context.Execute(paused ? "play.resume" : "play.pause");
 			ImGui::SameLine();
-			ImGui::BeginDisabled(!m_Paused);
+			ImGui::BeginDisabled(!paused);
 			if (ImGui::Button("Step", ImVec2(buttonWidth, 0.0f)))
 				m_Session.GetScene()->Step(1);
 			ImGui::EndDisabled();
@@ -2390,7 +2384,7 @@ namespace Suevite {
 			const char* badge = nullptr;
 			if (!IsGameRunning())
 				badge = m_Session.IsSimulating() ? "Simulating (scripts off)" : "Edit mode";
-			else if (m_Paused)
+			else if (m_Session.IsPaused())
 				badge = "Paused";
 			if (badge)
 			{

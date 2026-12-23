@@ -223,5 +223,17 @@
 	{ "id": "net-disconnect-client", "command": "net.disconnect", "params": { "client": 1 } },
 	{ "id": "net-leave-frames", "command": "play.step", "params": { "frames": 5, "assertNoErrors": true } },
 	{ "id": "net-left", "command": "lua.exec", "params": { "code": "NetworkProbe.CheckLeft()" } },
-	{ "id": "net-stop", "command": "play.stop" }
+	{ "id": "net-stop", "command": "play.stop" },
+	{ "id": "simulate-start", "command": "play.start", "params": { "simulate": true } },
+	{ "id": "simulate-no-scripts", "command": "lua.exec", "params": { "code": "return 1" }, "expectError": "not playing" },
+	{ "id": "simulate-pause", "command": "play.pause" },
+	{ "id": "simulate-paused-step", "command": "play.step", "params": { "frames": 2 } },
+	{ "id": "simulate-resume", "command": "play.resume" },
+	{ "id": "simulate-stop", "command": "play.stop" },
+	{ "id": "pause-not-playing", "command": "play.pause", "expectError": "not playing" },
+	{ "id": "debug-view", "command": "render.debug_view", "params": { "view": "Normals" } },
+	{ "id": "debug-view-reset", "command": "render.debug_view", "params": { "view": "None" } },
+	{ "id": "folder-create", "command": "asset.create_folder", "params": { "path": "Assets/FolderProbe/Inner" } },
+	{ "id": "folder-not-empty", "command": "asset.delete_folder", "params": { "path": "Assets/FolderProbe" }, "expectError": "not empty" },
+	{ "id": "folder-delete", "command": "asset.delete_folder", "params": { "path": "Assets/FolderProbe", "recursive": true } }
 ]

@@ -51,6 +51,11 @@ namespace Suevite {
 		bool Encode(const std::string& path, nlohmann::json& value, std::string& outError);
 		// Deletes one source and its identity together; never leaves a reusable orphan on success.
 		bool Remove(const std::string& path, std::string& outError);
+		// Creates a folder under Assets/, with the folders above it; fails when something has that name.
+		bool CreateFolder(const std::string& path, std::string& outError);
+		// Deletes a folder under Assets/ and, with `recursive`, everything in it (links in it, not what they lead to). outRemoved
+		// lists the files that are gone, also after a failure part way. Identities follow at the next Refresh.
+		bool RemoveFolder(const std::string& path, bool recursive, std::vector<std::string>& outRemoved, std::string& outError);
 		bool ValidateMove(const std::string& from, const std::string& to, std::string& outError) const;
 		bool Move(const std::string& from, const std::string& to, std::string& outError);
 

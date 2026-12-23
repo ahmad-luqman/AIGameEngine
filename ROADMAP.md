@@ -101,8 +101,6 @@ agent claim that is Suevite's reason to exist.
 ### Agent sight and parity — M
 - `render.*` in the headless CLI (an offscreen device when a GPU is present), so an agent sees the frame it stepped to
   without the editor, and images returned over MCP, not only paths.
-- The four GUI-only actions in the API: Simulate, Pause, Debug View, and folder create/delete. AGENTS.md promises the
-  GUI cannot do anything the API cannot.
 - A token for the editor's automation server (written to the user data directory, required in the first frame), as
   PR #74 closed non-JSON connections but added no authentication.
 

@@ -1325,7 +1325,7 @@ namespace Suevite {
 				return SceneSerializer::SerializeScene(RequireScene(session));
 			});
 
-			Add(registry, "scene.info", "Summary of the open scene: name, path, entity count, state, unsaved changes, undefined physics layers, animation authoring warnings and the physics step (fixedTimestep: the step in use; fixedTimestepOverride: the scene's own step, or null). With assertNoAnimationWarnings the command fails when there are animation authoring warnings, naming them.", Schema::Object({ { "assertNoAnimationWarnings", Schema::Nullable(Schema::Boolean("bool: fail the command when an entity has animation authoring warnings")) } }), [](AutomationSession& session, const json& params) {
+			Add(registry, "scene.info", "Summary of the open scene: name, path, entity count, state (playing, also true in Simulate; simulating; paused), unsaved changes, undefined physics layers, animation authoring warnings and the physics step (fixedTimestep: the step in use; fixedTimestepOverride: the scene's own step, or null). With assertNoAnimationWarnings the command fails when there are animation authoring warnings, naming them.", Schema::Object({ { "assertNoAnimationWarnings", Schema::Nullable(Schema::Boolean("bool: fail the command when an entity has animation authoring warnings")) } }), [](AutomationSession& session, const json& params) {
 				Scene& scene = RequireScene(session);
 				const bool assertClean = OptionalBool(params, "assertNoAnimationWarnings", false);
 				json animationWarnings = json::array();
@@ -1348,6 +1348,8 @@ namespace Suevite {
 					{ "path", session.GetScenePath() },
 					{ "entities", scene.GetEntityCount() },
 					{ "playing", session.IsPlaying() },
+					{ "simulating", session.IsSimulating() },
+					{ "paused", session.IsPaused() },
 					{ "dirty", session.IsDirty() },
 					{ "animationWarnings", animationWarnings },
 					{ "unknownPhysicsLayers", UnknownPhysicsLayersJson(scene, ActivePhysicsLayers()) },
@@ -1953,6 +1955,46 @@ namespace Suevite {
 					warnings.push_back("this was the project's icon; set another with project.set icon (\"\" for none)");
 				// Instances of a deleted prefab keep their state; each one is reported.
 				AddPrefabMerges(result, warnings, session.OnFileWritten(path));
+				if (!warnings.empty())
+					result["warnings"] = std::move(warnings);
+				return result; }, CommandPolicy::EditBoundary);
+
+			Add(registry, "asset.create_folder", "Creates a folder under Assets/, with any missing folders above it. Fails when something already has that name. Commands that write files create their folders themselves.", Schema::Object({ { "path", Schema::String("folder path under Assets/", true) } }, { "path" }), [](AutomationSession&, const json& params) {
+				auto project = RequireProject();
+				const auto path = ProjectRelative(RequireString(params, "path"));
+				std::string error;
+				if (!project->GetAssets().CreateFolder(path, error))
+					throw CommandError(error);
+				return json{ { "path", path } };
+			});
+
+			Add(registry, "asset.delete_folder", "Deletes a folder under Assets/; one that is not empty needs recursive, which deletes every file in it with its .meta identity and cannot be undone. Returns the removed files. References to them become unresolved, as after asset.delete, with the same warnings. Stop Play or Simulate first.", Schema::Object({ { "path", Schema::String("folder path under Assets/", true) }, { "recursive", Schema::Nullable(Schema::Boolean("bool: delete everything in the folder (default false)")) } }, { "path" }), [](AutomationSession& session, const json& params) {
+				auto project = RequireProject();
+				if (session.IsPlaying())
+					throw CommandError("stop Play or Simulate before deleting assets");
+				const auto path = ProjectRelative(RequireString(params, "path"));
+				const ProjectConfig& config = project->GetConfig();
+				std::vector<std::string> removed;
+				std::string error;
+				const bool deleted = project->GetAssets().RemoveFolder(path, OptionalBool(params, "recursive", false), removed, error);
+				json warnings = json::array();
+				std::vector<FileChange> changes;
+				for (const std::string& file : removed)
+				{
+					// Read before the reload below, which forgets the identities these references resolve through.
+					if (project->GetAssets().ReferencesSource(config.StartScene, file))
+						warnings.push_back("'" + file + "' was the project's start scene; set another with project.set startScene");
+					if (project->GetAssets().ReferencesSource(config.Icon, file))
+						warnings.push_back("'" + file + "' was the project's icon; set another with project.set icon (\"\" for none)");
+					session.AcknowledgeFile(file);
+					changes.emplace_back(file, FileChangeType::Removed);
+				}
+				// Also after a failure part way: what is gone is gone.
+				const AssetReloadReport report = session.ReloadAssets(changes);
+				if (!deleted)
+					throw CommandError(error);
+				json result = { { "path", path }, { "removed", removed } };
+				AddPrefabMerges(result, warnings, report);
 				if (!warnings.empty())
 					result["warnings"] = std::move(warnings);
 				return result; }, CommandPolicy::EditBoundary);
@@ -2644,18 +2686,26 @@ namespace Suevite {
 
 		void RegisterPlay(CommandRegistry& registry)
 		{
-			Add(registry, "play.start", "Starts play mode on a copy of the scene (scripts, physics, audio run).", Schema::Object(), [](AutomationSession& session, const json&) {
+			Add(registry, "play.start", "Starts play mode on a copy of the scene (scripts, physics, audio run). With simulate, only physics, animation and particles run: no scripts or audio.", Schema::Object({ { "simulate", Schema::Nullable(Schema::Boolean("bool: the editor's Simulate instead of Play (default false)")) } }), [](AutomationSession& session, const json& params) {
 				std::string error;
-				if (!session.StartPlay(error))
+				if (!session.StartPlay(error, OptionalBool(params, "simulate", false)))
 					throw CommandError(error);
-				return json{ { "playing", true } }; }, CommandPolicy::EditBoundary);
+				return json{ { "playing", true }, { "simulating", session.IsSimulating() } }; }, CommandPolicy::EditBoundary);
+
+			for (const bool pause : { true, false })
+				Add(registry, pause ? "play.pause" : "play.resume", pause ? "Pauses Play or Simulate (the editor's Pause). play.step still runs its frames, and the game stays paused after them. Does nothing when already paused." : "Continues a paused Play or Simulate. Does nothing when it is not paused.", Schema::Object(), [pause](AutomationSession& session, const json&) {
+					if (!session.IsPlaying())
+						throw CommandError("not playing (use play.start)");
+					session.SetPaused(pause);
+					return json{ { "paused", session.IsPaused() } };
+				});
 
 			Add(registry, "play.stop", "Stops play mode and restores the edit scene.", Schema::Object(), [](AutomationSession& session, const json&) {
 				session.StopPlay();
 				return json{ { "playing", false } };
 			});
 
-			Add(registry, "play.step", "Advances play mode by N fixed frames (default dt 1/60), with every in-process network client (net.connect), and reports script errors (clientScriptErrors: those of in-process clients, [{client, errors, ended}], ended for a client that ended since the last step, present when there are some) and the playing scene (which Lua Scene.Load may switch).", Schema::Object({ { "frames", Schema::Nullable(Schema::Integer("integer (default 1)", 1, 100000)) }, { "dt", json{ { "type", "number" }, { "description", "number, seconds per frame" }, { "exclusiveMinimum", 0.0 }, { "maximum", 0.25 } } }, { "assertNoErrors", Schema::Nullable(Schema::Boolean("bool: fail the command if any script error occurred")) }, { "hash", Schema::Nullable(Schema::Boolean("bool: also return stateHash (see scene.hash)")) }, { "expectHash", Schema::String("string: fail unless the state hash after the step (which has run either way) equals this one; also returns stateHash", true) } }), [](AutomationSession& session, const json& params) {
+			Add(registry, "play.step", "Advances play mode by N fixed frames (default dt 1/60; a paused game runs them and stays paused), with every in-process network client (net.connect), and reports script errors (clientScriptErrors: those of in-process clients, [{client, errors, ended}], ended for a client that ended since the last step, present when there are some) and the playing scene (which Lua Scene.Load may switch).", Schema::Object({ { "frames", Schema::Nullable(Schema::Integer("integer (default 1)", 1, 100000)) }, { "dt", json{ { "type", "number" }, { "description", "number, seconds per frame" }, { "exclusiveMinimum", 0.0 }, { "maximum", 0.25 } } }, { "assertNoErrors", Schema::Nullable(Schema::Boolean("bool: fail the command if any script error occurred")) }, { "hash", Schema::Nullable(Schema::Boolean("bool: also return stateHash (see scene.hash)")) }, { "expectHash", Schema::String("string: fail unless the state hash after the step (which has run either way) equals this one; also returns stateHash", true) } }), [](AutomationSession& session, const json& params) {
 				if (!session.IsPlaying())
 					throw CommandError("not playing (use play.start)");
 				const uint32_t frames = static_cast<uint32_t>(OptionalInteger(params, "frames", 1, 1, 100000));
@@ -2932,6 +2982,14 @@ namespace Suevite {
 				if (!session.Screenshot(FileSystem::PathFromUtf8(path), width, height, error))
 					throw CommandError(error);
 				return json{ { "path", path } };
+			});
+
+			json debugViews = Schema::String("what to show instead of the lit image; omit to only read it");
+			debugViews["enum"] = RendererDebugViewNames;
+			Add(registry, "render.debug_view", "Gets or sets the debug view (the editor's View > Debug View) that the scene view, render.screenshot and render.compare show, and returns {view}. The Game view never shows one. It belongs to the session and is not saved.", Schema::Object({ { "view", std::move(debugViews) } }), [](AutomationSession& session, const json& params) {
+				if (const auto view = params.find("view"); view != params.end())
+					session.SetDebugView(static_cast<RendererDebugView>(std::ranges::find(RendererDebugViewNames, view->get<std::string>()) - std::begin(RendererDebugViewNames)));
+				return json{ { "view", RendererDebugViewNames[static_cast<size_t>(session.GetDebugView())] } };
 			});
 
 			Add(registry, "memory.stats", "Returns logical retained CPU asset payload bytes, requested GPU buffer bytes, and live Lua heap bytes, with process-lifetime peaks and live allocation counts. Not RSS or driver residency; excludes allocator overhead, GPU textures and render targets. Available headlessly.", Schema::Object(), [](AutomationSession&, const json&) {

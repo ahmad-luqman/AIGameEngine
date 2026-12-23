@@ -603,6 +603,11 @@ namespace Suevite {
 		PublishPlayState(paused ? PlayStateChange::Pause : PlayStateChange::Resume);
 	}
 
+	bool AutomationSession::IsPaused() const
+	{
+		return IsPlaying() && m_Scene->IsPaused();
+	}
+
 	bool AutomationSession::IsPlaying() const
 	{
 		return m_Scene && m_Scene != m_EditScene && m_Scene->IsRunning();
@@ -692,6 +697,8 @@ namespace Suevite {
 		for (uint32_t i = 0; i < frames; i++)
 		{
 			RecordViewChange();
+			if (IsPaused())
+				m_Scene->Step(1);
 			UpdatePlayScene(frameTime);
 			Input::EndFrame();
 		}
