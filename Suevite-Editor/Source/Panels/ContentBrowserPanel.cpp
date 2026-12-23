@@ -249,10 +249,14 @@ return %s
 			if (ImGui::Button("Delete"))
 			{
 				const std::string path = Project::MakeRelative(m_PendingDelete);
-				if (std::filesystem::is_directory(m_PendingDelete, error))
-					m_Context.Execute("asset.delete_folder", { { "path", path }, { "recursive", true } });
-				else
-					m_Context.Execute("asset.delete", { { "path", path } });
+				const auto result = std::filesystem::is_directory(m_PendingDelete, error) ? m_Context.Execute("asset.delete_folder", { { "path", path }, { "recursive", true } }) : m_Context.Execute("asset.delete", { { "path", path } });
+				if (result)
+				{
+					const std::string warnings = EditorContext::JoinWarnings(*result);
+					if (!warnings.empty())
+						SV_WARN("Deleted {}: {}", path, warnings);
+					m_Context.SetStatus("Deleted " + path + (warnings.empty() ? "" : ": " + warnings), !warnings.empty());
+				}
 				m_PendingDelete.clear();
 				ImGui::CloseCurrentPopup();
 			}

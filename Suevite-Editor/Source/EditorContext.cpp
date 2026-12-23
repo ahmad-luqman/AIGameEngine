@@ -6,6 +6,10 @@
 
 #include <imgui.h>
 
+#include <algorithm>
+#include <iterator>
+#include <string_view>
+
 namespace Suevite {
 
 	EditorContext::EditorContext(CommandRegistry& commands, AutomationSession& session, EditorHistory& history)
@@ -39,7 +43,9 @@ namespace Suevite {
 			CommitHistory();
 		if (History.IsActive() && command.Policy == CommandPolicy::EditBoundary)
 			throw CommandError(TransactionError());
-		if (m_UICommand && HasAutomationTransaction() && command.Policy != CommandPolicy::HistoryControl && command.Name != "editor.select" && command.Name != "editor.pick" && command.Name != "editor.box_select" && command.Name != "editor.viewport")
+		// The person at the editor may still look around while an agent's transaction is open.
+		constexpr std::string_view EditsNothing[] = { "editor.select", "editor.pick", "editor.box_select", "editor.viewport", "editor.clear_thumbnails", "render.debug_view", "asset.create_folder" };
+		if (m_UICommand && HasAutomationTransaction() && command.Policy != CommandPolicy::HistoryControl && std::ranges::find(EditsNothing, command.Name) == std::end(EditsNothing))
 			throw CommandError(TransactionError());
 		m_CommandRevision = Session.GetEditRevision();
 	}

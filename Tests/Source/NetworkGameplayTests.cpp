@@ -1030,6 +1030,8 @@ TEST_SUITE("Network")
 		CHECK(session.GetNetworkClient(1)->GetFrameCount() == clientFrame + 1);
 		Run(registry, session, "play.step", { { "frames", 3 } });
 		CHECK(session.IsPaused());
+		// A client waits with the host, so it reports the pause too.
+		CHECK(Run(registry, session, "net.command", { { "client", 1 }, { "command", "scene.info" } })["paused"] == true);
 		CHECK(session.GetScene()->GetFrameCount() == hostFrame + 4);
 		CHECK(session.GetNetworkClient(1)->GetFrameCount() == clientFrame + 4);
 		session.SetPaused(false);

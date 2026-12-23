@@ -54,8 +54,11 @@ namespace Suevite {
 		// Creates a folder under Assets/, with the folders above it; fails when something has that name.
 		bool CreateFolder(const std::string& path, std::string& outError);
 		// Deletes a folder under Assets/ and, with `recursive`, everything in it (links in it, not what they lead to). outRemoved
-		// lists the files that are gone, also after a failure part way. Identities follow at the next Refresh.
-		bool RemoveFolder(const std::string& path, bool recursive, std::vector<std::string>& outRemoved, std::string& outError);
+		// lists the files that are gone, also after a failure part way; outSkipped the entries no key can name, which go with
+		// the rest. Identities follow at the next Refresh.
+		bool RemoveFolder(const std::string& path, bool recursive, std::vector<std::string>& outRemoved, std::set<std::string>& outSkipped, std::string& outError);
+		// Whether an asset key names something in a folder. Ask while the folder exists: a disk that ignores case settles spellings.
+		bool ReferencesFolder(const std::string& key, const std::string& folder) const;
 		bool ValidateMove(const std::string& from, const std::string& to, std::string& outError) const;
 		bool Move(const std::string& from, const std::string& to, std::string& outError);
 
@@ -65,6 +68,8 @@ namespace Suevite {
 		// Replaces the index with a completed scan.
 		void SetIndex(std::map<uint64_t, std::string> paths, std::map<std::string, std::string> problems = {}, std::vector<std::string> orphans = {}, std::set<std::string> skipped = {});
 		bool CheckPath(const std::string& path, std::filesystem::path& absolute, std::string& outError, bool allowHash = false) const;
+		// CheckPath for a folder, which may be written with a trailing separator; outFolder has none.
+		bool CheckFolderPath(const std::string& path, std::filesystem::path& outFolder, std::string& outError, bool allowHash) const;
 		std::filesystem::path m_Root;
 		std::map<uint64_t, std::string> m_Paths;
 		std::map<std::string, uint64_t> m_IDs;

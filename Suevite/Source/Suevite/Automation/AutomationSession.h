@@ -371,6 +371,8 @@ namespace Suevite {
 		// must not look like the watched one (an expired pointer locks to null).
 		std::weak_ptr<Project> m_WatchedProject;
 		Scope<SimulatedNetwork> m_Network;
+		// The play scene while a SceneOverride stands in for it.
+		const Scene* m_OverriddenScene = nullptr;
 		// None (the enum is only declared here).
 		RendererDebugView m_DebugView{};
 		std::vector<Ref<Scene>> m_NetworkClients;

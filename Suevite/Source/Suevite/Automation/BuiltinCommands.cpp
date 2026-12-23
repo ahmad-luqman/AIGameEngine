@@ -1974,18 +1974,16 @@ namespace Suevite {
 					throw CommandError("stop Play or Simulate before deleting assets");
 				const auto path = ProjectRelative(RequireString(params, "path"));
 				const ProjectConfig& config = project->GetConfig();
+				const bool removesStartScene = project->GetAssets().ReferencesFolder(config.StartScene, path);
+				const bool removesIcon = project->GetAssets().ReferencesFolder(config.Icon, path);
 				std::vector<std::string> removed;
+				std::set<std::string> skipped;
 				std::string error;
-				const bool deleted = project->GetAssets().RemoveFolder(path, OptionalBool(params, "recursive", false), removed, error);
+				const bool deleted = project->GetAssets().RemoveFolder(path, OptionalBool(params, "recursive", false), removed, skipped, error);
 				json warnings = json::array();
 				std::vector<FileChange> changes;
 				for (const std::string& file : removed)
 				{
-					// Read before the reload below, which forgets the identities these references resolve through.
-					if (project->GetAssets().ReferencesSource(config.StartScene, file))
-						warnings.push_back("'" + file + "' was the project's start scene; set another with project.set startScene");
-					if (project->GetAssets().ReferencesSource(config.Icon, file))
-						warnings.push_back("'" + file + "' was the project's icon; set another with project.set icon (\"\" for none)");
 					session.AcknowledgeFile(file);
 					changes.emplace_back(file, FileChangeType::Removed);
 				}
@@ -1993,6 +1991,12 @@ namespace Suevite {
 				const AssetReloadReport report = session.ReloadAssets(changes);
 				if (!deleted)
 					throw CommandError(error);
+				if (removesStartScene)
+					warnings.push_back("it held the project's start scene; set another with project.set startScene");
+				if (removesIcon)
+					warnings.push_back("it held the project's icon; set another with project.set icon (\"\" for none)");
+				for (const std::string& entry : skipped)
+					warnings.push_back("also deleted '" + entry + "', which has no asset key as its name is not valid Unicode");
 				json result = { { "path", path }, { "removed", removed } };
 				AddPrefabMerges(result, warnings, report);
 				if (!warnings.empty())
