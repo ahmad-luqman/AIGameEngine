@@ -44,12 +44,19 @@ def check_token(temp, port, stream):
     require(json.loads(stream.readline()) == {"ok": True}, "the editor refused its own access token")
 
 
-def check_bridge(port, env):
+def check_bridge(temp, port, env):
     """scripts/mcp_editor.py finds the token; without it, or with a wrong one, nothing runs."""
     bridge = [sys.executable, str(Path(__file__).resolve().parents[2] / "scripts" / "mcp_editor.py"), "--port", str(port)]
     command = json.dumps({"command": "scene.info"}) + "\n"
     result = subprocess.run(bridge, input=command, capture_output=True, text=True, timeout=60, env=env)
     require(result.returncode == 0 and json.loads(result.stdout)["ok"], f"the bridge failed: {result.stdout}{result.stderr}")
+    # Behind another client it says that it waits, and goes on when that one leaves.
+    with socket.create_connection(("127.0.0.1", port), timeout=30) as first, first.makefile("rwb") as stream:
+        check_token(temp, port, stream)
+        waiting = subprocess.Popen(bridge, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
+        notice = waiting.stderr.readline()
+    reply, _ = waiting.communicate(command, timeout=60)
+    require("waiting for the editor" in notice and json.loads(reply)["ok"], f"the bridge did not wait its turn: {notice}{reply}")
     with tempfile.TemporaryDirectory() as empty:
         result = subprocess.run(bridge, input=command, capture_output=True, text=True, timeout=60, env=dict(env, SUEVITE_USER_DATA_DIR=empty))
     require(result.returncode == 1 and "access token" in result.stderr and not result.stdout, f"the bridge connected without a token: {result.stdout}{result.stderr}")
@@ -327,7 +334,7 @@ def main():
                 # The editor serves one connection at a time, and the stream keeps this one open until it closes too.
                 stream.close()
                 check_mcp_images(temp, port, output)
-                check_bridge(port, env)
+                check_bridge(temp, port, env)
             finally:
                 process.terminate()
                 try:

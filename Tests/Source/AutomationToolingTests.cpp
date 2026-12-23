@@ -664,8 +664,14 @@ TEST_SUITE("Automation")
 		CHECK_FALSE(server.IsRunning());
 
 		server.SetAccessToken(token.GetText(), [&](uint16_t port, std::string& outError) {
-			// Nobody can connect before the token is out.
-			CHECK_FALSE(SueviteTest::LineClient(port).IsConnected());
+			// The port is taken by now, on Linux too, where binding it is not enough: another server's start must not
+			// get as far as replacing this one's token.
+			AutomationServer rival;
+			std::string rivalError;
+			bool rivalPublished = false;
+			rival.SetAccessToken("rival", [&](uint16_t, std::string&) { rivalPublished = true; return true; });
+			CHECK_FALSE(rival.Start(port, handler, rivalError));
+			CHECK_FALSE(rivalPublished);
 			return token.Publish(port, outError);
 		});
 		REQUIRE_MESSAGE(server.Start(0, handler, error), error);
@@ -696,6 +702,17 @@ TEST_SUITE("Automation")
 			CHECK(client.ReadLine() == R"({"ok":true})");
 			CHECK(ParseJson(client.ReadLine())["handled"] == true);
 			CHECK(requests == 1);
+		}
+		{
+			// The token without its frame is refused, and stays out of the log.
+			SueviteTest::LineClient client(server.GetPort());
+			REQUIRE(client.Send(token.GetText()));
+			CHECK(ParseJson(client.ReadLine())["ok"] == false);
+			uint64_t next = 0;
+			const std::vector<LogMessage> messages = Log::GetHistory().GetMessagesSince(0, next);
+			CHECK_FALSE(messages.empty());
+			for (const LogMessage& message : messages)
+				CHECK_FALSE(Contains(message.Text, token.GetText().substr(0, 16)));
 		}
 		{
 			// More than a token's worth without a newline.

@@ -348,7 +348,7 @@ Other directories: `Docs/` (scripting API, rendering guide, generated command/co
 - **Automation first.** `CommandRegistry` (Automation/BuiltinCommands.cpp) is the API for tools and AI
   agents. The editor performs its edits through the same commands, so the GUI cannot do anything the
   API cannot. `AutomationServer` closes a connection whose first non-blank frame opens no JSON object or array, before a handler
-  sees it, so an HTTP request from a web page runs nothing, and one that does not first send the editor's access token (`AutomationToken`: new at each start, in a file only the user can read, published between bind and listen; never optional, never logged). Edit-mode scene mutations must call `AutomationSession::MarkDirty` (or `MarkEdited` in
+  sees it, so an HTTP request from a web page runs nothing, and one that does not first send the editor's access token (`AutomationToken`: new at each start, in a file only the user can read, published once the port listens and before a client is served; never optional, never logged). Edit-mode scene mutations must call `AutomationSession::MarkDirty` (or `MarkEdited` in
   built-in commands); its revision counter tells editor history which commands need capture, including
   partial edits before a failure. Commands that save/replace edit state or start/restart Play declare
   `CommandPolicy::EditBoundary`; undo/redo/transaction commands declare `HistoryControl`. Hosts:

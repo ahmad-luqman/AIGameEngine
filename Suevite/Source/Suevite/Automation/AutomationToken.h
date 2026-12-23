@@ -26,8 +26,8 @@ namespace Suevite {
 		AutomationToken& operator=(const AutomationToken&) = delete;
 
 		const std::string& GetText() const { return m_Text; }
-		// Writes the file, replacing what an editor that crashed left there. Only while holding the port, which makes the
-		// file this process's own.
+		// Writes the file, replacing what an editor that crashed left there. Only while listening on the port, which makes
+		// the file this process's own.
 		bool Publish(uint16_t port, std::string& outError);
 		// Deletes the published file, if any. Before the port is given up.
 		void Withdraw();
