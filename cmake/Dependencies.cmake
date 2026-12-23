@@ -187,6 +187,32 @@ FetchContent_Declare(enet
 	GIT_TAG 5a9c537fd464b3c6d3c55e1d3bd47588faf71b42
 	SOURCE_SUBDIR _SueviteNoCMake)
 
+# Ogg Vorbis and Opus decoding (Audio/OggDecoder). Clips can be anything a game downloads, so vorbis is pinned to master
+# after 1.3.7 for its fixes of a use-after-free in ov_pcm_page_seek, undefined shifts and unchecked allocations in the
+# codebooks, and opusfile to master after 0.12 for its unchecked allocations. Move to release tags once 1.3.8 and 0.13
+# ship. ogg, vorbis and opusfile get targets of their own below: their CMake projects look for each other installed.
+FetchContent_Declare(ogg
+	SYSTEM
+	GIT_REPOSITORY https://github.com/xiph/ogg.git
+	GIT_TAG v1.3.6
+	GIT_SHALLOW TRUE
+	SOURCE_SUBDIR _SueviteNoCMake)
+FetchContent_Declare(vorbis
+	SYSTEM
+	GIT_REPOSITORY https://github.com/xiph/vorbis.git
+	GIT_TAG 1b75110b5a2754ba1931d82dd83cb822b266a21d
+	SOURCE_SUBDIR _SueviteNoCMake)
+FetchContent_Declare(opus
+	SYSTEM
+	GIT_REPOSITORY https://github.com/xiph/opus.git
+	GIT_TAG v1.6.1
+	GIT_SHALLOW TRUE)
+FetchContent_Declare(opusfile
+	SYSTEM
+	GIT_REPOSITORY https://github.com/xiph/opusfile.git
+	GIT_TAG 6dfd29e7adb87f2e193575fc3fa88cbf1a0b27df
+	SOURCE_SUBDIR _SueviteNoCMake)
+
 # ---------------------------------------------------------------------------------------------
 # Options for CMake-based dependencies
 # ---------------------------------------------------------------------------------------------
@@ -249,9 +275,20 @@ if(MSVC)
 	set(GENERATE_DEBUG_SYMBOLS OFF CACHE BOOL "" FORCE)
 endif()
 
+# Opus reads its version from git, which fetched sources come without. Plain C everywhere: decoding is a small cost, its
+# SIMD picks one architecture where a universal macOS build has two, and the last two options clash with sanitizers and
+# with distributions that set them already.
+set(OPUS_PACKAGE_VERSION 1.6.1)
+set(OPUS_DISABLE_INTRINSICS ON CACHE BOOL "" FORCE)
+set(OPUS_INSTALL_PKG_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
+set(OPUS_INSTALL_CMAKE_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
+set(OPUS_FORTIFY_SOURCE OFF CACHE BOOL "" FORCE)
+set(OPUS_STACK_PROTECTOR OFF CACHE BOOL "" FORCE)
+
 FetchContent_MakeAvailable(VulkanHeaders)
 FetchContent_MakeAvailable(glfw glm nvrhi spdlog entt json jolt sol2 doctest
-	lua imgui imguizmo miniaudio cgltf stb fsr1 meshoptimizer bc7enc basisu zstd enet)
+	lua imgui imguizmo miniaudio cgltf stb fsr1 meshoptimizer bc7enc basisu zstd enet
+	ogg vorbis opus opusfile)
 # A universal macOS build (CMAKE_OSX_ARCHITECTURES with arm64 and x86_64) takes Jolt's arm64 branch, which sets no x86
 # flags, so the x86-64 half would get SSE2 only. SSE4.2 and POPCNT are what Jolt's own Xcode builds give it, and every Mac
 # the deployment target allows has them; PUBLIC, since Jolt's headers pick its SIMD paths from them (Core.h).
@@ -328,6 +365,45 @@ if(WIN32)
 else()
 	target_compile_definitions(SueviteEnet PRIVATE HAS_FCNTL=1 HAS_POLL=1 HAS_GETADDRINFO=1 HAS_GETNAMEINFO=1 HAS_INET_PTON=1
 		HAS_INET_NTOP=1 HAS_MSGHDR_FLAGS=1 HAS_SOCKLEN_T=1)
+endif()
+
+# libogg, and libvorbis with vorbisfile but without its encoder's setup (the rest of the encoder is tied to the decoder).
+# On systems other than Windows and macOS ogg.h includes a header that its configure step writes.
+set(INCLUDE_INTTYPES_H 1)
+set(INCLUDE_STDINT_H 1)
+set(INCLUDE_SYS_TYPES_H 1)
+foreach(bits 16 32 64)
+	set(SIZE${bits} int${bits}_t)
+	set(USIZE${bits} uint${bits}_t)
+endforeach()
+configure_file("${ogg_SOURCE_DIR}/include/ogg/config_types.h.in" "${CMAKE_BINARY_DIR}/generated/ogg/ogg/config_types.h" @ONLY)
+add_library(SueviteOgg STATIC "${ogg_SOURCE_DIR}/src/bitwise.c" "${ogg_SOURCE_DIR}/src/framing.c")
+target_include_directories(SueviteOgg SYSTEM PUBLIC "${ogg_SOURCE_DIR}/include" "${CMAKE_BINARY_DIR}/generated/ogg")
+set_target_properties(SueviteOgg PROPERTIES LINKER_LANGUAGE C POSITION_INDEPENDENT_CODE ON)
+
+set(SUEVITE_VORBIS_SOURCES analysis bitrate block codebook envelope floor0 floor1 info lookup lpc lsp mapping0 mdct psy
+	registry res0 sharedbook smallft synthesis vorbisfile window)
+list(TRANSFORM SUEVITE_VORBIS_SOURCES REPLACE "(.+)" "${vorbis_SOURCE_DIR}/lib/\\1.c")
+add_library(SueviteVorbis STATIC ${SUEVITE_VORBIS_SOURCES})
+target_include_directories(SueviteVorbis SYSTEM PUBLIC "${vorbis_SOURCE_DIR}/include" PRIVATE "${vorbis_SOURCE_DIR}/lib")
+target_link_libraries(SueviteVorbis PUBLIC SueviteOgg)
+set_target_properties(SueviteVorbis PROPERTIES LINKER_LANGUAGE C POSITION_INDEPENDENT_CODE ON)
+
+# opusfile without http.c: it only ever reads through callbacks.
+add_library(SueviteOpusFile STATIC "${opusfile_SOURCE_DIR}/src/info.c" "${opusfile_SOURCE_DIR}/src/internal.c"
+	"${opusfile_SOURCE_DIR}/src/opusfile.c" "${opusfile_SOURCE_DIR}/src/stream.c")
+target_include_directories(SueviteOpusFile SYSTEM PUBLIC "${opusfile_SOURCE_DIR}/include" "${opus_SOURCE_DIR}/include")
+target_link_libraries(SueviteOpusFile PUBLIC SueviteOgg opus)
+set_target_properties(SueviteOpusFile PROPERTIES LINKER_LANGUAGE C POSITION_INDEPENDENT_CODE ON)
+# Decoding without optimization is several times slower, which a Debug build's audio thread would feel. MSVC cannot mix
+# /O2 with the runtime checks of its Debug flags.
+if(NOT MSVC)
+	target_compile_options(opus PRIVATE $<$<CONFIG:Debug>:-O2>)
+	target_compile_options(SueviteVorbis PRIVATE $<$<CONFIG:Debug>:-O2>)
+endif()
+if(UNIX)
+	target_link_libraries(SueviteVorbis PUBLIC m)
+	target_link_libraries(SueviteOpusFile PUBLIC m)
 endif()
 
 # nvrhi's Vulkan backend uses nvrhi's common code; express that so static link order is correct on GNU ld.

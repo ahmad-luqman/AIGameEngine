@@ -61,7 +61,9 @@ target_link_libraries(Suevite
 		meshoptimizer
 		SueviteTextureCodecs
 		libzstd_static
-		SueviteEnet)
+		SueviteEnet
+		SueviteVorbis
+		SueviteOpusFile)
 
 if(WIN32)
 	# dbghelp: crash report stack traces and minidumps (Core/CrashReporter). shell32: CommandLineToArgvW (Core/Platform).

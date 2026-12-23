@@ -4,6 +4,7 @@
 #include <Suevite/Audio/AudioRules.h>
 #include <Suevite/Audio/AudioSystem.h>
 #include <Suevite/Audio/LowPassNode.h>
+#include <Suevite/Audio/OggDecoder.h>
 #include <Suevite/Audio/SourceEffectsNode.h>
 #include <Suevite/Scripting/ScriptEngine.h>
 #include <Suevite/Core/FileSystem.h>
@@ -199,6 +200,75 @@ namespace {
 		Entity m_Listener;
 	};
 
+	std::vector<uint8_t> ReadAudioData(const std::string& name)
+	{
+		const auto bytes = FileSystem::ReadBinaryFile(std::filesystem::path(SUEVITE_TEST_DATA_DIR) / "Audio" / name);
+		REQUIRE(bytes);
+		return *bytes;
+	}
+
+	// A file open in the engine's decoders, in its own channels and sample rate.
+	class OpenClip
+	{
+	public:
+		explicit OpenClip(std::span<const uint8_t> file)
+		{
+			const ma_decoder_config config = MakeDecoderConfig(0, 0);
+			m_Open = ma_decoder_init_memory(file.data(), file.size(), &config, &m_Decoder) == MA_SUCCESS;
+		}
+		~OpenClip()
+		{
+			if (m_Open)
+				ma_decoder_uninit(&m_Decoder);
+		}
+
+		OpenClip(const OpenClip&) = delete;
+		OpenClip& operator=(const OpenClip&) = delete;
+
+		bool IsOpen() const { return m_Open; }
+		uint32_t GetChannels() const { return m_Decoder.outputChannels; }
+		uint32_t GetSampleRate() const { return m_Decoder.outputSampleRate; }
+		bool Seek(uint64_t frame) { return ma_decoder_seek_to_pcm_frame(&m_Decoder, frame) == MA_SUCCESS; }
+
+		uint64_t GetLength()
+		{
+			ma_uint64 length = 0;
+			ma_decoder_get_length_in_pcm_frames(&m_Decoder, &length);
+			return length;
+		}
+
+		// Up to frames, in uneven reads. Each lands in a buffer of exactly its size, so ASan sees a frame too many.
+		std::vector<float> Read(uint64_t frames)
+		{
+			std::vector<float> samples;
+			while (frames > 0)
+			{
+				std::vector<float> block(static_cast<size_t>(std::min<uint64_t>(frames, 1777)) * GetChannels());
+				ma_uint64 read = 0;
+				ma_decoder_read_pcm_frames(&m_Decoder, block.data(), block.size() / GetChannels(), &read);
+				REQUIRE(read * GetChannels() <= block.size());
+				if (read == 0)
+					break;
+				samples.insert(samples.end(), block.begin(), block.begin() + static_cast<std::ptrdiff_t>(read * GetChannels()));
+				frames -= read;
+			}
+			return samples;
+		}
+
+	private:
+		ma_decoder m_Decoder = {};
+		bool m_Open = false;
+	};
+
+	// The frequency of a channel of a decoded tone.
+	double ClipFrequency(std::span<const float> samples, uint32_t channels, uint32_t channel, uint32_t sampleRate)
+	{
+		std::vector<float> stereo;
+		for (size_t i = channel; i < samples.size(); i += channels)
+			stereo.insert(stereo.end(), { samples[i], 0.0f });
+		return Frequency(stereo) * sampleRate / FramesPerSecond;
+	}
+
 	// Loudness of one source playing alone, e.g. at a distance.
 	float MeasureRms(const AudioSourceComponent& source, const glm::vec3& position, const glm::vec3& listenerPosition = glm::vec3(0.0f))
 	{
@@ -342,16 +412,13 @@ TEST_SUITE("Audio")
 		const std::string wav = MakeWav(0.25f);
 		std::string error;
 		CHECK(AudioEngine::CanDecode(bytesOf(wav), error));
-		for (const char* name : { "Long.flac", "Long.mp3" })
+		for (const char* name : { "Long.flac", "Long.mp3", "Vorbis.ogg", "Tone.ogg", "Tone.opus" })
 		{
-			CAPTURE(name);
+			CAPTURE(std::string(name));
 			CHECK(AudioEngine::CanDecode(read(name), error));
 		}
 		CHECK(error.empty());
 
-		// A real file: no decoder here reads Vorbis, though its container looks like one FLAC can come in.
-		CHECK_FALSE(AudioEngine::CanDecode(read("Vorbis.ogg"), error));
-		CHECK_FALSE(error.empty());
 		// A real header can promise audio that is not there, and an empty file should say so.
 		const std::string headerOnly = wav.substr(0, 44);
 		const std::vector<uint8_t> flac = read("Long.flac");
@@ -366,6 +433,140 @@ TEST_SUITE("Audio")
 			CHECK_FALSE(AudioEngine::CanDecode(bytesOf(file), error));
 			CHECK_FALSE(error.empty());
 			CHECK(error.find(reason) != std::string::npos);
+		}
+	}
+
+	TEST_CASE("Ogg Vorbis and Opus files decode to their tones, and seek")
+	{
+		// 3.5 s of 440 Hz on the left and 880 Hz on the right, at half scale.
+		for (const auto& [name, sampleRate] : { std::pair{ "Tone.ogg", 44100u }, std::pair{ "Tone.opus", 48000u } })
+		{
+			CAPTURE(std::string(name));
+			const std::vector<uint8_t> file = ReadAudioData(name);
+			OpenClip clip(file);
+			REQUIRE(clip.IsOpen());
+			CHECK(clip.GetChannels() == 2);
+			CHECK(clip.GetSampleRate() == sampleRate);
+			const uint64_t length = sampleRate * 7 / 2;
+			CHECK(clip.GetLength() == length);
+
+			const std::vector<float> samples = clip.Read(length * 2);
+			REQUIRE(samples.size() == length * 2);
+			CHECK(AllFinite(samples));
+			CHECK(ClipFrequency(samples, 2, 0, sampleRate) == doctest::Approx(440.0).epsilon(0.001));
+			CHECK(ClipFrequency(samples, 2, 1, sampleRate) == doctest::Approx(880.0).epsilon(0.001));
+			CHECK(Rms(samples, 0, 2) == doctest::Approx(0.5 / std::sqrt(2.0)).epsilon(0.03));
+
+			// Opus's decoder converges on the samples of an uninterrupted read within 80 ms rather than repeating them.
+			const uint64_t target = sampleRate * 2 + 123;
+			REQUIRE(clip.Seek(target));
+			const std::vector<float> sought = clip.Read(length);
+			REQUIRE(sought.size() == samples.size() - target * 2);
+			const size_t settled = size_t{ sampleRate } / 10 * 2;
+			float before = 0.0f;
+			float after = 0.0f;
+			for (size_t i = 0; i < sought.size(); i++)
+			{
+				float& difference = i < settled ? before : after;
+				difference = std::max(difference, std::abs(sought[i] - samples[target * 2 + i]));
+			}
+			CHECK(before < 0.1f);
+			CHECK(after < 0.005f);
+			CHECK(clip.Seek(length));
+			CHECK(clip.Read(1).empty());
+			REQUIRE(clip.Seek(0));
+			CHECK(clip.Read(length) == samples);
+		}
+	}
+
+	TEST_CASE("A chained Ogg file plays on through streams of its format and ends at one of another")
+	{
+		// Half a second of stereo at 440 Hz, of stereo at 660 Hz, and of mono. Reading the last as stereo would take a channel it
+		// does not have (Vorbis), or twice the frames asked for (Opus).
+		for (const auto& [name, sampleRate] : { std::pair{ "ChainedVorbis.ogg", 44100u }, std::pair{ "ChainedOpus.opus", 48000u } })
+		{
+			CAPTURE(std::string(name));
+			const std::vector<uint8_t> file = ReadAudioData(name);
+			OpenClip clip(file);
+			REQUIRE(clip.IsOpen());
+			CHECK(clip.GetChannels() == 2);
+			CHECK(clip.GetLength() == sampleRate);
+			for (int pass = 0; pass < 2; pass++)
+			{
+				const std::vector<float> samples = clip.Read(sampleRate * uint64_t{ 3 });
+				REQUIRE(samples.size() == sampleRate * size_t{ 2 });
+				const std::span<const float> all = samples;
+				CHECK(ClipFrequency(all.first(sampleRate / 2), 2, 0, sampleRate) == doctest::Approx(440.0).epsilon(0.005));
+				CHECK(ClipFrequency(all.last(sampleRate / 2), 2, 0, sampleRate) == doctest::Approx(660.0).epsilon(0.005));
+				CHECK(clip.Read(100).empty());
+				REQUIRE(clip.Seek(0));
+			}
+			// Straight into the stream that does not play.
+			if (clip.Seek(sampleRate + sampleRate / 4))
+				CHECK(clip.Read(1000).empty());
+		}
+	}
+
+	TEST_CASE("Damaged Ogg files play what they still hold, and never hang")
+	{
+		for (const char* name : { "Tone.ogg", "Tone.opus", "ChainedVorbis.ogg", "ChainedOpus.opus" })
+		{
+			CAPTURE(std::string(name));
+			const std::vector<uint8_t> file = ReadAudioData(name);
+			// Cut short, down to nothing but a header.
+			for (size_t size = 1; size < file.size(); size += 211)
+			{
+				CAPTURE(size);
+				OpenClip clip(std::span(file).first(size));
+				if (clip.IsOpen())
+					CHECK(clip.Read(clip.GetSampleRate() * uint64_t{ 10 }).size() <= clip.GetSampleRate() * size_t{ 10 });
+			}
+			// A stretch overwritten: its pages fail their checksums, and decoding goes on behind the gap.
+			for (size_t start = 0; start < file.size(); start += 499)
+			{
+				CAPTURE(start);
+				std::vector<uint8_t> damaged = file;
+				for (size_t i = start; i < std::min(start + 64, damaged.size()); i++)
+					damaged[i] = static_cast<uint8_t>(i * 2654435761u >> 24);
+				OpenClip clip(damaged);
+				if (!clip.IsOpen())
+					continue;
+				CHECK(AllFinite(clip.Read(clip.GetSampleRate() * uint64_t{ 10 })));
+				clip.Seek(clip.GetSampleRate() / 2);
+				CHECK(AllFinite(clip.Read(1000)));
+			}
+		}
+		// The gap itself: most of the clip is still there.
+		std::vector<uint8_t> damaged = ReadAudioData("Tone.ogg");
+		damaged[damaged.size() / 2] ^= 0xFF;
+		OpenClip clip(damaged);
+		REQUIRE(clip.IsOpen());
+		CHECK(clip.Read(44100 * 4).size() > size_t{ 44100 } * 2);
+	}
+
+	TEST_CASE("Ogg clips play from sources, streamed as decoded, and looping")
+	{
+		SueviteTest::TempProject project("AudioOgg");
+		for (const auto& [name, sampleRate] : { std::pair{ "Tone.ogg", 44100u }, std::pair{ "Tone.opus", 48000u } })
+		{
+			// At the clip's own rate: resampling a stream carries on across the loop, where a decoded clip starts afresh.
+			HeadlessAudio engine({ .Channels = 2, .SampleRate = sampleRate });
+			CAPTURE(std::string(name));
+			const std::string key = std::string("Assets/Audio/") + name;
+			const std::vector<uint8_t> file = ReadAudioData(name);
+			project.WriteFile(key, std::string(file.begin(), file.end()));
+			AudioSourceComponent source = Source(key, AudioBus::Music);
+			source.Loop = false;
+			const std::vector<float> decoded = PlayAlone(source, 4.0f, false);
+			CHECK(ClipFrequency(std::span(decoded).first(SamplesPerSecond), 2, 0, sampleRate) == doctest::Approx(440.0).epsilon(0.001));
+			CHECK(Rms(std::span(decoded).last(SamplesPerSecond / 4)) == 0.0f);
+			source.Stream = true;
+			CHECK(CountMismatches(decoded, PlayAlone(source, 4.0f, true)) == 0);
+			source.Loop = true;
+			const std::vector<float> looped = PlayAlone(source, 8.0f, true);
+			CHECK(Rms(std::span(looped).last(SamplesPerSecond / 4)) > 0.1f);
+			source.Stream = false;
+			CHECK(CountMismatches(looped, PlayAlone(source, 8.0f, false)) == 0);
 		}
 	}
 

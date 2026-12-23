@@ -37,7 +37,7 @@ namespace Suevite {
 	namespace {
 
 		// File types components reference by path. A string ending in one of these is treated as an asset path.
-		const std::set<std::string> s_AssetExtensions = { ".gltf", ".glb", ".ktx2", ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".hdr", ".wav", ".mp3", ".ogg", ".flac", ".ttf", ".otf", ".lua", ".bscene", ".bprefab", AnimationGraph::Extension, AnimationMask::Extension, AnimationJointMap::Extension, ".bmaterial" };
+		const std::set<std::string> s_AssetExtensions = { ".gltf", ".glb", ".ktx2", ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".hdr", ".wav", ".mp3", ".ogg", ".opus", ".flac", ".ttf", ".otf", ".lua", ".bscene", ".bprefab", AnimationGraph::Extension, AnimationMask::Extension, AnimationJointMap::Extension, ".bmaterial" };
 
 		bool HasAssetExtension(const std::string& value)
 		{
@@ -384,7 +384,7 @@ namespace Suevite {
 			}
 
 			// A clip that exists but will not play fails only at runtime, and only in a log line. The decoders decide, not the
-			// name: they read a file's format from its bytes, so a .ogg holding FLAC plays and one holding Vorbis does not. They
+			// name: they read a file's format from its bytes, so a .ogg may hold Vorbis, Opus or FLAC. They
 			// see the whole file, as a tag ahead of the audio can be any size.
 			void CheckAudioClip(const std::string& clip, const std::string& file)
 			{
@@ -402,7 +402,7 @@ namespace Suevite {
 				if (!bytes)
 					return "it cannot be read (" + error + ")";
 				if (!AudioEngine::CanDecode(*bytes, error))
-					return fmt::format("the engine cannot decode it ({}); it plays WAV, FLAC and MP3", error);
+					return fmt::format("the engine cannot decode it ({}); it plays WAV, FLAC, MP3, Ogg Vorbis and Opus", error);
 				return {};
 			}
 

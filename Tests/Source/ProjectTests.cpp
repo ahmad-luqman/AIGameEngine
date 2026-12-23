@@ -510,9 +510,14 @@ TEST_SUITE("Project")
 		SueviteTest::TempProject temp("ClipValidation");
 		REQUIRE(temp.IsValid());
 		const Ref<Project>& project = Project::GetActive();
-		std::error_code copyError;
-		std::filesystem::copy_file(std::filesystem::path(SUEVITE_TEST_DATA_DIR) / "Audio" / "Vorbis.ogg", temp.GetDirectory() / "Assets" / "Audio" / "Music.ogg", copyError);
-		REQUIRE_FALSE(copyError);
+		for (const auto& [from, to] : { std::pair{ "Vorbis.ogg", "Theme.ogg" }, std::pair{ "Tone.opus", "Theme.opus" } })
+		{
+			std::error_code copyError;
+			std::filesystem::copy_file(std::filesystem::path(SUEVITE_TEST_DATA_DIR) / "Audio" / from, temp.GetDirectory() / "Assets" / "Audio" / to, copyError);
+			REQUIRE_FALSE(copyError);
+		}
+		// Theora, say: a container the engine reads, holding what it does not.
+		temp.WriteFile("Assets/Audio/Music.ogg", "OggS, and then no audio");
 		temp.WriteFile("Assets/Audio/Beep.WAV", SueviteTest::MakeWav(0.1f));
 		temp.WriteFile("Assets/Audio/Beep.sound", SueviteTest::MakeWav(0.1f));
 		temp.WriteFile("Assets/Audio/Broken.wav", "not audio at all");
@@ -523,7 +528,7 @@ TEST_SUITE("Project")
 				entities.push_back(nlohmann::json{ { "ID", i + 1 }, { "Name", "E" }, { "Components", { { "AudioSource", { { "Clip", clips[i] } } } } } });
 			temp.WriteFile("Assets/Scenes/" + name + ".bscene", nlohmann::json{ { "Entities", entities } }.dump());
 		};
-		writeScene("Good", { "Assets/Audio/Beep.WAV", "Assets/Audio/Beep.sound" });
+		writeScene("Good", { "Assets/Audio/Beep.WAV", "Assets/Audio/Beep.sound", "Assets/Audio/Theme.ogg", "Assets/Audio/Theme.opus" });
 		writeScene("Bad", { "Assets/Audio/Music.ogg", "Assets/Audio/Broken.wav", "Assets/Audio/Gone.wav" });
 		writeScene("AlsoBad", { "Assets/Audio/Music.ogg" });
 		writeScene("Wrong", { "Assets/audio/broken.wav", "../Outside.wav", "builtin://Cube" });

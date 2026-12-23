@@ -1,5 +1,6 @@
 #include "Suevite/Audio/AudioEngine.h"
 
+#include "Suevite/Audio/OggDecoder.h"
 #include "Suevite/Core/Assert.h"
 #include "Suevite/Core/FileSystem.h"
 #include "Suevite/Core/Log.h"
@@ -15,6 +16,7 @@
 #include <filesystem>
 #include <memory>
 #include <mutex>
+#include <span>
 #include <string_view>
 #include <type_traits>
 #include <vector>
@@ -48,9 +50,10 @@ namespace Suevite {
 		// it outlives the engine and the resource manager, which both write to it.
 		LogHandle s_Log;
 		std::unique_ptr<ma_engine> s_Engine;
-		// Only the device-less engine has one of its own; the device engine uses miniaudio's internal manager.
+		// Null without an output device. It calls the engine, which stops it before anything it uses goes.
+		std::unique_ptr<ma_device> s_Device;
+		// The engine's own rather than miniaudio's internal one, which could not be given the Ogg decoders.
 		std::unique_ptr<ma_resource_manager> s_ResourceManager;
-		bool s_HasDevice = false;
 		// Report a persistent problem once until it clears, instead of every mix step.
 		std::atomic<bool> s_JobBoundReported = false;
 		std::atomic<bool> s_MixFailureReported = false;
@@ -289,7 +292,7 @@ namespace Suevite {
 			return handle;
 		}
 
-		// Runs the resource manager's pending jobs. This manager has no job thread, so nothing else runs them: a
+		// Runs the pending jobs of a device-less engine's resource manager. It has no job thread, so nothing else runs them: a
 		// stream posts a job to refill each page it finishes and would fall silent after its first two pages.
 		void RunResourceJobs(ma_resource_manager* resourceManager)
 		{
@@ -320,12 +323,11 @@ namespace Suevite {
 			ma_resource_manager* resourceManager = nullptr;
 			{
 				std::scoped_lock lock(s_Mutex);
-				if (s_HasDevice || !s_Engine)
+				if (s_Device || !s_Engine)
 					return false;
 				engine = s_Engine.get();
 				resourceManager = s_ResourceManager.get();
 			}
-			SV_CORE_ASSERT(resourceManager, "the device-less engine always has its own resource manager");
 			if (!std::isfinite(seconds) || seconds > MaxMixSeconds)
 			{
 				SV_CORE_ERROR("AudioEngine: cannot mix a duration of {} seconds (at most {})", seconds, MaxMixSeconds);
@@ -364,6 +366,74 @@ namespace Suevite {
 			return true;
 		}
 
+		// The device's audio thread asks for the next frames.
+		void MixForDevice(ma_device* device, void* output, const void*, ma_uint32 frameCount)
+		{
+			ma_engine_read_pcm_frames(static_cast<ma_engine*>(device->pUserData), output, frameCount, nullptr);
+		}
+
+		// The default output device in its own format, set up as an engine sets up a device of its own, and not started (the
+		// engine does that): the resource manager needs its sample rate, and the engine both. Null, with the reason, when there
+		// is none.
+		std::unique_ptr<ma_device> CreateDevice(ma_log* log, ma_engine* engine, ma_result& outResult)
+		{
+			ma_context_config contextConfig = ma_context_config_init();
+			contextConfig.pLog = log;
+			ma_device_config config = ma_device_config_init(ma_device_type_playback);
+			config.playback.format = ma_format_f32;
+			config.dataCallback = &MixForDevice;
+			config.pUserData = engine;
+			// The engine writes every frame, and clips them.
+			config.noPreSilencedOutputBuffer = MA_TRUE;
+			config.noClip = MA_TRUE;
+			auto device = std::make_unique<ma_device>();
+			outResult = ma_device_init_ex(nullptr, 0, &contextConfig, &config, device.get());
+			return outResult == MA_SUCCESS ? std::move(device) : nullptr;
+		}
+
+		// Loads and decodes clips, in the format of miniaudio's internal manager. With a device a job thread does it. Without
+		// one the mix runs on the caller's thread and so do the jobs: loads and frees inside ma_sound_init/uninit, and stream
+		// page refills in MixDeviceless. Null, with the reason, on failure.
+		std::unique_ptr<ma_resource_manager> CreateResourceManager(ma_log* log, ma_uint32 sampleRate, bool threaded, ma_result& outResult)
+		{
+			ma_resource_manager_config config = ma_resource_manager_config_init();
+			config.pLog = log;
+			config.pVFS = GetArchiveVfs();
+			config.decodedFormat = ma_format_f32;
+			config.decodedChannels = 0;
+			config.decodedSampleRate = sampleRate;
+			const std::span<ma_decoding_backend_vtable*> backends = GetOggDecoderBackends();
+			config.ppCustomDecodingBackendVTables = backends.data();
+			config.customDecodingBackendCount = static_cast<ma_uint32>(backends.size());
+			if (!threaded)
+			{
+				config.jobThreadCount = 0;
+				config.flags |= MA_RESOURCE_MANAGER_FLAG_NO_THREADING;
+			}
+			auto resourceManager = std::make_unique<ma_resource_manager>();
+			outResult = ma_resource_manager_init(&config, resourceManager.get());
+			return outResult == MA_SUCCESS ? std::move(resourceManager) : nullptr;
+		}
+
+		// Starts the device; format applies without one.
+		ma_result InitEngine(ma_engine* engine, ma_log* log, ma_device* device, ma_resource_manager* resourceManager, const AudioDevicelessFormat& format)
+		{
+			ma_engine_config config = ma_engine_config_init();
+			config.pLog = log;
+			config.pResourceManager = resourceManager;
+			if (device)
+			{
+				config.pDevice = device;
+			}
+			else
+			{
+				config.noDevice = MA_TRUE;
+				config.channels = format.Channels;
+				config.sampleRate = format.SampleRate;
+			}
+			return ma_engine_init(&config, engine);
+		}
+
 	}
 
 	bool AudioEngine::Init(bool headless, const AudioDevicelessFormat& format)
@@ -378,7 +448,7 @@ namespace Suevite {
 		if (s_Engine)
 		{
 			// Already running: a device-less engine in another format would hand the caller output it does not expect.
-			if (!s_HasDevice && (ma_engine_get_channels(s_Engine.get()) != format.Channels || ma_engine_get_sample_rate(s_Engine.get()) != format.SampleRate))
+			if (!s_Device && (ma_engine_get_channels(s_Engine.get()) != format.Channels || ma_engine_get_sample_rate(s_Engine.get()) != format.SampleRate))
 			{
 				SV_CORE_ERROR("AudioEngine: already running without a device at {} channels and {} Hz, not {} and {}", ma_engine_get_channels(s_Engine.get()), ma_engine_get_sample_rate(s_Engine.get()), format.Channels, format.SampleRate);
 				return false;
@@ -388,57 +458,44 @@ namespace Suevite {
 
 		LogHandle log = CreateForwardingLog();
 		auto engine = std::make_unique<ma_engine>();
+		std::unique_ptr<ma_device> device;
 		if (!headless)
 		{
-			ma_engine_config config = ma_engine_config_init();
-			config.pLog = log.get();
-			config.pResourceManagerVFS = GetArchiveVfs();
-			const ma_result result = ma_engine_init(&config, engine.get());
-			if (result == MA_SUCCESS)
-			{
-				s_Log = std::move(log);
-				s_Engine = std::move(engine);
-				s_HasDevice = true;
-				SV_CORE_INFO("AudioEngine: output device initialized");
-				return true;
-			}
-			SV_CORE_WARN("AudioEngine: no audio output device available ({}); audio will be silent", ma_result_description(result));
+			ma_result result = MA_SUCCESS;
+			device = CreateDevice(log.get(), engine.get(), result);
+			if (!device)
+				SV_CORE_WARN("AudioEngine: no audio output device available ({}); audio will be silent", ma_result_description(result));
 		}
 
-		// Without a device the mix runs on the caller's thread, so the resource manager does too: no job thread.
-		// Loads and frees then run inside ma_sound_init/uninit, and stream page refills in MixDeviceless. Same
-		// decoded format as miniaudio's internal manager.
-		auto resourceManager = std::make_unique<ma_resource_manager>();
-		ma_resource_manager_config resourceConfig = ma_resource_manager_config_init();
-		resourceConfig.pLog = log.get();
-		resourceConfig.pVFS = GetArchiveVfs();
-		resourceConfig.decodedFormat = ma_format_f32;
-		resourceConfig.decodedChannels = 0;
-		resourceConfig.decodedSampleRate = format.SampleRate;
-		resourceConfig.jobThreadCount = 0;
-		resourceConfig.flags |= MA_RESOURCE_MANAGER_FLAG_NO_THREADING;
-		if (const ma_result result = ma_resource_manager_init(&resourceConfig, resourceManager.get()); result != MA_SUCCESS)
+		ma_result result = MA_SUCCESS;
+		auto resourceManager = CreateResourceManager(log.get(), device ? device->sampleRate : format.SampleRate, device != nullptr, result);
+		if (resourceManager)
+			result = InitEngine(engine.get(), log.get(), device.get(), resourceManager.get(), format);
+		// A device can open and still not start.
+		if (result != MA_SUCCESS && device)
 		{
-			SV_CORE_ERROR("AudioEngine: failed to initialize the audio resource manager: {}", ma_result_description(result));
-			return false;
+			SV_CORE_WARN("AudioEngine: cannot play through the audio output device ({}); audio will be silent", ma_result_description(result));
+			if (resourceManager)
+				ma_resource_manager_uninit(resourceManager.get());
+			ma_device_uninit(device.get());
+			device.reset();
+			resourceManager = CreateResourceManager(log.get(), format.SampleRate, false, result);
+			if (resourceManager)
+				result = InitEngine(engine.get(), log.get(), nullptr, resourceManager.get(), format);
 		}
-
-		ma_engine_config config = ma_engine_config_init();
-		config.pLog = log.get();
-		config.noDevice = MA_TRUE;
-		config.channels = format.Channels;
-		config.sampleRate = format.SampleRate;
-		config.pResourceManager = resourceManager.get();
-		if (const ma_result result = ma_engine_init(&config, engine.get()); result != MA_SUCCESS)
+		if (result != MA_SUCCESS)
 		{
-			SV_CORE_ERROR("AudioEngine: failed to initialize the audio engine: {}", ma_result_description(result));
-			ma_resource_manager_uninit(resourceManager.get());
+			SV_CORE_ERROR("AudioEngine: failed to initialize the audio {}: {}", resourceManager ? "engine" : "resource manager", ma_result_description(result));
+			if (resourceManager)
+				ma_resource_manager_uninit(resourceManager.get());
 			return false;
 		}
 		s_Log = std::move(log);
 		s_Engine = std::move(engine);
+		s_Device = std::move(device);
 		s_ResourceManager = std::move(resourceManager);
-		s_HasDevice = false;
+		if (s_Device)
+			SV_CORE_INFO("AudioEngine: output device initialized");
 		return true;
 	}
 
@@ -447,17 +504,17 @@ namespace Suevite {
 		std::scoped_lock lock(s_Mutex);
 		if (!s_Engine)
 			return;
+		// Stops the device, so nothing calls the engine any more.
 		ma_engine_uninit(s_Engine.get());
+		if (s_Device)
+			ma_device_uninit(s_Device.get());
+		s_Device.reset();
 		s_Engine.reset();
 		// After the engine, which was built on it (an engine never uninitializes a manager it was given). Every
 		// AudioSystem must already be destroyed: each sound holds a data source from this manager.
-		if (s_ResourceManager)
-		{
-			ma_resource_manager_uninit(s_ResourceManager.get());
-			s_ResourceManager.reset();
-		}
+		ma_resource_manager_uninit(s_ResourceManager.get());
+		s_ResourceManager.reset();
 		s_Log.reset();
-		s_HasDevice = false;
 	}
 
 	bool AudioEngine::IsInitialized()
@@ -469,7 +526,7 @@ namespace Suevite {
 	bool AudioEngine::HasDevice()
 	{
 		std::scoped_lock lock(s_Mutex);
-		return s_HasDevice;
+		return s_Device != nullptr;
 	}
 
 	ma_engine* AudioEngine::GetEngine()
@@ -504,8 +561,8 @@ namespace Suevite {
 		constexpr ma_uint32 Channels = 2;
 		constexpr ma_uint64 ProbeFrames = 64;
 		ma_decoder decoder;
-		// As the resource manager decodes: the same built-in decoders, as it has no custom ones.
-		const ma_decoder_config config = ma_decoder_config_init(ma_format_f32, Channels, 48000);
+		// With the decoders of the resource manager.
+		const ma_decoder_config config = MakeDecoderConfig(Channels, 48000);
 		ma_result result = ma_decoder_init_memory(file.data(), file.size(), &config, &decoder);
 		if (result == MA_SUCCESS)
 		{
