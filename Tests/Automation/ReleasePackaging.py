@@ -265,7 +265,7 @@ def main():
     notes = run(["--release-notes"])
     require(notes.returncode == 0 and "](https://github.com/" in notes.stdout and "\n## " not in notes.stdout, f"the release notes: {notes.stdout}{notes.stderr}")
     changelog = "# Changelog\n\n## 1.1.0\n\nNewer.\n\n## 1.0.0\n\nA wrapped\nline, [a file](Docs/A.md#part).\n\n- **One:** a\n  b\n- two [site](https://x.y)\n\n## 0.9.0\n\n## 0.8.0\n\nLast.\n"
-    blob = "https://github.com/ahmad-luqman/AIGameEngine/blob/v1.0.0/"
+    blob = "https://github.com/ahmad-luqman/Suevite/blob/v1.0.0/"
     expected_notes = f"A wrapped line, [a file]({blob}Docs/A.md#part).\n\n- **One:** a b\n- two [site](https://x.y)\n"
     require(package_release.release_notes(changelog, "1.0.0") == expected_notes, f"release notes: {package_release.release_notes(changelog, '1.0.0')!r}")
     require(package_release.release_notes(changelog, "0.8.0") == "Last.\n", "the last section of the changelog")

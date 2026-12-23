@@ -366,7 +366,7 @@ def absolute_links(text, version, folder=None):
         target = match.group(1)
         if folder and (folder / target.split("#")[0]).exists():
             return match.group(0)
-        return f"](https://github.com/ahmad-luqman/AIGameEngine/blob/v{version}/{target})"
+        return f"](https://github.com/ahmad-luqman/Suevite/blob/v{version}/{target})"
 
     return re.sub(r"\]\((?!https?:|#)([^)]+)\)", link, text)
 

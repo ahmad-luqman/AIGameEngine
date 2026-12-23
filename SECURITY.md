@@ -1,7 +1,7 @@
 # Security
 
 Please report security problems privately, not in a public issue: on the repository's
-[Security tab](https://github.com/ahmad-luqman/AIGameEngine/security), choose **Report a vulnerability**. Say what an
+[Security tab](https://github.com/ahmad-luqman/Suevite/security), choose **Report a vulnerability**. Say what an
 attacker needs, what they gain, and how to reproduce it. Suevite is maintained by one person, so there is no guaranteed
 response time. You will be credited in the changelog unless you prefer not to be.
 

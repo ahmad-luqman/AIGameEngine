@@ -559,8 +559,9 @@ Other rules:
 3. A change that users notice gets a line in `CHANGELOG.md`, under the next version; one that breaks their projects,
    scripts or tools goes under **Breaking** there (`Docs/Stability.md` says what may break when).
 4. Commit on a branch with a descriptive message (imperative mood, `Module: summary` subject line), push it and open a
-   pull request against `main` (https://github.com/ahmad-luqman/AIGameEngine). `main` is protected: it takes no direct
-   pushes, and a merge needs green CI.
+   pull request against `main` (https://github.com/ahmad-luqman/Suevite). `main` is protected: it takes no direct
+   pushes, and a merge needs green CI. The repository was named `AIGameEngine` until 2026-12-23; GitHub redirects the
+   old address for as long as no new repository takes that name.
 
 ## Dependencies
 

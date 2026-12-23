@@ -6,7 +6,7 @@ which is also how an AI agent works. Each half takes a few minutes.
 ## Get Suevite
 
 Download `Suevite-<version>-<platform>` for your computer from the
-[releases page](https://github.com/ahmad-luqman/AIGameEngine/releases) and unpack it. The tools are in its `bin` folder:
+[releases page](https://github.com/ahmad-luqman/Suevite/releases) and unpack it. The tools are in its `bin` folder:
 `SueviteEditor`, `suevite` (the command line) and `SueviteRuntime` (plays a project). To build them yourself instead, see
 the [README](../README.md#build): `scripts/build.sh Dist` puts them in `build-dist/bin`.
 

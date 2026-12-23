@@ -6,7 +6,7 @@ the game. An export adds the license files among the game's own Assets at the en
 
 ================================================================================
 Suevite
-https://github.com/ahmad-luqman/AIGameEngine
+https://github.com/ahmad-luqman/Suevite
 ================================================================================
 
 MIT License
