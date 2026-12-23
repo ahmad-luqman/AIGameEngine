@@ -1,5 +1,6 @@
 """The CLI renders like the runtime: screenshots with game UI, comparisons, statistics and debug views, without a window."""
 import argparse
+import base64
 import json
 import os
 from pathlib import Path
@@ -97,6 +98,18 @@ def main():
             {"command": "render.stats"}, shot("edit"), {"command": "scene.info"}])
         require("nothing has been rendered" in blind[0]["error"], f"unexpected error: {blind[0]}")
         require("needs a GPU" in blind[1]["error"] and blind[2]["ok"], f"unexpected replies without a GPU: {blind}")
+        # Over MCP the picture comes back with the reply.
+        call = lambda number, arguments: {"jsonrpc": "2.0", "id": number, "method": "tools/call", "params": {"name": "render.screenshot", "arguments": arguments}}
+        messages = [
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}}},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            call(2, {"path": shots["edit"], **size}), call(3, {"path": shots["edit"], **size, "includeImage": False})]
+        result = subprocess.run([args.cli, *map(str, opened), "--no-save", "mcp"], input="".join(json.dumps(message) + "\n" for message in messages),
+                                capture_output=True, text=True, encoding="utf-8", timeout=120, check=True)
+        replies = {reply["id"]: reply["result"] for reply in map(json.loads, result.stdout.splitlines())}
+        image = replies[2]["content"][1]
+        require(image["type"] == "image" and base64.b64decode(image["data"]) == Path(shots["edit"]).read_bytes(), "MCP did not return the picture")
+        require(len(replies[3]["content"]) == 1, "includeImage: false still returned the picture")
     print("CLI rendering passed")
 
 

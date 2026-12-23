@@ -12,6 +12,9 @@ namespace Suevite {
 
 	class AutomationSession;
 
+	// The argument MCP adds to commands with ImageResults, which their own parameters therefore cannot use.
+	inline constexpr const char* IncludeImageArgument = "includeImage";
+
 	// Thrown by command handlers to report a user-facing error (bad parameters, missing entity...).
 	class CommandError : public std::runtime_error
 	{
@@ -35,6 +38,9 @@ namespace Suevite {
 		nlohmann::json InputSchema;
 		std::function<nlohmann::json(AutomationSession&, const nlohmann::json&)> Handler;
 		CommandPolicy Policy = CommandPolicy::Normal;
+		// Fields of the result that may hold the path of an image the command has finished writing. MCP attaches those
+		// images (McpServer), so an agent sees them without reading files.
+		std::vector<std::string> ImageResults = {};
 	};
 
 	// The automation API: named commands taking and returning JSON. Used by the suevite CLI and by the

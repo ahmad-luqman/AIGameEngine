@@ -26,6 +26,8 @@ namespace Suevite {
 			return fail(error);
 		if (command.InputSchema.value("type", "") != "object" || !command.InputSchema.contains("properties") || command.InputSchema.value("additionalProperties", true))
 			return fail("command schema must be a closed object with properties");
+		if (!command.ImageResults.empty() && command.InputSchema["properties"].contains(IncludeImageArgument))
+			return fail("the parameter name 'includeImage' belongs to MCP");
 		if (m_Commands.contains(command.Name))
 			return fail("duplicate command name");
 		const std::string name = command.Name;

@@ -1,9 +1,13 @@
 #include "Suevite/Automation/McpServer.h"
 
+#include "Suevite/Asset/ImageUtils.h"
+#include "Suevite/Automation/AutomationLimits.h"
 #include "Suevite/Automation/CommandRegistry.h"
+#include "Suevite/Automation/CommandSchema.h"
+#include "Suevite/Core/Base64.h"
+#include "Suevite/Core/FileSystem.h"
 #include "Suevite/Core/JsonUtils.h"
 #include "Suevite/Core/Log.h"
-#include "Suevite/Automation/AutomationLimits.h"
 
 #include <istream>
 #include <ostream>
@@ -11,6 +15,41 @@
 namespace Suevite {
 
 	using json = nlohmann::json;
+
+	namespace {
+
+		// Models scale larger pictures down themselves, after the client has carried every byte, and refuse images over 5 MB,
+		// which base64 makes of 3.75 MB.
+		constexpr uint32_t MaxImageSide = 1568;
+		constexpr size_t MaxImageBytes = size_t{ 3500 } * 1024;
+
+		json TextContent(std::string text)
+		{
+			return { { "type", "text" }, { "text", std::move(text) } };
+		}
+
+		// Adds the images a result names to its content. The command has succeeded, so one that cannot be attached is only noted.
+		void AttachImages(const CommandInfo& command, const json& result, json& content)
+		{
+			for (const std::string& field : command.ImageResults)
+			{
+				const auto path = result.find(field);
+				if (path == result.end() || !path->is_string())
+					continue;
+				std::string error;
+				const std::optional<ImagePreview> preview = MakeImagePreview(FileSystem::PathFromUtf8(path->get<std::string>()), MaxImageSide, MaxImageBytes, error);
+				if (!preview)
+				{
+					content.push_back(TextContent("The image in '" + field + "' is not attached: " + error));
+					continue;
+				}
+				content.push_back({ { "type", "image" }, { "data", EncodeBase64(preview->Png) }, { "mimeType", "image/png" } });
+				if (preview->IsScaled())
+					content.push_back(TextContent(fmt::format("The image in '{}' is attached at {}x{}; the file has {}x{} pixels.", field, preview->Width, preview->Height, preview->SourceWidth, preview->SourceHeight)));
+			}
+		}
+
+	}
 
 	bool McpServer::Serve(std::istream& input, std::ostream& output, const CommandRegistry& registry, AutomationSession& session)
 	{
@@ -113,7 +152,12 @@ namespace Suevite {
 				return Error(id, -32602, "This server returns all tools in one page; omit cursor");
 			json tools = json::array();
 			for (const auto& [name, command] : registry.GetCommands())
-				tools.push_back({ { "name", name }, { "description", command.Description }, { "inputSchema", command.InputSchema } });
+			{
+				json schema = command.InputSchema;
+				if (!command.ImageResults.empty())
+					schema["properties"][IncludeImageArgument] = CommandSchema::Boolean("attach the image to the result, scaled down when large (default true); false returns only its path");
+				tools.push_back({ { "name", name }, { "description", command.Description }, { "inputSchema", std::move(schema) } });
+			}
 			return result({ { "tools", std::move(tools) } });
 		}
 		if (method == "tools/call")
@@ -121,14 +165,28 @@ namespace Suevite {
 			if (!params.contains("name") || !params["name"].is_string() || (params.contains("arguments") && !params["arguments"].is_object()))
 				return Error(id, -32602, "tools/call requires a string name and object arguments");
 			const std::string name = params["name"].get<std::string>();
-			if (!registry.Find(name))
+			const CommandInfo* command = registry.Find(name);
+			if (!command)
 				return Error(id, -32602, "Unknown tool: " + name);
-			const json response = registry.HandleRequest(session, { { "command", name }, { "params", params.value("arguments", json::object()) } });
+			json arguments = params.value("arguments", json::object());
+			bool includeImage = !command->ImageResults.empty();
+			if (const auto option = arguments.find(IncludeImageArgument); includeImage && option != arguments.end())
+			{
+				if (!option->is_boolean())
+					return result({ { "content", json::array({ TextContent("parameter 'includeImage' must be a boolean") }) }, { "isError", true } });
+				includeImage = option->get<bool>();
+				arguments.erase(option);
+			}
+			const json response = registry.HandleRequest(session, { { "command", name }, { "params", std::move(arguments) } });
 			const bool ok = response["ok"].get<bool>();
 			const json& value = response[ok ? "result" : "error"];
-			json output = { { "content", json::array({ { { "type", "text" }, { "text", ok ? value.dump(-1, ' ', false, json::error_handler_t::replace) : value.get<std::string>() } } }) }, { "isError", !ok } };
+			json output = { { "content", json::array({ TextContent(ok ? value.dump(-1, ' ', false, json::error_handler_t::replace) : value.get<std::string>()) }) }, { "isError", !ok } };
 			if (ok && value.is_object())
+			{
+				if (includeImage)
+					AttachImages(*command, value, output["content"]);
 				output["structuredContent"] = value;
+			}
 			return result(std::move(output));
 		}
 		return Error(id, -32601, "Method not found: " + method);

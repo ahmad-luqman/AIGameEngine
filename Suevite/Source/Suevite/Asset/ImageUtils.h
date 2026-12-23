@@ -1,7 +1,9 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -11,6 +13,23 @@ namespace Suevite {
 
 	// Encodes RGBA8 pixels (top row first) as a PNG file.
 	bool WritePng(const std::filesystem::path& path, const std::vector<uint8_t>& rgba, uint32_t width, uint32_t height, std::string& outError);
+
+	// A PNG of an image file that fits the given limits: the file itself when it already does.
+	struct ImagePreview
+	{
+		std::vector<uint8_t> Png;
+		uint32_t Width = 0;
+		uint32_t Height = 0;
+		// The file's own size.
+		uint32_t SourceWidth = 0;
+		uint32_t SourceHeight = 0;
+
+		bool IsScaled() const { return Width != SourceWidth || Height != SourceHeight; }
+	};
+
+	// Reads an 8-bit image file and scales it down, keeping its proportions, until neither side is longer than `maxSide`
+	// pixels and the PNG takes at most `maxBytes`.
+	std::optional<ImagePreview> MakeImagePreview(const std::filesystem::path& path, uint32_t maxSide, size_t maxBytes, std::string& outError);
 
 	// Tolerances for CompareImages. A pixel "differs" when any of its RGB channels is off by more than
 	// PixelThreshold; the images match when no more than MaxDifferingPercent of the pixels differ. The

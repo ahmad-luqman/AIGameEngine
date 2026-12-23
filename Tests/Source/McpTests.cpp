@@ -1,5 +1,7 @@
 #include <doctest/doctest.h>
 
+#include <Suevite/Asset/ImageUtils.h>
+#include <Suevite/Asset/TextureSource.h>
 #include <Suevite/Automation/AutomationSession.h>
 #include <Suevite/Automation/AutomationConnection.h>
 #include <Suevite/Automation/EditorCommandSchemas.h>
@@ -10,6 +12,8 @@
 #include <Suevite/Automation/CommandRegistry.h>
 #include <Suevite/Automation/CommandSchema.h>
 #include <Suevite/Automation/McpServer.h>
+#include <Suevite/Core/Base64.h>
+#include <Suevite/Core/FileSystem.h>
 #include <Suevite/Core/JsonUtils.h>
 #include <Suevite/Scene/Scene.h>
 
@@ -122,9 +126,13 @@ TEST_SUITE("MCP")
 		{
 			const auto* command = registry.Find(tool["name"]);
 			REQUIRE(command);
-			CHECK(tool["inputSchema"] == command->InputSchema);
+			// MCP adds one argument of its own, to the commands whose images it attaches.
+			json schema = tool["inputSchema"];
+			if (!command->ImageResults.empty())
+				CHECK(schema["properties"].erase("includeImage") == 1);
+			CHECK(schema == command->InputSchema);
 			const auto help = registry.Execute(session, "help", { { "command", command->Name } });
-			CHECK(help["inputSchema"] == tool["inputSchema"]);
+			CHECK(help["inputSchema"] == schema);
 		}
 		CHECK((Reply(server, registry, session, Request("tools/list", { { "cursor", "bogus" } })))["error"]["code"] == -32602);
 	}
@@ -309,6 +317,113 @@ TEST_CASE("Schema registration failures are reported without throwing or replaci
 	CHECK_FALSE(CommandSchema::Validate(dt, 0.26, error));
 	CHECK_FALSE(CommandSchema::Validate(CommandSchema::Object({ { "nested", CommandSchema::Object({ { "field", CommandSchema::String() } }, { "field" }) } }), { { "nested", json::object() } }, error));
 	CHECK(error == "missing parameter 'nested.field'");
+}
+
+TEST_CASE("Base64 encodes every padding case")
+{
+	const auto encode = [](std::string_view text) { return EncodeBase64({ reinterpret_cast<const uint8_t*>(text.data()), text.size() }); };
+	CHECK(encode("").empty());
+	CHECK(encode("f") == "Zg==");
+	CHECK(encode("fo") == "Zm8=");
+	CHECK(encode("foo") == "Zm9v");
+	CHECK(encode("foobar") == "Zm9vYmFy");
+	CHECK(encode("\xFB\xEF\xFF") == "++//");
+}
+
+TEST_CASE("Image previews keep a fitting PNG and scale others down to both limits")
+{
+	SueviteTest::TempDirectory directory("ImagePreview");
+	const auto path = directory.GetPath() / "Noise.png";
+	std::vector<uint8_t> noise(size_t{ 400 } * 100 * 4);
+	uint32_t state = 1;
+	for (uint8_t& byte : noise)
+		byte = static_cast<uint8_t>((state = state * 1664525 + 1013904223) >> 24);
+	std::string error;
+	REQUIRE(WritePng(path, noise, 400, 100, error));
+	const auto file = FileSystem::ReadBinaryFile(path);
+	REQUIRE(file);
+
+	const auto same = MakeImagePreview(path, 400, file->size(), error);
+	REQUIRE_MESSAGE(same, error);
+	CHECK(same->Png == *file);
+	CHECK_FALSE(same->IsScaled());
+
+	const auto smaller = MakeImagePreview(path, 200, file->size(), error);
+	REQUIRE_MESSAGE(smaller, error);
+	CHECK(smaller->Width == 200);
+	CHECK(smaller->Height == 50);
+	CHECK(smaller->SourceWidth == 400);
+	const auto decoded = TextureSource::LoadFromMemory(smaller->Png.data(), smaller->Png.size(), error);
+	REQUIRE(decoded);
+	CHECK(decoded->Width == 200);
+
+	// Noise does not compress, so the byte limit takes a smaller picture than the side limit.
+	const auto light = MakeImagePreview(path, 400, 20000, error);
+	REQUIRE_MESSAGE(light, error);
+	CHECK(light->Png.size() <= 20000);
+	CHECK(light->Width < 400);
+
+	CHECK_FALSE(MakeImagePreview(directory.GetPath() / "Missing.png", 400, 20000, error));
+	CHECK(error.find("Missing.png") != std::string::npos);
+	REQUIRE(FileSystem::WriteTextFile(path, "not an image"));
+	CHECK_FALSE(MakeImagePreview(path, 400, 20000, error));
+}
+
+TEST_CASE("MCP attaches the images a command wrote unless told not to")
+{
+	SueviteTest::TempDirectory directory("McpImages");
+	const std::string path = FileSystem::PathToUtf8(directory.GetPath() / "Shot.png");
+	CommandRegistry registry;
+	AutomationSession session;
+	McpServer server;
+	Start(server, registry, session);
+	uint32_t width = 8;
+	const auto handler = [&](AutomationSession&, const json& params) {
+		CHECK_FALSE(params.contains("includeImage"));
+		std::string error;
+		if (width > 0 && !WritePng(FileSystem::PathFromUtf8(path), std::vector<uint8_t>(size_t{ width } * 4 * 4, 200), width, 4, error))
+			throw CommandError(error);
+		return json{ { "path", path }, { "diff", nullptr } };
+	};
+	REQUIRE(registry.Register({ "test.shot", "Writes an image", CommandSchema::Object(), handler, CommandPolicy::Normal, { "path", "diff" } }));
+	REQUIRE(registry.Register({ "test.plain", "Returns a path", CommandSchema::Object(), handler }));
+	CHECK_FALSE(registry.Register({ "test.clash", "Owns the name", CommandSchema::Object({ { "includeImage", CommandSchema::Boolean() } }), handler, CommandPolicy::Normal, { "path" } }));
+	const auto call = [&](const std::string& name, const json& arguments = json::object()) {
+		return Reply(server, registry, session, Request("tools/call", { { "name", name }, { "arguments", arguments } }))["result"];
+	};
+
+	json shot = call("test.shot");
+	REQUIRE(shot["content"].size() == 2);
+	CHECK(shot["content"][0]["type"] == "text");
+	CHECK(shot["structuredContent"]["path"] == path);
+	const auto file = FileSystem::ReadBinaryFile(FileSystem::PathFromUtf8(path));
+	REQUIRE(file);
+	CHECK(shot["content"][1] == json{ { "type", "image" }, { "data", EncodeBase64(*file) }, { "mimeType", "image/png" } });
+	CHECK(call("test.shot", { { "includeImage", false } })["content"].size() == 1);
+	CHECK(call("test.shot", { { "includeImage", "no" } })["isError"] == true);
+	CHECK(call("test.plain")["content"].size() == 1);
+	CHECK(call("test.plain", { { "includeImage", false } })["isError"] == true);
+
+	// A large one is scaled down, and the text says so.
+	width = 3136;
+	shot = call("test.shot");
+	REQUIRE(shot["content"].size() == 3);
+	CHECK(shot["content"][2]["text"].get<std::string>().find("1568x2") != std::string::npos);
+
+	// The command succeeded: an image that cannot be read is only noted.
+	width = 0;
+	REQUIRE(FileSystem::WriteTextFile(FileSystem::PathFromUtf8(path), "not an image"));
+	shot = call("test.shot");
+	CHECK(shot["isError"] == false);
+	REQUIRE(shot["content"].size() == 2);
+	CHECK(shot["content"][1]["text"].get<std::string>().find("not attached") != std::string::npos);
+
+	// Only MCP takes the argument, and only for these commands.
+	const json tools = Reply(server, registry, session, Request("tools/list"))["result"]["tools"];
+	for (const auto& tool : tools)
+		CHECK(tool["inputSchema"]["properties"].contains("includeImage") == !registry.Find(tool["name"])->ImageResults.empty());
+	CHECK(registry.HandleRequest(session, { { "command", "test.shot" }, { "params", { { "includeImage", false } } } })["ok"] == false);
+	CHECK_FALSE(registry.Find("render.screenshot")->ImageResults.empty());
 }
 
 TEST_CASE("All editor tool schemas reject invalid values before the host handler")

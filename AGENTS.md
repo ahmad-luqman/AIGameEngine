@@ -354,7 +354,7 @@ Other directories: `Docs/` (scripting API, rendering guide, generated command/co
   `CommandPolicy::EditBoundary`; undo/redo/transaction commands declare `HistoryControl`. Hosts:
   `suevite` CLI (headless) and the editor's TCP server (127.0.0.1:7420, adds
   `editor.*` commands and screenshots). Docs: Docs/AutomationCommands.md (generated), Docs/MCP.md (agent setup/protocol). CommandInfo declares
-  InputSchema: validation, help and MCP tool definitions share it; editor TCP clients can use MCP too.
+  InputSchema: validation, help and MCP tool definitions share it, and `ImageResults`, the result fields naming images it wrote, which MCP attaches (never an image written after the reply); editor TCP clients can use MCP too.
   `AutomationEventHub` (created by the session, shared with TCP connections, thread-safe) feeds `events.*`: the session's `SceneEventListener` on the
   play copy reports contacts, animation events and script errors, a `LogHistory` listener log lines; legacy TCP connections stream
   their subscriptions (`AutomationServer::ClientHandler::TakePending`). Agent checks: `scene.snapshot`/`scene.diff`

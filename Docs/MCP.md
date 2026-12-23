@@ -81,7 +81,12 @@ receive this supported version so the client can decide whether to continue. Sen
 - `ping`: available before and after initialization.
 
 Tool names retain command names, including dots. Successes include JSON text content and, for object
-results, the same value in `structuredContent`. Command validation and execution failures return
+results, the same value in `structuredContent`. Commands that write a picture (`render.screenshot`, `render.compare`,
+`image.compare` with `diff`, `editor.screenshot`, `editor.game_view` with `path`, `editor.material_preview` and
+`editor.thumbnail`) also return it as image content, so the agent sees it without reading the file; `includeImage: false`
+leaves it out. A picture with a side over 1568 pixels, or over about 3.5 MB, is scaled down in the reply only. The argument
+belongs to MCP: the other protocols do not take it. `editor.window_screenshot` returns only its path, as its file is written
+after the reply. Command validation and execution failures return
 `isError: true` with actionable text. Unknown tools and malformed call envelopes return JSON-RPC
 `-32602`; unknown methods return `-32601`. Notifications never execute commands. JSON-RPC batches,
 resources, prompts, MCP subscriptions and notifications (use `events.poll`), cancellation of running synchronous calls and asynchronous tasks

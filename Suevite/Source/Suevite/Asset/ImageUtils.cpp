@@ -3,12 +3,28 @@
 #include "Suevite/Asset/TextureSource.h"
 #include "Suevite/Core/FileSystem.h"
 
+#include <stb_image_resize2.h>
 #include <stb_image_write.h>
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <cstdlib>
 
 namespace Suevite {
+
+	namespace {
+
+		// Empty when the encoder fails. `rgba` must hold width * height pixels.
+		std::string EncodePng(const std::vector<uint8_t>& rgba, uint32_t width, uint32_t height)
+		{
+			std::string png;
+			const int ok = stbi_write_png_to_func([](void* context, void* data, int size) { static_cast<std::string*>(context)->append(static_cast<const char*>(data), static_cast<size_t>(size)); },
+												  &png, static_cast<int>(width), static_cast<int>(height), 4, rgba.data(), static_cast<int>(width * 4));
+			return ok ? png : std::string();
+		}
+
+	}
 
 	bool WritePng(const std::filesystem::path& path, const std::vector<uint8_t>& rgba, uint32_t width, uint32_t height, std::string& outError)
 	{
@@ -17,10 +33,8 @@ namespace Suevite {
 			outError = "pixel buffer is too small";
 			return false;
 		}
-		std::string png;
-		const int ok = stbi_write_png_to_func([](void* context, void* data, int size) { static_cast<std::string*>(context)->append(static_cast<const char*>(data), static_cast<size_t>(size)); },
-											  &png, static_cast<int>(width), static_cast<int>(height), 4, rgba.data(), static_cast<int>(width * 4));
-		if (!ok)
+		const std::string png = EncodePng(rgba, width, height);
+		if (png.empty())
 		{
 			outError = "could not encode '" + FileSystem::PathToUtf8(path) + "'";
 			return false;
@@ -32,6 +46,58 @@ namespace Suevite {
 			return false;
 		}
 		return true;
+	}
+
+	std::optional<ImagePreview> MakeImagePreview(const std::filesystem::path& path, uint32_t maxSide, size_t maxBytes, std::string& outError)
+	{
+		const std::string name = "'" + FileSystem::PathToUtf8(path) + "'";
+		std::string error;
+		std::optional<std::vector<uint8_t>> file = FileSystem::ReadBinaryFile(path, &error);
+		if (!file)
+		{
+			outError = "cannot read " + name + ": " + error;
+			return std::nullopt;
+		}
+		const Ref<TextureSource> source = TextureSource::LoadFromMemory(file->data(), file->size(), error);
+		if (!source || source->Format != TextureFormat::RGBA8 || source->Width == 0 || source->Height == 0)
+		{
+			outError = "cannot decode " + name + ": " + (source ? std::string("not an 8-bit image") : error);
+			return std::nullopt;
+		}
+
+		ImagePreview preview{ .Png = {}, .Width = source->Width, .Height = source->Height, .SourceWidth = source->Width, .SourceHeight = source->Height };
+		const uint32_t longSide = std::max(source->Width, source->Height);
+		constexpr std::array<uint8_t, 8> Signature = { 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' };
+		if (longSide <= maxSide && file->size() <= maxBytes && file->size() > Signature.size() && std::equal(Signature.begin(), Signature.end(), file->begin()))
+		{
+			preview.Png = std::move(*file);
+			return preview;
+		}
+
+		// How small a noisy picture must get to fit is only known by trying.
+		for (double side = std::min(longSide, maxSide); side >= 1.0; side *= 0.75)
+		{
+			const double scale = side / longSide;
+			preview.Width = std::max(1u, static_cast<uint32_t>(std::lround(source->Width * scale)));
+			preview.Height = std::max(1u, static_cast<uint32_t>(std::lround(source->Height * scale)));
+			std::vector<uint8_t> scaled;
+			if (preview.IsScaled())
+			{
+				scaled.resize(static_cast<size_t>(preview.Width) * preview.Height * 4);
+				if (!stbir_resize_uint8_srgb(source->Pixels.data(), static_cast<int>(source->Width), static_cast<int>(source->Height), 0, scaled.data(), static_cast<int>(preview.Width), static_cast<int>(preview.Height), 0, STBIR_RGBA))
+					break;
+			}
+			const std::string png = EncodePng(preview.IsScaled() ? scaled : source->Pixels, preview.Width, preview.Height);
+			if (png.empty())
+				break;
+			if (png.size() <= maxBytes)
+			{
+				preview.Png.assign(png.begin(), png.end());
+				return preview;
+			}
+		}
+		outError = "cannot scale " + name + " down";
+		return std::nullopt;
 	}
 
 	ImageCompareResult CompareImages(const TextureSource& actual, const TextureSource& reference, const ImageCompareOptions& options, bool makeDiffImage)

@@ -591,7 +591,7 @@ namespace Suevite {
 							 },
 							  CommandPolicy::HistoryControl });
 
-		m_Commands.Register({ "editor.window_screenshot", "Captures the whole editor window (all panels) to a PNG at the end of the current frame.", EditorCommandSchemas::WindowScreenshot(), [](AutomationSession&, const nlohmann::json& params) {
+		m_Commands.Register({ "editor.window_screenshot", "Captures the whole editor window (all panels) to a PNG at the end of the current frame. The file is not there yet when the command returns, so MCP does not attach it.", EditorCommandSchemas::WindowScreenshot(), [](AutomationSession&, const nlohmann::json& params) {
 								 const std::filesystem::path path = FileSystem::PathFromUtf8(params["path"].get<std::string>());
 								 Application::Get().GetGraphicsDevice()->RequestBackBufferCapture([path](const std::vector<uint8_t>& pixels, uint32_t width, uint32_t height) {
 									 std::string error;
@@ -617,7 +617,9 @@ namespace Suevite {
 									 result["path"] = *path;
 								 }
 								 return result;
-							 } });
+							 },
+							  CommandPolicy::Normal,
+							  { "path" } });
 
 		m_Commands.Register({ "editor.thumbnail", "Makes (or reads from the cache) the content-browser preview of an image, .hdr environment, model, prefab or material file and returns {kind, width, height, cached, cachePath, details, warnings when it could not be cached}; output also writes it to a PNG, refresh makes it again (re-reading the file and the files it uses).", EditorCommandSchemas::Thumbnail(), [this](AutomationSession&, const nlohmann::json& params) {
 								 const std::string path = params["path"].get<std::string>();
@@ -635,7 +637,9 @@ namespace Suevite {
 									 result["output"] = *output;
 								 }
 								 return result;
-							 } });
+							 },
+							  CommandPolicy::Normal,
+							  { "cachePath" } });
 
 		m_Commands.Register({ "editor.clear_thumbnails", "Deletes the cached content-browser previews (the content browser's Clear Thumbnail Cache); they are made again when needed.", EditorCommandSchemas::ClearThumbnails(), [this](AutomationSession&, const nlohmann::json&) {
 								 // Done before the next frame's ImGui pass: this frame may already draw the textures it frees.
@@ -655,7 +659,9 @@ namespace Suevite {
 								 if (!WritePng(FileSystem::PathFromUtf8(params["output"].get<std::string>()), image->Pixels, image->Width, image->Height, error))
 									 throw CommandError(error);
 								 return nlohmann::json{ { "output", params["output"] }, { "width", image->Width }, { "height", image->Height } };
-							 } });
+							 },
+							  CommandPolicy::Normal,
+							  { "output" } });
 
 		m_Commands.Register({ "editor.animation_graph", "Opens a .banimgraph in the Animation Graph panel; close discards its draft. Opening another graph with unsaved edits fails. Returns open, path, dirty, valid, problem, externalChange and error. Graph files are authored with asset.write.", EditorCommandSchemas::AnimationGraph(), [this](AutomationSession&, const nlohmann::json& params) {
 								 if (params.value("close", false))
@@ -774,7 +780,9 @@ namespace Suevite {
 								 if (!RenderToFile(FileSystem::PathFromUtf8(params["path"].get<std::string>()), width, height, CaptureView::SceneView, error))
 									 throw CommandError(error);
 								 return nlohmann::json{ { "path", params["path"] } };
-							 } });
+							 },
+							  CommandPolicy::Normal,
+							  { "path" } });
 	}
 
 	void EditorLayer::LoadPreferences()
