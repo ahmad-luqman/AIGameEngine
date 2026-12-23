@@ -642,8 +642,10 @@ TEST_SUITE("AssetPipeline")
 		// Its own deletions are no external change.
 		CHECK(Run(registry, session, "asset.refresh")["changed"].empty());
 
-		Run(registry, session, "asset.create_folder", { { "path", "Assets/Empty" } });
-		CHECK(Run(registry, session, "asset.delete_folder", { { "path", "Assets/Empty" } })["removed"].empty());
+		// A trailing separator names the same folder.
+		Run(registry, session, "asset.create_folder", { { "path", "Assets/Empty/" } });
+		CHECK(Contains(RunError(registry, session, "asset.create_folder", { { "path", "Assets/Empty/" } }), "already exists"));
+		CHECK(Run(registry, session, "asset.delete_folder", { { "path", "Assets/Empty/" } })["removed"].empty());
 		CHECK_FALSE(FileSystem::Exists(Project::ResolvePath("Assets/Empty")));
 	}
 
@@ -659,6 +661,14 @@ TEST_SUITE("AssetPipeline")
 		const auto deleted = Run(registry, session, "asset.delete_folder", { { "path", "Assets/Maps" }, { "recursive", true } });
 		REQUIRE(deleted["warnings"].size() == 1);
 		CHECK(SueviteTest::Contains(deleted["warnings"][0], "start scene"));
+
+		// Named in another letter case, which only a disk that ignores case takes for the same scene.
+		Run(registry, session, "scene.save", { { "path", "Assets/Maps/Start.bscene" } });
+		if (FileSystem::Exists(Project::ResolvePath("Assets/maps/start.bscene")))
+			CHECK(Project::GetActive()->GetAssets().ReferencesFolder("Assets/maps/start.bscene", "Assets/Maps"));
+		CHECK(Project::GetActive()->GetAssets().ReferencesFolder("Assets/Maps/Start.bscene", "Assets/Maps/"));
+		CHECK_FALSE(Project::GetActive()->GetAssets().ReferencesFolder("Assets/MapsOther/Start.bscene", "Assets/Maps"));
+		CHECK_FALSE(Project::GetActive()->GetAssets().ReferencesFolder("", "Assets/Maps"));
 	}
 
 #if !defined(SV_PLATFORM_WINDOWS)

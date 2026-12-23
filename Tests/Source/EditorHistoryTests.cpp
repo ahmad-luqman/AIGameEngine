@@ -295,6 +295,11 @@ TEST_CASE("Editor command dispatch names UI and TCP edits and scopes transaction
 	CHECK(commands.HandleRequest(session, { { "command", "play.start" } })["ok"] == false);
 	CHECK(commands.HandleRequest(session, { { "command", "scene.new" } })["ok"] == false);
 	CHECK_FALSE(session.IsPlaying());
+	// The person at the editor cannot edit meanwhile, but can still change how the scene is shown.
+	CHECK_FALSE(context.Execute("entity.create", { { "name", "Intruder" } }));
+	CHECK(context.Execute("render.debug_view", { { "view", "Normals" } }));
+	CHECK(session.GetDebugView() == RendererDebugView::Normals);
+	CHECK(history.IsActive());
 	context.EndTransaction();
 	CHECK(history.GetSize() == 3);
 	CHECK(history.UndoName() == "Group Move");

@@ -330,6 +330,21 @@ TEST_SUITE("Unicode")
 		CHECK(CountMessages(since, FileSystem::NonUtf8NameProblem) == NonUtf8Project::Expected().size());
 	}
 
+	TEST_CASE("Deleting a folder says which entries without a key went with it")
+	{
+		NonUtf8Project project("NonUtf8DeleteFolder");
+		if (!project.Available)
+			return;
+		AssetRegistry registry(project.GetTemp().GetDirectory());
+		std::vector<std::string> removed;
+		Entries skipped;
+		std::string error;
+		REQUIRE_MESSAGE(registry.RemoveFolder("Assets/Scenes", true, removed, skipped, error), error);
+		CHECK(removed == std::vector<std::string>{ "Assets/Scenes/Main.bscene" });
+		CHECK(skipped == Entries{ EscapedNonUtf8Name("Assets/Scenes/Broken", ".bscene") });
+		CHECK_FALSE(FileSystem::Exists(project.GetAssets() / "Scenes"));
+	}
+
 	TEST_CASE("Renaming a skipped asset with its sidecar brings its identity back")
 	{
 		NonUtf8Project project("NonUtf8Rename");

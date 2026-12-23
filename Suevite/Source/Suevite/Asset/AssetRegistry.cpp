@@ -488,10 +488,30 @@ namespace Suevite {
 		return true;
 	}
 
+	bool AssetRegistry::CheckFolderPath(const std::string& path, std::filesystem::path& outFolder, std::string& outError, bool allowHash) const
+	{
+		if (!CheckPath(path, outFolder, outError, allowHash))
+			return false;
+		// "Folder/" has an empty last component, with which create_directories makes the folder and reports that it did not.
+		if (!outFolder.has_filename())
+			outFolder = outFolder.parent_path();
+		return true;
+	}
+
+	bool AssetRegistry::ReferencesFolder(const std::string& key, const std::string& folder) const
+	{
+		std::filesystem::path asset, target;
+		std::string ignored;
+		if (!CheckPath(std::string(GetAssetSource(key)), asset, ignored, true) || !CheckFolderPath(folder, target, ignored, true))
+			return false;
+		const std::filesystem::path inside = asset.lexically_relative(target);
+		return !inside.empty() && *inside.begin() != "..";
+	}
+
 	bool AssetRegistry::CreateFolder(const std::string& path, std::string& outError)
 	{
 		std::filesystem::path folder;
-		if (!CheckPath(path, folder, outError, false))
+		if (!CheckFolderPath(path, folder, outError, false))
 			return false;
 		std::error_code error;
 		if (std::filesystem::create_directories(folder, error))
@@ -500,10 +520,10 @@ namespace Suevite {
 		return false;
 	}
 
-	bool AssetRegistry::RemoveFolder(const std::string& path, bool recursive, std::vector<std::string>& outRemoved, std::string& outError)
+	bool AssetRegistry::RemoveFolder(const std::string& path, bool recursive, std::vector<std::string>& outRemoved, std::set<std::string>& outSkipped, std::string& outError)
 	{
 		std::filesystem::path folder;
-		if (!CheckPath(path, folder, outError, true))
+		if (!CheckFolderPath(path, folder, outError, true))
 			return false;
 		std::error_code error;
 		if (!std::filesystem::is_directory(folder, error))
@@ -514,11 +534,10 @@ namespace Suevite {
 		// Named before anything goes: afterwards nothing says what was there.
 		std::vector<std::filesystem::path> files;
 		bool empty = true;
-		std::set<std::string> skipped;
 		for (auto it = std::filesystem::recursive_directory_iterator(folder, error); !error && it != std::filesystem::recursive_directory_iterator(); it.increment(error))
 		{
 			empty = false;
-			if (FileSystem::SkipNonUtf8Entry(it, m_Root, skipped))
+			if (FileSystem::SkipNonUtf8Entry(it, m_Root, outSkipped))
 				continue;
 			std::error_code typeError;
 			if (!it->is_directory(typeError))

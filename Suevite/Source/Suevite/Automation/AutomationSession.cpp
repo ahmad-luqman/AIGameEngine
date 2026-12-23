@@ -605,7 +605,8 @@ namespace Suevite {
 
 	bool AutomationSession::IsPaused() const
 	{
-		return IsPlaying() && m_Scene->IsPaused();
+		// An in-process client is never paused itself: it waits with the play scene.
+		return IsPlaying() && (m_OverriddenScene ? *m_OverriddenScene : *m_Scene).IsPaused();
 	}
 
 	bool AutomationSession::IsPlaying() const
@@ -782,10 +783,12 @@ namespace Suevite {
 	{
 		SV_CORE_ASSERT(scene && scene != session.m_EditScene, "a scene override names a playing peer's scene");
 		m_Session.m_Scene = std::move(scene);
+		m_Session.m_OverriddenScene = m_Previous.get();
 	}
 
 	AutomationSession::SceneOverride::~SceneOverride()
 	{
+		m_Session.m_OverriddenScene = nullptr;
 		m_Session.m_Scene = std::move(m_Previous);
 	}
 

@@ -10,8 +10,8 @@ In development.
 - **Agents can do what the editor's buttons do:** `play.start {"simulate": true}`, `play.pause`, `play.resume`,
   `render.debug_view`, `asset.create_folder`, `asset.delete_folder` and `editor.clear_thumbnails`.
 - `play.step` steps a paused game and leaves it paused; before, it reported success without running a frame.
-- Deleting a folder in the content browser is refused during Play and Simulate, and warns when it held the project's start
-  scene or icon, as deleting a file already did.
+- Deleting a folder in the content browser is refused during Play and Simulate, as for a file, and the editor now shows a
+  warning when a deleted file or folder was or held the project's start scene or icon.
 
 ## 0.1.0
 
