@@ -621,7 +621,7 @@ namespace Suevite {
 							  CommandPolicy::Normal,
 							  { "path" } });
 
-		m_Commands.Register({ "editor.thumbnail", "Makes (or reads from the cache) the content-browser preview of an image, .hdr environment, model, prefab or material file and returns {kind, width, height, cached, cachePath, details, warnings when it could not be cached (cachePath is then null)}; output also writes it to a PNG, refresh makes it again (re-reading the file and the files it uses).", EditorCommandSchemas::Thumbnail(), [this](AutomationSession&, const nlohmann::json& params) {
+		m_Commands.Register({ "editor.thumbnail", "Makes (or reads from the cache) the content-browser preview of an image, .hdr environment, model, prefab or material file and returns {kind, width, height, cached, cachePath, image (the file to look at: output, else cachePath), details, warnings when it could not be cached (cachePath is then null)}; output also writes it to a PNG, refresh makes it again (re-reading the file and the files it uses).", EditorCommandSchemas::Thumbnail(), [this](AutomationSession&, const nlohmann::json& params) {
 								 const std::string path = params["path"].get<std::string>();
 								 std::string error;
 								 const auto generated = m_Thumbnails->Generate(path, params.value("refresh", false), error);
@@ -639,10 +639,11 @@ namespace Suevite {
 										 throw CommandError(error);
 									 result["output"] = *output;
 								 }
+								 result["image"] = result.contains("output") ? result["output"] : result["cachePath"];
 								 return result;
 							 },
 							  CommandPolicy::Normal,
-							  { "cachePath" } });
+							  { "image" } });
 
 		m_Commands.Register({ "editor.clear_thumbnails", "Deletes the cached content-browser previews (the content browser's Clear Thumbnail Cache); they are made again when needed.", EditorCommandSchemas::ClearThumbnails(), [this](AutomationSession&, const nlohmann::json&) {
 								 // Done before the next frame's ImGui pass: this frame may already draw the textures it frees.
