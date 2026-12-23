@@ -54,7 +54,7 @@ def run_session(prompt, work, model, effort, minutes, transcript):
                        PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", GIT_CONFIG_GLOBAL="/dev/null")
     command = ["sandbox-exec", "-p", profile(work, [ROOT.parent.parent]), claude, "-p", prompt, "--model", model, "--effort", effort,
                "--setting-sources", "", "--strict-mcp-config", "--mcp-config", str(work / "mcp.json"), "--disable-slash-commands",
-               "--no-session-persistence", "--no-chrome", "--tools", TOOLS, "--permission-mode", "bypassPermissions",
+               "--no-session-persistence", "--no-chrome", "--tools", TOOLS, "--permission-mode", "bypassPermissions", "--add-dir", str(work),
                "--output-format", "stream-json", "--verbose"]
     begun = time.monotonic()
     with open(transcript, "w", encoding="utf-8") as output, open(transcript.with_name("stderr.txt"), "w", encoding="utf-8") as errors:
