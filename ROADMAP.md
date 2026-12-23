@@ -98,11 +98,6 @@ agent claim that is Suevite's reason to exist.
   pipeline signs once its secrets are set (`Docs/Shipping.md`); what is missing is a paid Apple Developer account and a
   Windows code signing certificate.
 
-### Agent benchmark — M
-Run a CEGame-Bench-style task set (game tasks scored by automated checks) through Suevite, and the same tasks through
-Godot and Unity, with the same agent. Publish the tasks, the harness and the results. This is the only way to know
-whether the agent-first design works; no agent outside this repository has used Suevite yet.
-
 ### One real game — L (2–4 weeks)
 About 30 minutes of content with real art and characters, built mostly by an agent, exported and packaged on all three
 operating systems. It is the cheapest way to find what unit tests cannot, and the first real content for the
@@ -236,6 +231,13 @@ below extend character movement, in order of impact.
   publishes.
 
 ---
+
+## Later — agent benchmark II
+
+`Benchmarks/Agents` runs the same six games through Suevite and Godot, but its pilot solved the game in both, so it cannot
+tell the engines apart yet. It needs harder tasks (physics stacks, animated characters, navigation, several scenes, changes
+to a larger project), Unity (its Personal license and batch mode need a decision), and several measured runs for each task. Until
+then nothing shows whether the agent-first design works better than other engines.
 
 ## Later — other platforms
 
