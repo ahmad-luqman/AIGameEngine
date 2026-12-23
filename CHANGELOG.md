@@ -11,6 +11,7 @@ In development.
   `render.debug_view`, `asset.create_folder`, `asset.delete_folder` and `editor.clear_thumbnails`.
 - **The `suevite` CLI renders:** `render.screenshot`, `render.compare` and `render.stats` work without the editor or a
   window, game UI included, on any machine with a Vulkan 1.3 GPU (or a software one). `--gpu` picks the GPU.
+- **MCP clients see pictures:** screenshots, comparisons and previews come back as images, not only as file paths.
 - `UI.MeasureText` in headless runs measures the built-in font that games are drawn with.
 - `play.step` steps a paused game and leaves it paused; before, it reported success without running a frame.
 - Deleting a folder in the content browser is refused during Play and Simulate, as for a file, and the editor now shows a

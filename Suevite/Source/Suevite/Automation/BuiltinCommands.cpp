@@ -555,9 +555,9 @@ namespace Suevite {
 			return result;
 		}
 
-		void Add(CommandRegistry& registry, std::string name, std::string description, json inputSchema, std::function<json(AutomationSession&, const json&)> handler, CommandPolicy policy = CommandPolicy::Normal)
+		void Add(CommandRegistry& registry, std::string name, std::string description, json inputSchema, std::function<json(AutomationSession&, const json&)> handler, CommandPolicy policy = CommandPolicy::Normal, std::vector<std::string> imageResults = {})
 		{
-			registry.Register({ std::move(name), std::move(description), std::move(inputSchema), std::move(handler), policy });
+			registry.Register({ std::move(name), std::move(description), std::move(inputSchema), std::move(handler), policy, std::move(imageResults) });
 		}
 
 		void ApplyKeyInput(const json& params)
@@ -2986,7 +2986,8 @@ namespace Suevite {
 				if (!session.Screenshot(FileSystem::PathFromUtf8(path), width, height, error))
 					throw CommandError(error);
 				return json{ { "path", path } };
-			});
+			},
+				CommandPolicy::Normal, { "path" });
 
 			json debugViews = Schema::String("what to show instead of the lit image; omit to only read it");
 			debugViews["enum"] = RendererDebugViewNames;
@@ -3018,7 +3019,8 @@ namespace Suevite {
 			Add(registry, "image.compare", "Compares a PNG with a reference image within a tolerance; optionally writes a diff image (not when the sizes differ: 'diff' is then null) and fails on mismatch. similarity is 1 - meanDelta / 255 (1 = identical, 0 when the sizes differ); actual and diff are the resolved paths.", std::move(compareSchema),
 				[](AutomationSession&, const json& params) {
 					return CompareImageFiles(Project::ResolvePath(RequireString(params, "actual")), Project::ResolvePath(RequireString(params, "reference")), params);
-				});
+				},
+				CommandPolicy::Normal, { "diff" });
 
 			json renderCompareSchema = Schema::Object({ { "reference", Schema::String("string, reference image path (relative paths are project-relative)", true) }, { "output", Schema::Nullable(Schema::String("string, where the render is written (default Cache/RenderCompare.png; relative paths are project-relative)", true)) }, { "width", Schema::Nullable(Schema::Integer("integer (default 1280)", 16, 8192)) }, { "height", Schema::Nullable(Schema::Integer("integer (default 720)", 16, 8192)) } }, { "reference" });
 			renderCompareSchema["properties"].update(compareProperties);
@@ -3037,7 +3039,8 @@ namespace Suevite {
 				if (!session.Screenshot(outputPath, width, height, error))
 					throw CommandError(error);
 				return CompareImageFiles(outputPath, referencePath, params);
-			});
+			},
+				CommandPolicy::Normal, { "actual", "diff" });
 		}
 
 		// --- Assertions ----------------------------------------------------------------------------

@@ -99,7 +99,6 @@ agent claim that is Suevite's reason to exist.
   Windows code signing certificate.
 
 ### Agent sight and parity — M
-- Images returned over MCP, not only their paths.
 - A token for the editor's automation server (written to the user data directory, required in the first frame), as
   PR #74 closed non-JSON connections but added no authentication.
 
