@@ -20,7 +20,7 @@ each links the whole engine with sanitizers, and linking one per core ran a 16 G
 A `ci.yml` run took about 10 minutes in November 2026, set by the slowest clang-tidy shard. `main` is protected, for its
 owner too: no direct or force pushes, and a merge needs every `ci.yml` job but coverage, by name. Renaming, removing or
 splitting one of them therefore blocks every merge until the list of required checks changes with it (`gh api
-repos/ahmad-luqman/AIGameEngine/branches/main/protection` shows it; Settings > Branches). `release.yml` runs only for some
+repos/ahmad-luqman/Suevite/branches/main/protection` shows it; Settings > Branches). `release.yml` runs only for some
 pull requests, so its jobs are not required: look at them before merging one that has them.
 
 ## Caches

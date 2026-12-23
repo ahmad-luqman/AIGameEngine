@@ -4,7 +4,7 @@ Bug reports, questions and changes are welcome. Suevite is maintained by one per
 
 ## Reporting a bug
 
-Open an [issue](https://github.com/ahmad-luqman/AIGameEngine/issues) with the Suevite version, your system and graphics
+Open an [issue](https://github.com/ahmad-luqman/Suevite/issues) with the Suevite version, your system and graphics
 card, what you did, what you expected and what happened. A small project that shows the problem helps most, and so does the
 crash report if there was one ([where they are](Docs/Shipping.md#crash-reports)). Report security problems
 [privately](SECURITY.md) instead.

@@ -116,7 +116,7 @@ class Entry:
 
 
 ENTRIES = (
-    Entry("Suevite", "https://github.com/ahmad-luqman/AIGameEngine", "", (file("LICENSE"),)),
+    Entry("Suevite", "https://github.com/ahmad-luqman/Suevite", "", (file("LICENSE"),)),
     Entry("AMD FidelityFX Super Resolution 1", "https://github.com/GPUOpen-Effects/FidelityFX-FSR", "fsr1", (file("license.txt"),)),
     Entry("Basis Universal", "https://github.com/BinomialLLC/basis_universal", "basisu",
           (comment("transcoder/basisu_transcoder.cpp", "Binomial LLC. All Rights Reserved."),)),
