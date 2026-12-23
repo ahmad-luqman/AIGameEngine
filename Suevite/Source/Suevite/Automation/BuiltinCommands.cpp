@@ -3000,7 +3000,7 @@ namespace Suevite {
 				return MemoryTracker::ToJson();
 			});
 
-			Add(registry, "render.stats", "Returns the scene renderer's statistics: viewport and render size, render scale and dynamic resolution state, draw, mesh-instance (including transparent meshes, excluding particles), color-pass triangle and culling counts, and the GPU time of each pass averaged over recent frames. In the CLI they are the last render.screenshot's or render.compare's, without GPU times.", Schema::Object(), [](AutomationSession& session, const json&) {
+			Add(registry, "render.stats", "Returns the scene renderer's statistics: viewport and render size, render scale and dynamic resolution state, draw, mesh-instance (including transparent meshes, excluding particles), color-pass triangle and culling counts, and the GPU time of each pass averaged over recent frames. In the CLI they are the last render.screenshot's or render.compare's, without GPU times, plus validationErrors: the GPU validation errors so far (null without the validation layer).", Schema::Object(), [](AutomationSession& session, const json&) {
 				if (!session.RenderStats)
 					throw CommandError("render statistics need a host that renders (the editor or the CLI); this host is '" + session.HostName + "'");
 				json stats;

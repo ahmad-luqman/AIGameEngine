@@ -63,19 +63,19 @@ def main():
             shot("edit"), {"command": "play.start"}, measure, steps, shot("play"), measure,
             {"command": "render.compare", "params": {"reference": shots["play"], "output": shots["again"], "assertMatch": True, "maxPercent": 0, **size}},
             {"command": "render.stats"}, {"command": "render.debug_view", "params": {"view": "Normals"}}, shot("normals"),
-            steps, {"command": "scene.hash"},
+            steps, {"command": "scene.hash"}, {"command": "render.stats"},
         ])
         results = [response["result"] for response in responses]
-        require("validation enabled" in log, f"the validation layer is not active:\n{log}")
-        require("[error]" not in log.lower(), f"the CLI logged errors while rendering:\n{log}")
         require(results[2] == results[5], f"a screenshot changed how text is measured: {results[2]}, then {results[5]}")
         require(results[6]["similarity"] == 1, f"two renders of the same frame differ: {results[6]}")
         stats = results[7]
         require(stats["drawCalls"] > 0, f"no draws were counted: {stats}")
+        # None (no validation layer) fails too: it would check nothing.
+        require(results[-1]["validationErrors"] == 0, f"GPU validation: {results[-1]['validationErrors']} errors\n{log}")
 
         # Rendering only looks: the game goes on exactly as without it.
         blind, _ = cli(args.cli, *opened, "--no-save", "batch", "-", requests=[{"command": "play.start"}, steps, steps, {"command": "scene.hash"}])
-        require(blind[-1]["result"]["hash"] == results[-1]["hash"], "rendering changed the simulation")
+        require(blind[-1]["result"]["hash"] == results[-2]["hash"], "rendering changed the simulation")
 
         # Script UI shows in Play only, and debug views hide the game UI.
         def differ(a, b):
