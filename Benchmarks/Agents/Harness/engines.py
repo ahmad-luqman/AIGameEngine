@@ -3,6 +3,7 @@ the world positions of the listed objects. Checks see only `Process.request`, so
 
 Positions are returned as [name, x, height, north]; an adapter turns the engine's axes into these."""
 
+import contextlib
 import json
 import os
 import queue
@@ -11,6 +12,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,16 +53,29 @@ class LineProcess:
         except OSError as error:
             raise GameError(f"the game ended: {self.last_errors()}") from error
 
-    def receive(self, prefix=""):
+    def receive(self, prefix="", seconds=REPLY_SECONDS):
+        # One deadline for the whole answer: a stuck game may go on printing lines of its own.
+        deadline = time.monotonic() + seconds
         while True:
             try:
-                line = self.lines.get(timeout=REPLY_SECONDS)
+                line = self.lines.get(timeout=max(deadline - time.monotonic(), 0))
             except queue.Empty:
-                raise GameError(f"the game did not answer for {REPLY_SECONDS} seconds") from None
+                raise GameError(f"the game did not answer for {seconds} seconds") from None
+            if time.monotonic() > deadline:
+                raise GameError(f"the game did not answer for {seconds} seconds")
             if line is None:
                 raise GameError(f"the game ended: {self.last_errors()}")
             if line.startswith(prefix):
                 return json.loads(line[len(prefix):])
+
+    @contextlib.contextmanager
+    def killed_on_error(self):
+        """For starting up: nobody else knows the process yet, so a failure here must end it."""
+        try:
+            yield
+        except BaseException:
+            self.kill()
+            raise
 
     def last_errors(self):
         return " | ".join(self.stderr[-5:]) or "no message"
@@ -105,14 +120,21 @@ return '{"state":{' .. table.concat(state, ',') .. '},"objects":[' .. table.conc
         self.errors = []
         self.read_code = self.READ.replace("PREFIXES", ",".join(f"'{prefix}'" for prefix in prefixes))
         # The start scene is what running the game opens, so the evaluator opens that one too.
-        config = json.loads(next(project.glob("*.bproject")).read_text(encoding="utf-8"))
+        files = sorted(project.glob("*.bproject"))
+        if not files:
+            raise GameError("the folder holds no .bproject file")
+        try:
+            config = json.loads(files[0].read_text(encoding="utf-8"))
+        except ValueError as error:
+            raise GameError(f"{files[0].name} is damaged: {error}") from error
         start = config.get("StartScene")
         start = start.get("Path") if isinstance(start, dict) else start
         if not start:
             raise GameError("the project has no start scene")
         self.child = LineProcess([str(engine.cli), "--project", str(project), "--scene", start, "--no-save", "serve"],
                                  dict(os.environ, SUEVITE_USER_DATA_DIR=str(saves)), cwd=project)
-        self.command("play.start")
+        with self.child.killed_on_error():
+            self.command("play.start")
 
     def command(self, name, **parameters):
         self.child.send({"command": name, "params": parameters})
@@ -185,7 +207,8 @@ class GodotProcess:
         environment = dict(os.environ, HOME=str(saves), APPDATA=str(saves), XDG_DATA_HOME=str(saves))
         self.child = LineProcess([str(engine.binary), *display, "--fixed-fps", "60", "--disable-vsync", "--resolution", "640x360",
                                   "--path", str(project), "--script", str(ROOT / "Engines/Godot/driver.gd"), "--", json.dumps(prefixes)], environment)
-        self.child.receive(self.MARK)
+        with self.child.killed_on_error():
+            self.child.receive(self.MARK)
 
     def step(self, frames, down, up):
         self.child.send({"frames": frames, "down": down, "up": up})

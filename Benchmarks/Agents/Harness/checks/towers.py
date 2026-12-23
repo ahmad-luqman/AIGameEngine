@@ -88,8 +88,8 @@ def towers_shoot_what_is_in_reach(game):
     begun = 4 / 60
     died = begun + game.wait(lambda: game.state.get("gold") == 60, 12, "the first kill")
     game.expect_number("the time of the first kill", died, 19 / 3 + 1, 0.3)
-    expect(len(game.all("Enemy*")) == 4, "an enemy that took its hits should be removed")
     game.expect_state(lives=5)
+    game.expect_count("Enemy*", 4, "an enemy that took its hits should be removed")
 
 
 @task.check("rules")
@@ -111,7 +111,8 @@ def loses_when_five_enemies_pass(game):
     game.expect_state(lives=0)
     game.press("R")
     game.expect_state(phase="playing", wave=0, running=False, gold=100, lives=5)
-    expect(not game.all("Enemy*") and not game.all("Tower*"), "a new game should have no enemies or towers")
+    game.expect_count("Enemy*", 0, "a new game should have no enemies")
+    game.expect_count("Tower*", 0, "a new game should have no towers")
 
 
 @task.check("lifecycle")
@@ -121,7 +122,7 @@ def a_wave_ends_when_its_enemies_are_gone(game):
     game.press("Enter")
     game.wait(lambda: game.state.get("running") is False, 25, "the end of wave 1")
     game.expect_state(phase="playing", wave=1, lives=5, gold=50)
-    expect(not game.all("Enemy*"), "enemies are left after the wave")
+    game.expect_count("Enemy*", 0, "enemies are left after the wave")
     game.press("Enter")
     game.expect_state(wave=2, running=True)
     game.seconds(9)

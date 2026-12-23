@@ -59,8 +59,8 @@ credit. It needs macOS: the session runs in a sandbox that closes the rest of th
 a Godot game, a window opens for a moment. Transcripts name the account; read them before publishing.
 
 `calibrate.py` plays every reference game, which must get every point, every untouched starter, which must get none, and
-about 25 broken copies of the references for each engine, each of which must fail the check that is there to catch it. Run it after changing
-a design, a check or an adapter.
+about 25 broken copies of the references for each engine, each of which must fail the check that is there to catch it. Copies that
+remove objects as late as the rules allow must still get every point. Run it after changing a design, a check or an adapter.
 
 ## Reading results
 

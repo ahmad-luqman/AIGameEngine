@@ -1,6 +1,6 @@
 import math
 
-from framework import Task, expect
+from framework import REMOVAL_FRAMES, Task, expect
 
 task = Task("golf", ["Ball", "Cup"], ["phase", "hole", "strokes", "total", "aim", "power", "moving"])
 
@@ -54,6 +54,7 @@ def play_hole(game, number):
         # Long enough for the next hole to begin after a ball in the cup.
         for _ in range(75):
             if game.state.get("hole") != number or game.state.get("phase") == "won":
+                game.step(REMOVAL_FRAMES)
                 return strokes
             game.step(1)
     expect(False, f"hole {number} did not count the ball in the cup")
@@ -157,7 +158,7 @@ def restarts_the_hole(game):
     aim_at(game, 30)
     hit(game, 5)
     game.step(20)
-    game.press("R", settle=5)
+    game.press("R", settle=REMOVAL_FRAMES)
     game.expect_near("Ball", (0, 1))
     game.expect_state(phase="playing", hole=1, strokes=0, total=0, moving=False)
     game.expect_number("aim", turned(game), 0, 0.5)
@@ -177,7 +178,7 @@ def the_next_hole_follows(game):
 def plays_all_holes(game):
     strokes = sum(play_hole(game, number) for number in (1, 2, 3))
     game.expect_state(phase="won", hole=3, total=strokes)
-    game.press("R", settle=5)
+    game.press("R", settle=REMOVAL_FRAMES)
     game.expect_state(phase="playing", hole=1, strokes=0, total=0)
     game.expect_near("Ball", (0, 1))
     game.expect_no_errors()
