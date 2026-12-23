@@ -67,6 +67,10 @@ namespace Suevite {
 		// How many VM instructions one call into Lua may run before it fails with an error, and how many more bytes it may keep
 		// on the Lua heap, in the editor and the CLI (see ScriptCallBudget); 0: no limit. Applies from the next Play, and at once to reading a script's Properties.
 		uint32_t ScriptInstructionLimit = DefaultScriptInstructionLimit;
+		// How many sounds are mixed at once; beyond it the least important fall silent (AudioSystem). Applies from the next Play.
+		static constexpr uint32_t DefaultMaxVoices = 64;
+		static constexpr uint32_t MaxVoicesLimit = 1024;
+		uint32_t MaxVoices = DefaultMaxVoices;
 		// Network sessions of the game (port, client limit, tick rate, bandwidth budget, timeout).
 		NetworkSettings Network;
 	};
@@ -121,6 +125,8 @@ namespace Suevite {
 		static uint32_t GetActiveRandomSeed() { return s_ActiveProject ? s_ActiveProject->m_Config.RandomSeed : Random::DefaultSeed; }
 		// The active project's ScriptInstructionLimit, or the default without an active project.
 		static uint32_t GetActiveScriptInstructionLimit() { return s_ActiveProject ? s_ActiveProject->m_Config.ScriptInstructionLimit : DefaultScriptInstructionLimit; }
+		// The active project's MaxVoices, or the default without an active project.
+		static uint32_t GetActiveMaxVoices() { return s_ActiveProject ? s_ActiveProject->m_Config.MaxVoices : ProjectConfig::DefaultMaxVoices; }
 		// The active project's input actions, or an empty map without an active project.
 		static InputActionMap GetActiveInputActions() { return s_ActiveProject ? s_ActiveProject->m_Config.InputActions : InputActionMap{}; }
 		// The active project's FixedTimestep, or DefaultFixedTimestep without an active project.

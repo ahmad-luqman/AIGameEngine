@@ -28,7 +28,20 @@ namespace Suevite {
 	// Fixed effect settings for one fire-and-forget voice; ranges match AudioSourceComponent.
 	struct AudioOneShotOptions
 	{
-		float LowPass = 0.0f, ReverbSend = 0.0f, HighPass = 0.0f, Echo = 0.0f, Distortion = 0.0f;
+		float LowPass = 0.0f, ReverbSend = 0.0f, HighPass = 0.0f, Echo = 0.0f, Distortion = 0.0f, Occlusion = 0.0f;
+		uint32_t Priority = 0;
+	};
+
+	struct AudioStats
+	{
+		// Sounds in the mix, and AudioSources that MaxVoices keeps silent.
+		uint32_t Playing = 0;
+		uint32_t Silenced = 0;
+		// One-shots that MaxVoices refused or cut short since play started.
+		uint32_t Dropped = 0;
+		uint32_t MaxVoices = 0;
+		// How far the limiter after Master turns the mix down now, in dB; 0 when it does not.
+		float LimiterReduction = 0.0f;
 	};
 
 	// Plays AudioSourceComponents of a running scene, positions the listener and owns the mixer buses and their
@@ -44,6 +57,12 @@ namespace Suevite {
 	// sources sends to it; the reverb returns into that bus, so the bus volume scales the reverb too. The Doppler shift comes from velocities: an entity's own dynamic or kinematic
 	// body (or character), else its closest ancestor's (a camera on a character; only the linear velocity), else its
 	// change in world position (also for static bodies, which report none).
+	//
+	// At most the project's MaxVoices sounds are mixed. Each update ranks what plays by Priority, then by loudness at the
+	// listener. A source that falls out goes silent and costs nothing, but its clip runs on by the clock: it still counts as
+	// playing, and fades back in where it would be. A one-shot that falls out ends.
+	//
+	// A source with Occlusion casts one ray an update from the listener; a solid body in the way lowers and muffles it.
 	class AudioSystem
 	{
 	public:
@@ -68,8 +87,8 @@ namespace Suevite {
 		void OnEntityDestroyed(Entity entity);
 
 		// (Re)starts the entity's AudioSourceComponent clip from the beginning, reading every field except the live
-		// effects (Doppler, filters, echo, distortion and reverb send, which Update re-applies every frame) once: changes to the others
-		// apply on the next Play. Stops the current sound first, also when the new one cannot play.
+		// effects (Doppler, filters, echo, distortion, reverb send and occlusion) and Priority, which Update re-applies every
+		// frame, once: changes to the others apply on the next Play. Stops the current sound first, also when the new one cannot play.
 		// Returns false when the entity has no AudioSourceComponent or there is no audio engine, and false,
 		// logging why, when the source cannot play (no clip, invalid values, a clip that does not load).
 		bool Play(Entity entity);
@@ -104,6 +123,11 @@ namespace Suevite {
 		// miniaudio (the shift its next mix applies): 1 = unshifted, also while it is not playing (never played,
 		// stopped, or played to its end) or when its sound is not spatial. For tests and diagnostics.
 		float GetDopplerPitch(Entity entity) const;
+		// How occluded the entity's sound is now: 0 to its Occlusion, gliding when something comes in the way.
+		float GetOcclusion(Entity entity) const;
+		// False while MaxVoices keeps the entity's playing sound silent. For tests and diagnostics.
+		bool IsSilenced(Entity entity) const;
+		AudioStats GetStats() const;
 		// Whether the reverb of the bus exists (created when one of its sources first sends to it).
 		bool HasReverb(AudioBus bus) const;
 
@@ -167,6 +191,16 @@ namespace Suevite {
 		bool PlaySource(Entity entity, StartMode mode);
 		SoundHandle CreateSound(const std::string& clip, bool spatial, const Output& output, bool stream);
 		Output GetOutput(AudioBus bus) const;
+		// Starts a loaded voice, or leaves it waiting for the next LimitVoices when MaxVoices already sound.
+		// False, logged with name, when miniaudio cannot start it.
+		bool StartVoice(Voice& voice, std::string_view name);
+		// Silences, resumes and drops voices so that the most important MaxVoices sound.
+		void LimitVoices();
+		// The level the voice reaches the listener with.
+		float GetLoudness(const Voice& voice) const;
+		// Moves the voice's occlusion towards what a ray from the listener finds; entity is null for one-shots.
+		void UpdateOcclusion(Voice& voice, Entity entity, float occlusion, float seconds);
+		bool IsOccluded(const glm::vec3& position, Entity entity) const;
 		// Gives miniaudio's listener a placement and remembers it.
 		void PlaceListener(const glm::vec3& position, const glm::vec3& forward, const glm::vec3& up, const glm::vec3& velocity);
 		// Applies the live effect fields of the entity's source to its voice, building or bypassing chain stages as
@@ -203,6 +237,10 @@ namespace Suevite {
 		// Fire-and-forget voices include their effect chains and echo tails. Declared after m_Reverbs so
 		// they are destroyed first (do not reorder).
 		std::vector<std::unique_ptr<Voice>> m_OneShots;
+		uint32_t m_MaxVoices = 0;
+		// Orders one-shots that rank the same: the older keeps playing.
+		uint64_t m_NextOneShot = 0;
+		uint32_t m_DroppedOneShots = 0;
 		ListenerState m_Listener;
 		// What miniaudio's listener was last given (its defaults until then), for GetDopplerPitch and to hold it in
 		// place while there is no valid listener.

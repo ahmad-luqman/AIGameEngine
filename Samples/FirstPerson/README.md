@@ -10,9 +10,8 @@ effects (low-pass occlusion, reverb, Doppler), built only through the automation
 - **Shooting** — the left mouse button (or the right bumper) casts a ray from the camera (`Physics.Raycast`, ignoring
   the player) and plays the `Gun`'s shot. A hit target tips over, scores a point and stands back up after four
   seconds; a fallen target scores nothing.
-- **Occlusion** — the `Generator` hums behind a wall. Every frame after physics, `Game.lua` casts a ray from the
-  listener to it and sets its `AudioSource.LowPass` to 500 Hz while anything solid is in the way, 0 (off) when the
-  line is clear: step out from behind the wall and its buzz brightens.
+- **Occlusion** — the `Generator` hums behind a wall. Its `AudioSource.Occlusion` is 1, so the engine lowers and muffles it
+  while anything solid is between it and the listener: step out from behind the wall and its buzz brightens.
 - **Reverb** — the stone hall has a trigger (`HallZone`). Entering it switches the reverb to a large, bright room
   (`Audio.SetReverb`) and raises the `ReverbSend` of the shots and footsteps, so they ring; leaving returns to the
   courtyard's small, dull room. The generator's small send stays fixed, so it rings with whichever room the player
@@ -50,7 +49,7 @@ which is exact, is compared exactly.
 
 - checks the scene before play (the saved scene matches, the listener is on the camera, the drone's Doppler is on,
   the hall's zone is a trigger) and the state after the first frames: the cursor is locked, the seven actions
-  exist, the player stands, the wall hides the generator (`LowPass` 500) and the courtyard reverb is set;
+  exist, the player stands, the wall hides the generator (`e:GetAudioOcclusion()` 1) and the courtyard reverb is set;
 - turns the view with the mouse (the first `input.mouse` position only seeds the previous one): right, down, past
   the pitch limit (it stops at 85 degrees), up, and level again;
 - shoots the middle target (score 1, the HUD and the log agree), aims down at it while it lies on the ground and

@@ -374,6 +374,10 @@ function Entity:IsAudioPlaying() end
 ---@return number
 function Entity:GetAudioDopplerPitch() end
 
+---How occluded the AudioSource is now, 0 to its Occlusion; 0 while it is not playing.
+---@return number
+function Entity:GetAudioOcclusion() end
+
 -- Animator graph playback uses each state's Looping flag instead of Animator.Looping.
 -- PlayOnStart=false holds the initial state paused until PauseAnimation(false); zero-length states ignore ExitTime.
 -- Root motion writes yaw to the entity transform and sends character translation through physics.
@@ -985,7 +989,7 @@ Audio = {}
 ---@param position? Vec3
 ---@param volume? number
 ---@param bus? AudioBus
----@param options? {LowPass?: number, ReverbSend?: number, HighPass?: number, Echo?: number, Distortion?: number}
+---@param options? {LowPass?: number, ReverbSend?: number, HighPass?: number, Echo?: number, Distortion?: number, Occlusion?: number, Priority?: integer}
 ---@return boolean
 function Audio.PlayOneShot(clip, position, volume, bus, options) end
 
@@ -1014,6 +1018,17 @@ function Audio.SetReverb(settings) end
 ---The effective reverb settings after listener-position zone blending.
 ---@return AudioReverbSettings
 function Audio.GetReverb() end
+
+---@class AudioStats
+---@field Playing integer Sounds in the mix
+---@field Silenced integer AudioSources over the project's MaxVoices, which keep their place
+---@field Dropped integer One-shots MaxVoices refused or cut short since play started
+---@field MaxVoices integer
+---@field LimiterReduction number How far the limiter turns the mix down now, in dB (0: not at all)
+
+---What the mixer does now.
+---@return AudioStats
+function Audio.GetStats() end
 
 -- Logging, time, debug drawing, game -------------------------------------------------------------------------------
 
@@ -1924,6 +1939,8 @@ function SueviteScript:StopAllCoroutines() end
 ---@field HighPass number
 ---@field Echo number
 ---@field Distortion number
+---@field Priority integer
+---@field Occlusion number
 
 ---AudioListener data as Entity:GetComponent returns it and SetComponent/AddComponent accept it.
 ---@class AudioListenerComponent

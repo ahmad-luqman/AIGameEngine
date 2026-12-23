@@ -210,6 +210,7 @@ Entity handles store an ID and stay safe to hold: using a destroyed entity raise
 | `e:HasJoint()` | Whether the Joint this entity holds is a live constraint (false before both bodies exist, when it is invalid, and after it broke) |
 | `e:PlayAudio()`, `e:StopAudio()`, `e:IsAudioPlaying()` | The entity's AudioSource |
 | `e:GetAudioDopplerPitch()` | The Doppler pitch factor of the AudioSource from the last update (the shift its next mix applies): 1 = unshifted, also while it is not playing or for a non-spatial source |
+| `e:GetAudioOcclusion()` | How occluded the AudioSource is now: 0 to its `Occlusion`; 0 while it is not playing |
 | `e:PlayParticles()`, `e:StopParticles([clear])`, `e:EmitParticles(count)` | The entity's ParticleEmitter (see Particles; `clear` is a boolean). Errors without a ParticleEmitter |
 | `e:IsEmittingParticles()`, `e:GetParticleCount()` | Whether the ParticleEmitter is playing, and its live particles (false/0 without one) |
 | `e:ControlPropertyAnimation(action, [time])`, `e:GetPropertyAnimationStatus()` | Property timeline controls and status; see Property animation |
@@ -1237,7 +1238,7 @@ whose data could crash the font rasterizer draw blank, with a warning (also show
 
 An `AudioSource` component plays a project-relative clip (WAV, FLAC, MP3, Ogg Vorbis or Opus, told apart by content rather than name; `project.validate` reports others) while the scene plays: from
 the start with `PlayOnStart`, or when a script calls `e:PlayAudio()` (which restarts it from the beginning).
-Every field except the effects (`Doppler`, `LowPass`, `ReverbSend`, `HighPass`, `Echo`, `Distortion`) is read when the clip is loaded; changes
+Every field except the effects (`Doppler`, `LowPass`, `ReverbSend`, `HighPass`, `Echo`, `Distortion`, `Occlusion`) and `Priority` is read when the clip is loaded; changes
 apply on the next `e:PlayAudio()`, which stops the current sound first even when the new one cannot play. The
 effects apply while the sound plays: set them with `SetComponent` at any time. `PlayOnStart` sources (on play start, and those a
 `Scene.Load` adds) are loaded before the scripts' `OnCreate`, where they already report
@@ -1257,11 +1258,28 @@ cannot play.
 | `Doppler` | Strength of the Doppler shift, 0 to 2: 0 (default) = off, 1 = physical. Spatial sources only (see Effects) |
 | `LowPass` | Low-pass cutoff in Hz, 10 to 20000, muffling the sound (behind a wall, under water); 0 (default) = off. The cutoff used is at most 0.45 times the output's sample rate |
 | `ReverbSend` | Share of the sound fed to its bus's reverb, 0 (default) to 1; the dry sound is unchanged |
+| `Occlusion` | How much a solid body between the source and the listener lowers and muffles the sound: 0 (default) = off, 1 = fully. Spatial sources only (see Effects) |
+| `Priority` | An integer, default 0: which sounds keep playing when there are too many, higher first (see Voices) |
 
 Clips that are not streamed are decoded when they load and shared while any sound uses them. Positions
 that are not finite, or beyond a billion units on an axis, never reach a sound: `e:PlayAudio()` and
 `Audio.PlayOneShot` refuse them (logged), and a playing source or the listener keeps its last position. Invalid values
 are rejected with an error by `SetComponent`, scene files and the automation API.
+
+**Voices.** At most `MaxVoices` sounds are mixed at once (a project setting, 64 by default: `project.set maxVoices` or
+Project Settings). Every frame the sounds with the highest `Priority` win, then the loudest at the listener, by volume,
+bus, distance and occlusion.
+
+- A source that loses goes silent but keeps its place: `e:IsAudioPlaying()` stays true, its clip runs on by the clock, and
+  it fades back in where it would be once there is room.
+- A one-shot that loses ends, or never starts. `Audio.PlayOneShot` still returns true.
+- `Audio.GetStats()` returns `Playing`, `Silenced`, `Dropped` (one-shots, since play started), `MaxVoices` and
+  `LimiterReduction`, as does the `audio.stats` command. Give music and dialogue a `Priority` so that a crowded fight never
+  silences them.
+
+**Limiter.** Sounds that add up past full scale are turned down together, just before the peak, instead of distorting. It
+works after `Master`, is always on, leaves a mix within full scale unchanged and delays the output by 2 ms.
+`LimiterReduction` says by how many dB it turns the mix down now; if that is often more than a few, lower your volumes.
 
 **Mixer buses.** Every sound plays through a bus: `Music`, `SFX` or `UI`, which all feed `Master` (a source
 can also play on `Master` directly). A sound's level is its own volume times its bus's volume times
@@ -1281,7 +1299,7 @@ end
 
 - `Audio.PlayOneShot(clip [, position [, volume [, bus [, options]]]])` — fire and forget, on `bus` (default `"SFX"`);
   3D when a position is given (pass `nil` to skip it). Returns false when the clip cannot be loaded or
-  audio is unavailable. One-shots are never streamed. `options` accepts numeric `LowPass`, `ReverbSend`, `HighPass`, `Echo` and `Distortion` values with the same ranges as AudioSource. Unknown/non-numeric, non-finite, or numbers outside float range raise an error; invalid ranges return false with a log. Effects are fixed for that one-shot, and echo voices retain a bounded three-second tail.
+  audio is unavailable. One-shots are never streamed. `options` accepts numeric `LowPass`, `ReverbSend`, `HighPass`, `Echo`, `Distortion`, `Occlusion` and `Priority` values with the same ranges as AudioSource. Unknown/non-numeric, non-finite, or numbers outside float range raise an error; invalid ranges return false with a log. Effects are fixed for that one-shot, and echo voices retain a bounded three-second tail.
 - `Audio.SetBusVolume(bus, volume)`, `Audio.GetBusVolume(bus)` — `bus` is `"Master"`, `"Music"`, `"SFX"` or
   `"UI"`; `volume` is a linear gain like `Volume`. `SetBusVolume` returns true, or false (logged) if the bus
   could not be created.
@@ -1296,8 +1314,11 @@ end
 
 - *Low-pass* (`LowPass`): a 12 dB-per-octave filter that glides to a new cutoff (most of the way within about
   10 ms, settled within about 100 ms), so it can follow a value that changes every frame without clicks.
-  Raycasting from the listener to a source and muffling it when something is in the way gives cheap
-  occlusion (see `Samples/FirstPerson`).
+- *Occlusion* (`Occlusion`): one ray a frame from the listener to the source. While it hits a solid body, the sound fades
+  within some tenths of a second towards half its level and a 500 Hz low-pass (both scaled by `Occlusion`; the lower of
+  this and `LowPass` applies), and back when the way is clear. Triggers, characters, the source's and the listener's own
+  parents and children, and anything within 0.1 units of the source do not count. It is one ray, so sound does not bend
+  around corners. See `Samples/FirstPerson`.
 - *Reverb* (`ReverbSend`): each bus gets one reverb the first time one of its sources sends to it. Its
   output returns into that bus, so the bus volume scales the reverb too; turning a send down lets the tail
   ring out. One room setting applies to every bus's reverb; it belongs to the play session like the bus

@@ -1,13 +1,10 @@
 -- Runs the First Person sample: scores the targets the player shoots (each drops and stands back up after a while),
--- muffles the generator behind its wall (a raycast from the listener: AudioSource.LowPass), switches the reverb
--- between the open courtyard and the stone hall (Audio.SetReverb and AudioSource.ReverbSend), and keeps the HUD.
+-- switches the reverb between the open courtyard and the stone hall (Audio.SetReverb and AudioSource.ReverbSend), and keeps the HUD.
 local Game = {}
 
 Game.Properties = {
 	-- Seconds a target stays down.
-	TargetRespawn = 4.0,
-	-- The generator's cutoff while something is between it and the listener.
-	OccludedLowPass = 500.0
+	TargetRespawn = 4.0
 }
 
 -- The acoustics of each area: the room every bus's reverb simulates and how much the player's own sounds (shots
@@ -29,7 +26,6 @@ function Game:OnCreate()
 	self.Player = RequireEntity("Player", "CharacterController")
 	self.Camera = RequireEntity("Camera", "AudioListener")
 	self.Gun = RequireEntity("Gun", "AudioSource")
-	self.Generator = RequireEntity("Generator", "AudioSource")
 	-- Player.lua reports entering and leaving this trigger as area changes.
 	RequireEntity("HallZone", "RigidBody")
 	self.ScoreText = RequireEntity("ScoreText", "UIText")
@@ -48,14 +44,12 @@ function Game:OnCreate()
 	if self.TargetCount == 0 then error("Game: the scene has no Target1") end
 	-- Read by the gameplay test.
 	self.Score = 0
-	self.Occluded = nil
 	self.Area = nil
 	Events.On("Shot", function(entity, point) self:OnShot(entity, point) end)
 	Events.On("AreaChanged", function(area) self:SetArea(area) end)
 	Events.On("CursorLockChanged", function(locked) self:OnCursorLockChanged(locked) end)
 	self:SetArea("Courtyard")
 	self:OnCursorLockChanged(Input.GetCursorMode() == "Locked")
-	self:UpdateOcclusion()
 end
 
 function Game:OnShot(entity, point)
@@ -91,23 +85,6 @@ end
 
 function Game:OnCursorLockChanged(locked)
 	self.HintText:SetComponent("UIText", { Text = locked and "WASD move   Space jump   Click shoot   Esc release the mouse" or "Click to look around" })
-end
-
--- Muffles the generator while anything solid is between it and the listener. Called every frame from OnLateUpdate
--- (after physics, so it sees where the player ended up) and once from OnCreate.
-function Game:UpdateOcclusion()
-	local from = self.Camera.WorldPosition
-	local to = self.Generator.WorldPosition
-	local hit = Physics.Raycast(from, to - from, from:Distance(to), self.Player)
-	local occluded = hit ~= nil and hit.Entity ~= self.Generator
-	if occluded ~= self.Occluded then
-		self.Occluded = occluded
-		self.Generator:SetComponent("AudioSource", { LowPass = occluded and self.OccludedLowPass or 0 })
-	end
-end
-
-function Game:OnLateUpdate(dt)
-	self:UpdateOcclusion()
 end
 
 return Game

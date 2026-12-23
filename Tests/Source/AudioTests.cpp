@@ -3,6 +3,7 @@
 #include <Suevite/Audio/AudioEngine.h>
 #include <Suevite/Audio/AudioRules.h>
 #include <Suevite/Audio/AudioSystem.h>
+#include <Suevite/Audio/Limiter.h>
 #include <Suevite/Audio/LowPassNode.h>
 #include <Suevite/Audio/AudioDecoders.h>
 #include <Suevite/Audio/SourceEffectsNode.h>
@@ -51,10 +52,13 @@ namespace {
 		return static_cast<int>(std::lround(seconds / StepSeconds));
 	}
 
-	// Mixes the given duration and returns the interleaved output (the engine's channel count per frame).
+	// Mixes the given duration and returns the interleaved output (the engine's channel count per frame), past what the
+	// limiter still holds of the time before.
 	std::vector<float> Mix(float seconds)
 	{
 		std::vector<float> frames;
+		REQUIRE(AudioEngine::ReadDeviceless(Limiter::LookAheadSeconds, frames));
+		frames.clear();
 		REQUIRE(AudioEngine::ReadDeviceless(seconds, frames));
 		return frames;
 	}
@@ -1590,7 +1594,8 @@ TEST_SUITE("Audio")
 			scene.Add("High", Source("Assets/Audio/High.wav"));
 			scene.Start();
 			scene.Run(8 * StepSeconds);
-			Mix(0.2f);
+			Mix(0.1f);
+			Mix(0.1f);
 			return Mix(0.1f);
 		};
 		const std::vector<float> plain = plainMix();

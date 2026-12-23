@@ -46,6 +46,11 @@ namespace Suevite {
 		// engine's lifetime; standalone users (tests, tools) call Init/Shutdown themselves.
 		static ma_engine* GetEngine();
 
+		// The gain the limiter after the Master bus applies now: 1 while the mix stays within full scale.
+		static float GetLimiterGain();
+		// Without a device: empties the limiter, so that a play session does not start with the last one's final milliseconds.
+		static void ResetDevicelessLimiter();
+
 		// velocity (world units per second) only drives the Doppler shift of sources with a Doppler factor.
 		static void SetListener(const glm::vec3& position, const glm::vec3& forward, const glm::vec3& up, const glm::vec3& velocity = glm::vec3(0.0f));
 		// Without an output device nothing pulls audio; this mixes (and discards) the given duration so

@@ -1033,6 +1033,8 @@ namespace Suevite {
 			r.Field("HighPass", c.HighPass);
 			r.Field("Echo", c.Echo);
 			r.Field("Distortion", c.Distortion);
+			r.Field("Priority", c.Priority);
+			r.Field("Occlusion", c.Occlusion);
 		}
 
 		void Fields(FieldReader& r, AudioReverbZoneComponent& c)
@@ -1658,6 +1660,8 @@ namespace Suevite {
 				{ "HighPass", c.HighPass },
 				{ "Echo", c.Echo },
 				{ "Distortion", c.Distortion },
+				{ "Priority", c.Priority },
+				{ "Occlusion", c.Occlusion },
 			};
 		}
 
