@@ -760,14 +760,15 @@ TEST_SUITE("Scripting")
 		Scene scene;
 		scene.OnRuntimeStart();
 		ScriptEngine& engine = *scene.GetScriptEngine();
-		const std::string endless = "function() while true do end end";
-		for (const std::string& code : {
+		std::string ignored;
+		REQUIRE(engine.ExecuteString("Spin = function() while true do end end", ignored));
+		for (const char* code : {
 				 // The stop's own error, which would reach the handler with hooks off.
-				 "xpcall(" + endless + ", " + endless + ")",
+				 "xpcall(Spin, Spin)",
 				 // An ordinary error, whose handler is what runs out.
-				 "xpcall(error, " + endless + ", 'boom')",
-				 "coroutine.wrap(function() xpcall(" + endless + ", " + endless + ") end)()",
-				 "xpcall(function() xpcall(" + endless + ", " + endless + ") end, " + endless + ")",
+				 "xpcall(error, Spin, 'boom')",
+				 "coroutine.wrap(function() xpcall(Spin, Spin) end)()",
+				 "xpcall(function() xpcall(Spin, Spin) end, Spin)",
 			 })
 		{
 			CAPTURE(code);
