@@ -1,1 +1,3 @@
 # LeakSanitizer suppressions for third-party code (one "leak:<symbol or library>" per line).
+# libvorbis forgets what it read of a chained stream when opening the file fails there: a few bytes per damaged file.
+leak:_bisect_forward_serialno

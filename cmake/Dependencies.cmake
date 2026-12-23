@@ -284,6 +284,8 @@ set(OPUS_INSTALL_PKG_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
 set(OPUS_INSTALL_CMAKE_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
 set(OPUS_FORTIFY_SOURCE OFF CACHE BOOL "" FORCE)
 set(OPUS_STACK_PROTECTOR OFF CACHE BOOL "" FORCE)
+# Vorbis includes CTest, which turns this on, and Opus then adds its own tests to ours.
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 
 FetchContent_MakeAvailable(VulkanHeaders)
 FetchContent_MakeAvailable(glfw glm nvrhi spdlog entt json jolt sol2 doctest
@@ -380,6 +382,10 @@ configure_file("${ogg_SOURCE_DIR}/include/ogg/config_types.h.in" "${CMAKE_BINARY
 add_library(SueviteOgg STATIC "${ogg_SOURCE_DIR}/src/bitwise.c" "${ogg_SOURCE_DIR}/src/framing.c")
 target_include_directories(SueviteOgg SYSTEM PUBLIC "${ogg_SOURCE_DIR}/include" "${CMAKE_BINARY_DIR}/generated/ogg")
 set_target_properties(SueviteOgg PROPERTIES LINKER_LANGUAGE C POSITION_INDEPENDENT_CODE ON)
+# An empty ogg_sync_state adds 0 to its null buffer, which C left undefined until C2y and older sanitizers report.
+if(SUEVITE_SANITIZE)
+	target_compile_options(SueviteOgg PRIVATE -fno-sanitize=pointer-overflow)
+endif()
 
 set(SUEVITE_VORBIS_SOURCES analysis bitrate block codebook envelope floor0 floor1 info lookup lpc lsp mapping0 mdct psy
 	registry res0 sharedbook smallft synthesis vorbisfile window)
