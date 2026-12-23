@@ -318,11 +318,11 @@ TEST_SUITE("Automation")
 		CHECK(Run(registry, session, "asset.preload", { { "paths", json::array() } }).empty());
 	}
 
-	TEST_CASE("render.stats reports the host's renderer statistics and needs a GPU host")
+	TEST_CASE("render.stats reports the host's renderer statistics and needs a host that renders")
 	{
 		CommandRegistry registry;
 		AutomationSession session;
-		CHECK(RunError(registry, session, "render.stats").find("GPU host") != std::string::npos);
+		CHECK(RunError(registry, session, "render.stats").find("host that renders") != std::string::npos);
 		CHECK(RunError(registry, session, "render.stats").find("'cli'") != std::string::npos);
 
 		session.RenderStats = [](json& stats, std::string&) {
@@ -453,7 +453,7 @@ TEST_SUITE("Automation")
 		CHECK(Run(registry, reopened, "scene.get")["Renderer"]["FSR1Sharpness"] == 2.0f);
 		CHECK(Run(registry, reopened, "project.info")["physicsLayers"] == layers);
 
-		CHECK(RunError(registry, reopened, "render.screenshot", { { "path", "x.png" } }).find("GPU host") != std::string::npos);
+		CHECK(RunError(registry, reopened, "render.screenshot", { { "path", "x.png" } }).find("host that renders") != std::string::npos);
 	}
 
 	TEST_CASE("project.create starts from an empty, basic or starter template")

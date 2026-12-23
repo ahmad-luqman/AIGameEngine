@@ -927,6 +927,8 @@ TEST_SUITE("UI")
 	TEST_CASE("UIFonts empties its cache when its ImGui context shuts down, with one hook per context")
 	{
 		SueviteTest::TempProject project("UIFontsHook");
+		const auto data = SueviteTest::ReadKarla();
+		REQUIRE(FileSystem::WriteBinaryFile(project.GetDirectory() / "Assets/Karla.ttf", data.data(), data.size()));
 		ImGuiTestContext imgui;
 		CHECK(UIFonts::Get("Assets/Fonts/Missing.ttf") == UIFonts::GetDefault());
 		CHECK_FALSE(UIFonts::GetError("Assets/Fonts/Missing.ttf").empty());
@@ -945,6 +947,18 @@ TEST_SUITE("UI")
 		CHECK(context->Hooks.Size == hooks);
 		ImGui::DestroyContext(other);
 		ImGui::SetCurrentContext(context);
+		// A context keeps its fonts while another is current: loading them again would grow its atlas each time.
+		const int fonts = ImGui::GetIO().Fonts->Fonts.Size;
+		ImFont* karla = UIFonts::Get("Assets/Karla.ttf");
+		REQUIRE(karla != UIFonts::GetDefault());
+		for (int i = 0; i < 3; i++)
+		{
+			ImGui::SetCurrentContext(nullptr);
+			CHECK(UIRenderer::MeasureText("Headless", 20, "Assets/Karla.ttf").x > 0.0f);
+			ImGui::SetCurrentContext(context);
+			CHECK(UIFonts::Get("Assets/Karla.ttf") == karla);
+		}
+		CHECK(ImGui::GetIO().Fonts->Fonts.Size == fonts + 1);
 		// The hook itself, without relying on a new context reusing the old one's address.
 		ImGui::CallContextHooks(ImGui::GetCurrentContext(), ImGuiContextHookType_Shutdown);
 		CHECK(UIFonts::GetError("Assets/Fonts/Missing.ttf").empty());

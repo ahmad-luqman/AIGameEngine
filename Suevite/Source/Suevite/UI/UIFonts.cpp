@@ -34,42 +34,38 @@ namespace Suevite {
 
 		// Keyed by the resolved file path, so the same file named two ways loads once and another project's
 		// file with the same relative path is a different font.
-		std::unordered_map<std::string, FontEntry> s_Fonts;
-		ImGuiContext* s_Context = nullptr;
+		using FontCache = std::unordered_map<std::string, FontEntry>;
+		// Fonts belong to a context's atlas, which keeps them until the context is destroyed. So each context has a cache of
+		// its own: emptying it whenever another context takes over would add every font to the atlas again afterwards.
+		std::unordered_map<ImGuiContext*, FontCache> s_Caches;
 
 		// Repaired glyphs listed in a warning.
 		constexpr size_t MaxListedGlyphs = 5;
 
 		void OnContextShutdown(ImGuiContext* context, ImGuiContextHook*)
 		{
-			if (context != s_Context)
-				return;
-			s_Fonts.clear();
-			s_Context = nullptr;
+			s_Caches.erase(context);
 		}
 
-		// Fonts belong to a context's atlas. The cache follows the current context, and a shutdown hook clears
-		// it when that context is destroyed, so it never holds fonts of a dead atlas (even if a new context
-		// reuses the old one's address).
-		void SyncContext()
+		// The current context's cache. A shutdown hook drops it with the context, so it never holds fonts of a dead atlas
+		// (even if a new context reuses the old one's address).
+		FontCache& GetCache()
 		{
 			ImGuiContext* context = ImGui::GetCurrentContext();
-			if (context == s_Context)
-				return;
-			s_Fonts.clear();
-			s_Context = context;
-			if (!context)
-				return;
-			// One hook per context, however often the current context changes.
+			const auto [it, added] = s_Caches.try_emplace(context);
+			if (!added || !context)
+				return it->second;
+			// One hook per context, however often the caches are cleared.
 			for (const ImGuiContextHook& hook : context->Hooks)
 			{
 				if (hook.Type == ImGuiContextHookType_Shutdown && hook.Callback == &OnContextShutdown)
-					return;
+					return it->second;
 			}
 			ImGuiContextHook hook;
 			hook.Type = ImGuiContextHookType_Shutdown;
 			hook.Callback = &OnContextShutdown;
 			ImGui::AddContextHook(context, &hook);
+			return it->second;
 		}
 
 		std::filesystem::path ResolveFile(const std::string& path)
@@ -136,7 +132,9 @@ namespace Suevite {
 			return io.FontDefault;
 		if (!io.Fonts->Fonts.empty())
 			return io.Fonts->Fonts[0];
-		return io.Fonts->AddFontDefault();
+		// Not AddFontDefault, which picks the bitmap or the scalable font by the context's style: text must measure and draw
+		// the same in every context.
+		return io.Fonts->AddFontDefaultVector();
 	}
 
 	ImFont* UIFonts::LoadFromMemory(std::vector<uint8_t> data, const std::string& name, std::string& outError, std::string* outWarning)
@@ -183,12 +181,12 @@ namespace Suevite {
 	{
 		if (path.empty())
 			return GetDefault();
-		SyncContext();
+		FontCache& fonts = GetCache();
 		const std::filesystem::path file = ResolveFile(path);
 		const std::string key = FileSystem::PathToUtf8(file);
-		auto it = s_Fonts.find(key);
-		const bool retry = it != s_Fonts.end() && it->second.Failed() && it->second.FailedStamp != GetStamp(file);
-		if (it == s_Fonts.end() || retry)
+		auto it = fonts.find(key);
+		const bool retry = it != fonts.end() && it->second.Failed() && it->second.FailedStamp != GetStamp(file);
+		if (it == fonts.end() || retry)
 		{
 			FontEntry entry;
 			// Taken before reading, so a file saved while it is read is read again next time.
@@ -200,7 +198,7 @@ namespace Suevite {
 				entry.FailedStamp = stamp;
 				SV_CORE_ERROR("UI font '{}': {}; using the built-in font", path, entry.Error);
 			}
-			it = s_Fonts.insert_or_assign(key, std::move(entry)).first;
+			it = fonts.insert_or_assign(key, std::move(entry)).first;
 		}
 		return it->second.Failed() ? GetDefault() : it->second.Font;
 	}
@@ -220,11 +218,11 @@ namespace Suevite {
 	{
 		if (path.empty())
 			return {};
-		SyncContext();
+		FontCache& fonts = GetCache();
 		const std::filesystem::path file = ResolveFile(path);
-		auto it = s_Fonts.find(FileSystem::PathToUtf8(file));
+		auto it = fonts.find(FileSystem::PathToUtf8(file));
 		// A failure whose file changed since is tried again on the next Get: it is no longer the error.
-		if (it == s_Fonts.end() || (it->second.Failed() && it->second.FailedStamp != GetStamp(file)))
+		if (it == fonts.end() || (it->second.Failed() && it->second.FailedStamp != GetStamp(file)))
 			return {};
 		return it->second.Error;
 	}
@@ -233,14 +231,14 @@ namespace Suevite {
 	{
 		if (path.empty())
 			return {};
-		SyncContext();
-		auto it = s_Fonts.find(FileSystem::PathToUtf8(ResolveFile(path)));
-		return it != s_Fonts.end() ? it->second.Warning : std::string();
+		FontCache& fonts = GetCache();
+		auto it = fonts.find(FileSystem::PathToUtf8(ResolveFile(path)));
+		return it != fonts.end() ? it->second.Warning : std::string();
 	}
 
 	void UIFonts::Clear()
 	{
-		s_Fonts.clear();
+		s_Caches.clear();
 	}
 
 }

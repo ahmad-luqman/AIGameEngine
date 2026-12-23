@@ -13,6 +13,7 @@
 namespace Suevite {
 
 	class Scene;
+	enum class RendererDebugView;
 
 	// A copied GPU timing status; missing, disabled, pending and stalled are distinct from a measured zero.
 	struct GpuStatistics
@@ -36,6 +37,20 @@ namespace Suevite {
 
 	// Camera for the scene's primary CameraComponent (aspect ratio from the viewport), if any.
 	std::optional<RenderCamera> GetPrimaryRenderCamera(Scene& scene, uint32_t viewportWidth, uint32_t viewportHeight);
+
+	// Sets the scene's debug view for one render and restores the previous one afterwards, even on an early return.
+	class ScopedDebugView
+	{
+	public:
+		ScopedDebugView(Scene& scene, RendererDebugView view);
+		~ScopedDebugView();
+		ScopedDebugView(const ScopedDebugView&) = delete;
+		ScopedDebugView& operator=(const ScopedDebugView&) = delete;
+
+	private:
+		Scene& m_Scene;
+		RendererDebugView m_Previous;
+	};
 
 	// Writes the renderer's last output image as a PNG; rejects a failed frame before readback.
 	bool SaveScreenshot(SceneRenderer& renderer, const std::filesystem::path& path, std::string& outError);

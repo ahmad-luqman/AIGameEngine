@@ -176,6 +176,8 @@ to `workspace.library` in the project's `.luarc.json`.
 
 ## 5. Look at it
 
+- `render.screenshot {"path": "shot.png"}` in the same batch, after the `play.step` to look at, renders that very frame with
+  its game UI. The CLI needs a Vulkan GPU for it, but no window; the scene needs a primary camera. Read the PNG to check.
 - `build/bin/SueviteRuntime --project P --frames 60 --screenshot shot.png` renders the start scene after
   60 frames. Read the PNG to check.
 - In a running editor (`build/bin/SueviteEditor --project P`), send the same commands over TCP

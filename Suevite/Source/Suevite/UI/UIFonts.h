@@ -40,8 +40,8 @@ namespace Suevite {
 		// The glyphs of a loaded font that draw blank; empty when there are none.
 		static std::string GetWarning(const std::string& path);
 
-		// Forgets every cached font and failure (the atlas keeps the fonts). The cache also empties itself when
-		// its ImGui context is destroyed or another context becomes current.
+		// Forgets every cached font and failure (the atlases keep the fonts). Each ImGui context has a cache of its own,
+		// which goes with it.
 		static void Clear();
 	};
 

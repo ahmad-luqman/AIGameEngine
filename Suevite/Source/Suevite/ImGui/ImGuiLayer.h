@@ -3,11 +3,7 @@
 #include "Suevite/Core/Layer.h"
 #include "Suevite/ImGui/ImGuiRenderer.h"
 
-#include <glm/glm.hpp>
-
 #include <string>
-
-struct ImDrawList;
 
 namespace Suevite {
 
@@ -36,9 +32,8 @@ namespace Suevite {
 		// Null before successful initialization, so callers distinguish missing from pending timings.
 		const GpuProfiler* GetProfiler() const { return m_Initialized ? m_Renderer.GetProfiler() : nullptr; }
 
-		// Renders one draw list (built outside the ImGui frame, e.g. game UI for a screenshot) into `target`,
-		// whose top-left `displaySize` pixels it covers. Uploads pending font atlas updates first.
-		void RenderDrawList(ImDrawList& drawList, const glm::vec2& displaySize, nvrhi::IFramebuffer* target);
+		// Null before successful initialization.
+		ImGuiRenderer* GetRenderer() { return m_Initialized ? &m_Renderer : nullptr; }
 
 		// Resets every color first, so switching from the light theme leaves nothing behind.
 		static void SetDarkThemeColors();

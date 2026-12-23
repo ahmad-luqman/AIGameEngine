@@ -17,6 +17,7 @@
 
 #include "Suevite/Audio/AudioEngine.h"
 #include "Suevite/Automation/AutomationSession.h"
+#include "Suevite/Renderer/OffscreenCapture.h"
 #include "Suevite/Automation/CommandRegistry.h"
 #include "Suevite/Automation/McpServer.h"
 #include "Suevite/Core/CommandLine.h"
@@ -41,7 +42,7 @@ namespace {
 
 	void PrintUsage()
 	{
-		std::cerr << "usage: suevite [--project <dir>] [--scene <path>] [--no-save] [--verbose] <command> [params-json]\n"
+		std::cerr << "usage: suevite [--project <dir>] [--scene <path>] [--no-save] [--gpu <index|name>] [--verbose] <command> [params-json]\n"
 				  << "       suevite [...] batch <requests.json | ->\n"
 				  << "       suevite [...] serve | mcp\n"
 				  << "Run 'suevite help' to list commands.\n";
@@ -86,7 +87,7 @@ int main(int argc, char** argv)
 {
 	Log::Init();
 	// UTF-8 on every platform, like the JSON parameters and asset paths the values become.
-	const CommandLine commandLine(Platform::GetProcessArguments(argc, argv), { "project", "scene" });
+	const CommandLine commandLine(Platform::GetProcessArguments(argc, argv), { "project", "scene", "gpu" });
 	Log::SetConsoleLevel(commandLine.HasFlag("verbose") ? LogLevel::Info : LogLevel::Warn);
 	CrashReporter::Install({ "suevite" });
 	for (const std::string& error : commandLine.GetErrors())
@@ -104,6 +105,12 @@ int main(int argc, char** argv)
 	CommandRegistry registry;
 	AutomationSession session;
 	session.HostName = "cli";
+	// The GPU is only touched by the first command that renders. Freed before the log it reports to shuts down.
+	auto capture = CreateScope<OffscreenCapture>(OffscreenCaptureSpecification{ .ApplicationName = "suevite", .DeviceSelector = commandLine.GetValue("gpu").value_or("") });
+	session.Screenshot = [&](const std::filesystem::path& path, uint32_t width, uint32_t height, std::string& outError) {
+		return capture->Capture(*session.GetScene(), path, width, height, session.GetDebugView(), session.IsPlaying() && !session.IsSimulating(), outError);
+	};
+	session.RenderStats = [&](nlohmann::json& outStats, std::string& outError) { return capture->GetStats(outStats, outError); };
 	int exitCode = 0;
 
 	auto run = [&](const nlohmann::json& request) {
@@ -208,6 +215,7 @@ int main(int argc, char** argv)
 		std::cerr << "suevite: dirty scene was not auto-saved because the session failed\n";
 	if (!AutoSave(registry, session, autoSave && exitCode == 0))
 		exitCode = 1;
+	capture.reset();
 	AudioEngine::Shutdown();
 	Log::Shutdown();
 	return exitCode;

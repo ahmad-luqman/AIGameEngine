@@ -2976,9 +2976,9 @@ namespace Suevite {
 				return json{ { "result", result } };
 			});
 
-			Add(registry, "render.screenshot", "Renders the current scene from its primary camera (the editor camera when the scene has none), with its game UI, to a PNG (editor / GPU hosts only). The editor's debug view applies; editor.game_view's path never uses one and fails without a primary camera.", Schema::Object({ { "path", Schema::String("string, output .png", true) }, { "width", Schema::Nullable(Schema::Integer("integer", 16, 8192)) }, { "height", Schema::Nullable(Schema::Integer("integer", 16, 8192)) } }, { "path" }), [](AutomationSession& session, const json& params) {
+			Add(registry, "render.screenshot", "Renders the current scene from its primary camera, with its game UI, to a PNG. Needs a GPU, in the CLI too, which starts one without a window for the first render. Without a primary camera the editor uses its own camera and the CLI fails. render.debug_view applies; editor.game_view's path never uses one and fails without a primary camera.", Schema::Object({ { "path", Schema::String("string, output .png", true) }, { "width", Schema::Nullable(Schema::Integer("integer", 16, 8192)) }, { "height", Schema::Nullable(Schema::Integer("integer", 16, 8192)) } }, { "path" }), [](AutomationSession& session, const json& params) {
 				if (!session.Screenshot)
-					throw CommandError("screenshots need a GPU host (the editor, or 'SueviteRuntime --frames N --screenshot out.png'); this host is '" + session.HostName + "'");
+					throw CommandError("screenshots need a host that renders (the editor or the CLI); this host is '" + session.HostName + "'");
 				const std::string path = RequireString(params, "path");
 				const uint32_t width = static_cast<uint32_t>(OptionalInteger(params, "width", 1280, 16, 8192));
 				const uint32_t height = static_cast<uint32_t>(OptionalInteger(params, "height", 720, 16, 8192));
@@ -3000,9 +3000,9 @@ namespace Suevite {
 				return MemoryTracker::ToJson();
 			});
 
-			Add(registry, "render.stats", "Returns the scene renderer's statistics: viewport and render size, render scale and dynamic resolution state, draw, mesh-instance (including transparent meshes, excluding particles), color-pass triangle and culling counts, and the GPU time of each pass averaged over recent frames (editor / GPU hosts only).", Schema::Object(), [](AutomationSession& session, const json&) {
+			Add(registry, "render.stats", "Returns the scene renderer's statistics: viewport and render size, render scale and dynamic resolution state, draw, mesh-instance (including transparent meshes, excluding particles), color-pass triangle and culling counts, and the GPU time of each pass averaged over recent frames. In the CLI they are the last render.screenshot's or render.compare's, without GPU times.", Schema::Object(), [](AutomationSession& session, const json&) {
 				if (!session.RenderStats)
-					throw CommandError("render statistics need a GPU host (the editor); this host is '" + session.HostName + "'");
+					throw CommandError("render statistics need a host that renders (the editor or the CLI); this host is '" + session.HostName + "'");
 				json stats;
 				std::string error;
 				if (!session.RenderStats(stats, error))
@@ -3022,9 +3022,9 @@ namespace Suevite {
 
 			json renderCompareSchema = Schema::Object({ { "reference", Schema::String("string, reference image path (relative paths are project-relative)", true) }, { "output", Schema::Nullable(Schema::String("string, where the render is written (default Cache/RenderCompare.png; relative paths are project-relative)", true)) }, { "width", Schema::Nullable(Schema::Integer("integer (default 1280)", 16, 8192)) }, { "height", Schema::Nullable(Schema::Integer("integer (default 720)", 16, 8192)) } }, { "reference" });
 			renderCompareSchema["properties"].update(compareProperties);
-			Add(registry, "render.compare", "Renders the current scene like render.screenshot and compares the image with a reference like image.compare (editor / GPU hosts only). Returns the image.compare result; 'actual' is where the render was written.", std::move(renderCompareSchema), [](AutomationSession& session, const json& params) {
+			Add(registry, "render.compare", "Renders the current scene like render.screenshot and compares the image with a reference like image.compare. Returns the image.compare result; 'actual' is where the render was written.", std::move(renderCompareSchema), [](AutomationSession& session, const json& params) {
 				if (!session.Screenshot)
-					throw CommandError("render.compare needs a GPU host (the editor); this host is '" + session.HostName + "'. Headless, compare a 'SueviteRuntime --frames N --screenshot' image with image.compare");
+					throw CommandError("render.compare needs a host that renders (the editor or the CLI); this host is '" + session.HostName + "'");
 				const std::filesystem::path outputPath = Project::ResolvePath(OptionalString(params, "output", "Cache/RenderCompare.png"));
 				const uint32_t width = static_cast<uint32_t>(OptionalInteger(params, "width", 1280, 16, 8192));
 				const uint32_t height = static_cast<uint32_t>(OptionalInteger(params, "height", 720, 16, 8192));
