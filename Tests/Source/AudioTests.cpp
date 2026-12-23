@@ -4,7 +4,7 @@
 #include <Suevite/Audio/AudioRules.h>
 #include <Suevite/Audio/AudioSystem.h>
 #include <Suevite/Audio/LowPassNode.h>
-#include <Suevite/Audio/OggDecoder.h>
+#include <Suevite/Audio/AudioDecoders.h>
 #include <Suevite/Audio/SourceEffectsNode.h>
 #include <Suevite/Scripting/ScriptEngine.h>
 #include <Suevite/Core/FileSystem.h>
@@ -600,6 +600,54 @@ TEST_SUITE("Audio")
 					if (position != 0)
 						CHECK(Rms(mix) > 0.1f);
 				}
+			}
+		}
+	}
+
+	TEST_CASE("An RF64 file that lies about its length plays what it holds")
+	{
+		SueviteTest::TempProject project("AudioWavLength");
+		// 8-bit mono at 48 kHz: a second of a square wave.
+		const auto makeWav = [](uint64_t frames) {
+			std::string wav;
+			const auto put = [&](uint64_t value, int bytes) {
+				for (int i = 0; i < bytes; i++)
+					wav.push_back(static_cast<char>(value >> (8 * i)));
+			};
+			wav = "RF64";
+			put(0xFFFFFFFF, 4);
+			wav += "WAVEds64";
+			put(28, 4);
+			put(frames + 72, 8);
+			put(frames, 8);
+			put(frames, 8);
+			put(0, 4);
+			wav += "fmt ";
+			put(16, 4);
+			put(1, 2);
+			put(1, 2);
+			put(48000, 4);
+			put(48000, 4);
+			put(1, 2);
+			put(8, 2);
+			wav += "data";
+			put(0xFFFFFFFF, 4);
+			for (int i = 0; i < 48000; i++)
+				wav.push_back(static_cast<char>(i / 50 % 2 == 0 ? 192 : 64));
+			return wav;
+		};
+		// miniaudio plays mono clips with 4 bytes a frame: 2^62 frames wrap around.
+		for (const uint64_t frames : { uint64_t{ 48000 }, uint64_t{ 1 } << 34, (uint64_t{ 1 } << 62) + 1000 })
+		{
+			CAPTURE(frames);
+			project.WriteFile("Assets/Long.wav", makeWav(frames));
+			HeadlessAudio engine;
+			AudioSourceComponent source = Source("Assets/Long.wav");
+			source.Loop = false;
+			for (const bool stream : { false, true })
+			{
+				source.Stream = stream;
+				CHECK(Rms(PlayAlone(source, 0.5f, stream)) > 0.1f);
 			}
 		}
 	}

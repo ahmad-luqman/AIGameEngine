@@ -1,4 +1,4 @@
-#include "Suevite/Audio/OggDecoder.h"
+#include "Suevite/Audio/AudioDecoders.h"
 
 #include "Suevite/Core/Log.h"
 
@@ -336,12 +336,117 @@ namespace Suevite {
 			Close(static_cast<OggDecoder*>(backend));
 		}
 
-		ma_decoding_backend_vtable s_Backend = { &OnInit, nullptr, nullptr, nullptr, &OnUninit };
-		ma_decoding_backend_vtable* s_Backends[] = { &s_Backend };
+		// A WAV file with 64-bit lengths (RF64 or Wave64), which miniaudio's own decoder reads. That decoder believes any
+		// length, and the buffer allocated for one can wrap around to a few bytes (see MeasureLength).
+		struct LongWavDecoder
+		{
+			ma_data_source_base Base;
+			ma_decoder Decoder;
+			ma_read_proc Read;
+			ma_seek_proc Seek;
+			void* UserData;
+			// 0 when the file could not hold what it claims.
+			ma_uint64 Length;
+		};
+		static_assert(std::is_standard_layout_v<LongWavDecoder> && offsetof(LongWavDecoder, Base) == 0);
+
+		ma_decoder* GetWav(ma_data_source* source)
+		{
+			return &static_cast<LongWavDecoder*>(source)->Decoder;
+		}
+
+		ma_result ReadWav(ma_data_source* source, void* output, ma_uint64 frameCount, ma_uint64* outRead)
+		{
+			return ma_decoder_read_pcm_frames(GetWav(source), output, frameCount, outRead);
+		}
+
+		ma_result SeekWav(ma_data_source* source, ma_uint64 frame)
+		{
+			return ma_decoder_seek_to_pcm_frame(GetWav(source), frame);
+		}
+
+		ma_result GetWavFormat(ma_data_source* source, ma_format* outFormat, ma_uint32* outChannels, ma_uint32* outSampleRate, ma_channel* outChannelMap, size_t channelMapCapacity)
+		{
+			return ma_decoder_get_data_format(GetWav(source), outFormat, outChannels, outSampleRate, outChannelMap, channelMapCapacity);
+		}
+
+		ma_result GetWavCursor(ma_data_source* source, ma_uint64* outCursor)
+		{
+			return ma_decoder_get_cursor_in_pcm_frames(GetWav(source), outCursor);
+		}
+
+		ma_result GetWavLength(ma_data_source* source, ma_uint64* outLength)
+		{
+			*outLength = static_cast<const LongWavDecoder*>(source)->Length;
+			return MA_SUCCESS;
+		}
+
+		ma_data_source_vtable s_LongWavSource = { &ReadWav, &SeekWav, &GetWavFormat, &GetWavCursor, &GetWavLength, nullptr, 0 };
+
+		void CloseWav(void*, ma_data_source* backend, const ma_allocation_callbacks*)
+		{
+			auto* wav = static_cast<LongWavDecoder*>(backend);
+			ma_decoder_uninit(&wav->Decoder);
+			ma_data_source_uninit(&wav->Base);
+			delete wav;
+		}
+
+		ma_result OpenLongWav(void*, ma_read_proc onRead, ma_seek_proc onSeek, ma_tell_proc onTell, void* userData, const ma_decoding_backend_config*, const ma_allocation_callbacks*, ma_data_source** outBackend)
+		{
+			char capture[4] = {};
+			size_t read = 0;
+			if (!onRead || !onSeek || !onTell || onRead(userData, capture, sizeof(capture), &read) != MA_SUCCESS || read != sizeof(capture))
+				return MA_INVALID_FILE;
+			if (std::memcmp(capture, "RF64", sizeof(capture)) != 0 && std::memcmp(capture, "riff", sizeof(capture)) != 0)
+				return MA_INVALID_FILE;
+			ma_int64 size = 0;
+			if (onSeek(userData, 0, ma_seek_origin_end) != MA_SUCCESS || onTell(userData, &size) != MA_SUCCESS || onSeek(userData, 0, ma_seek_origin_start) != MA_SUCCESS)
+				return MA_BAD_SEEK;
+
+			auto* wav = new (std::nothrow) LongWavDecoder{};
+			if (!wav)
+				return MA_OUT_OF_MEMORY;
+			wav->Read = onRead;
+			wav->Seek = onSeek;
+			wav->UserData = userData;
+			ma_data_source_config sourceConfig = ma_data_source_config_init();
+			sourceConfig.vtable = &s_LongWavSource;
+			ma_result result = ma_data_source_init(&sourceConfig, &wav->Base);
+			if (result == MA_SUCCESS)
+			{
+				ma_decoder_config config = ma_decoder_config_init(ma_format_f32, 0, 0);
+				config.encodingFormat = ma_encoding_format_wav;
+				result = ma_decoder_init(
+					[](ma_decoder* decoder, void* destination, size_t bytes, size_t* outRead) {
+						const auto& file = *static_cast<const LongWavDecoder*>(decoder->pUserData);
+						return file.Read(file.UserData, destination, bytes, outRead);
+					},
+					[](ma_decoder* decoder, ma_int64 offset, ma_seek_origin origin) {
+						const auto& file = *static_cast<const LongWavDecoder*>(decoder->pUserData);
+						return file.Seek(file.UserData, offset, origin);
+					},
+					wav, &config, &wav->Decoder);
+			}
+			if (result != MA_SUCCESS)
+			{
+				ma_data_source_uninit(&wav->Base);
+				delete wav;
+				return result;
+			}
+			// A byte holds two frames at most (ADPCM).
+			if (ma_decoder_get_length_in_pcm_frames(&wav->Decoder, &wav->Length) != MA_SUCCESS || wav->Length / 2 > static_cast<ma_uint64>(size))
+				wav->Length = 0;
+			*outBackend = wav;
+			return MA_SUCCESS;
+		}
+
+		ma_decoding_backend_vtable s_Ogg = { &OnInit, nullptr, nullptr, nullptr, &OnUninit };
+		ma_decoding_backend_vtable s_LongWav = { &OpenLongWav, nullptr, nullptr, nullptr, &CloseWav };
+		ma_decoding_backend_vtable* s_Backends[] = { &s_Ogg, &s_LongWav };
 
 	}
 
-	std::span<ma_decoding_backend_vtable*> GetOggDecoderBackends()
+	std::span<ma_decoding_backend_vtable*> GetDecoderBackends()
 	{
 		return s_Backends;
 	}
