@@ -181,7 +181,7 @@ to `workspace.library` in the project's `.luarc.json`.
 - `build/bin/SueviteRuntime --project P --frames 60 --screenshot shot.png` renders the start scene after
   60 frames. Read the PNG to check.
 - In a running editor (`build/bin/SueviteEditor --project P`), send the same commands over TCP
-  (`echo '{"command":"..."}' | nc 127.0.0.1 7420`) plus `editor.screenshot` (editor camera),
+  (`echo '{"command":"..."}' | python3 scripts/mcp_editor.py`, which sends the editor's access token) plus `editor.screenshot` (editor camera),
   `editor.window_screenshot` (whole UI), `editor.camera`, `editor.select`, `render.screenshot`, and
   `render.compare {"reference": "Golden/Level1.png"}` (render and compare, with a `similarity` score). An
   `events.subscribe` on that connection streams log lines, script errors, play-state changes and collisions as

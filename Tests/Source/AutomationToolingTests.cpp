@@ -4,6 +4,7 @@
 #include <Suevite/Automation/AutomationConnection.h>
 #include <Suevite/Automation/AutomationEvents.h>
 #include <Suevite/Automation/AutomationServer.h>
+#include <Suevite/Automation/AutomationToken.h>
 #include <Suevite/Automation/AutomationSession.h>
 #include <Suevite/Automation/CommandRegistry.h>
 #include <Suevite/Automation/McpServer.h>
@@ -638,6 +639,82 @@ TEST_SUITE("Automation")
 			std::this_thread::sleep_for(std::chrono::milliseconds(10));
 		CHECK(session.GetEvents()->GetSubscriptionCount() == 0);
 		server.Stop();
+	}
+
+	TEST_CASE("A server with an access token runs nothing for a client that does not send it first")
+	{
+		SueviteTest::TempDirectory directory("AutomationToken");
+		SueviteTest::ScopedEnvVar userData(Platform::UserDataDirectoryVariable, FileSystem::PathToUtf8(directory.GetPath()));
+		AutomationToken token = AutomationToken::Create();
+		CHECK(token.GetText().size() == 64);
+		CHECK(token.GetText().find_first_not_of("0123456789abcdef") == std::string::npos);
+		CHECK(AutomationToken::Create().GetText() != token.GetText());
+
+		AutomationServer server;
+		std::string error;
+		std::atomic<int> requests = 0;
+		const auto handler = [&](const std::string&) {
+			requests++;
+			return std::string(R"({"ok":true,"handled":true})");
+		};
+		// A token nobody can read must not leave a server running that nobody can use, or worse, that asks for none.
+		server.SetAccessToken(token.GetText(), [](uint16_t, std::string& outError) { outError = "no disk"; return false; });
+		CHECK_FALSE(server.Start(0, handler, error));
+		CHECK(Contains(error, "no disk"));
+		CHECK_FALSE(server.IsRunning());
+
+		server.SetAccessToken(token.GetText(), [&](uint16_t port, std::string& outError) {
+			// Nobody can connect before the token is out.
+			CHECK_FALSE(SueviteTest::LineClient(port).IsConnected());
+			return token.Publish(port, outError);
+		});
+		REQUIRE_MESSAGE(server.Start(0, handler, error), error);
+		const auto file = AutomationToken::GetFile(server.GetPort(), error);
+		REQUIRE(file);
+		CHECK(FileSystem::ReadTextFile(*file) == token.GetText() + "\n");
+#if !defined(SV_PLATFORM_WINDOWS)
+		CHECK(std::filesystem::status(*file).permissions() == (std::filesystem::perms::owner_read | std::filesystem::perms::owner_write));
+#endif
+
+		const std::string valid = json{ { "auth", token.GetText() } }.dump();
+		std::string wrong = token.GetText();
+		wrong.back() = wrong.back() == '0' ? '1' : '0';
+		const std::vector<std::string> refused = { R"({"command":"scene.info"})", R"({"auth":""})", R"({"auth":5})", R"(["auth"])", "{bad", json{ { "auth", wrong } }.dump(), json{ { "auth", token.GetText() + "0" } }.dump(), json{ { "auth", token.GetText().substr(1) } }.dump() };
+		for (const std::string& opening : refused)
+		{
+			CAPTURE(opening);
+			SueviteTest::LineClient client(server.GetPort());
+			// What follows in the same packet must not run either.
+			REQUIRE(client.Send(fmt::format("{}\n{}\n{}", opening, valid, R"({"command":"scene.info"})")));
+			CHECK(ParseJson(client.ReadLine())["ok"] == false);
+			CHECK(client.ReadLine().empty());
+		}
+		CHECK(requests == 0);
+		{
+			SueviteTest::LineClient client(server.GetPort());
+			REQUIRE(client.Send(fmt::format("\n{}\n{}", valid, R"({"command":"scene.info"})")));
+			CHECK(client.ReadLine() == R"({"ok":true})");
+			CHECK(ParseJson(client.ReadLine())["handled"] == true);
+			CHECK(requests == 1);
+		}
+		{
+			// More than a token's worth without a newline.
+			SueviteTest::LineClient client(server.GetPort());
+			client.Send(std::string(AutomationServer::MaxAuthBytes * 3, '{'));
+			CHECK(client.ReadLine().empty());
+			CHECK(requests == 1);
+		}
+		// A client that says nothing gives the connection back.
+		server.SetAuthTimeout(1);
+		{
+			SueviteTest::LineClient silent(server.GetPort());
+			REQUIRE(silent.IsConnected());
+			CHECK(silent.ReadLine().empty());
+		}
+		token.Withdraw();
+		CHECK_FALSE(FileSystem::Exists(*file));
+		server.Stop();
+		CHECK(requests == 1);
 	}
 
 	TEST_CASE("A first non-blank frame that opens no JSON object or array closes the connection before any handler sees it")

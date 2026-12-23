@@ -6,6 +6,7 @@ import math
 import os
 from pathlib import Path
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
@@ -31,7 +32,35 @@ def require(value, message):
         raise RuntimeError(message)
 
 
-def check_mcp_images(port, output):
+def check_token(temp, port, stream):
+    """Authenticates `stream`. The token is in a file nobody else can read, and is not in the log."""
+    file = Path(temp, "UserData", "SueviteEditor", "Automation", f"{port}.token")
+    token = file.read_text(encoding="utf-8").strip()
+    require(len(token) == 64, f"unexpected access token file: {file}")
+    if os.name == "posix":
+        require(stat.S_IMODE(file.stat().st_mode) == 0o600, f"{file} is readable by others: {oct(file.stat().st_mode)}")
+    stream.write((json.dumps({"auth": token}) + "\n").encode())
+    stream.flush()
+    require(json.loads(stream.readline()) == {"ok": True}, "the editor refused its own access token")
+
+
+def check_bridge(port, env):
+    """scripts/mcp_editor.py finds the token; without it, or with a wrong one, nothing runs."""
+    bridge = [sys.executable, str(Path(__file__).resolve().parents[2] / "scripts" / "mcp_editor.py"), "--port", str(port)]
+    command = json.dumps({"command": "scene.info"}) + "\n"
+    result = subprocess.run(bridge, input=command, capture_output=True, text=True, timeout=60, env=env)
+    require(result.returncode == 0 and json.loads(result.stdout)["ok"], f"the bridge failed: {result.stdout}{result.stderr}")
+    with tempfile.TemporaryDirectory() as empty:
+        result = subprocess.run(bridge, input=command, capture_output=True, text=True, timeout=60, env=dict(env, SUEVITE_USER_DATA_DIR=empty))
+    require(result.returncode == 1 and "access token" in result.stderr and not result.stdout, f"the bridge connected without a token: {result.stdout}{result.stderr}")
+    for opening in ({"auth": "0" * 64}, {"command": "scene.info"}):
+        with socket.create_connection(("127.0.0.1", port), timeout=30) as intruder:
+            intruder.sendall((json.dumps(opening) + "\n" + command).encode())
+            replies = intruder.makefile("rb").read().splitlines()
+        require(len(replies) == 1 and not json.loads(replies[0])["ok"], f"the editor answered {opening}: {replies}")
+
+
+def check_mcp_images(temp, port, output):
     """Every editor command that makes a picture returns it over MCP: a result field that names none would only be skipped."""
     with socket.create_connection(("127.0.0.1", port), timeout=30) as connection, connection.makefile("rwb") as stream:
         def send(message):
@@ -47,6 +76,7 @@ def check_mcp_images(port, output):
             require(not result["isError"], f"{name} over MCP: {result['content'][0]}")
             return result
 
+        check_token(temp, port, stream)
         request("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}})
         send({"method": "notifications/initialized"})
         cube = tool("entity.create", {"name": "Pictured"})["structuredContent"]["id"]
@@ -90,6 +120,7 @@ def main():
                 with connection:
                     connection.settimeout(30)
                     stream = connection.makefile("rwb")
+                    check_token(temp, port, stream)
 
                     events = []
 
@@ -295,7 +326,8 @@ def main():
                     call("scene.new")
                 # The editor serves one connection at a time, and the stream keeps this one open until it closes too.
                 stream.close()
-                check_mcp_images(port, output)
+                check_mcp_images(temp, port, output)
+                check_bridge(port, env)
             finally:
                 process.terminate()
                 try:
@@ -304,6 +336,8 @@ def main():
                     process.kill()
                     process.wait(timeout=10)
         log_text = log_path.read_text()
+        token = Path(temp, "UserData", "SueviteEditor", "Automation", f"{port}.token")
+        require(not token.exists() or token.read_text().strip() not in log_text, "The access token is in the log")
         require("validation enabled" in log_text, "Vulkan validation was not enabled")
         require("Validation Error" not in log_text and "[nvrhi]" not in log_text, "GPU validation reported errors")
     print("Editor viewport integration passed")

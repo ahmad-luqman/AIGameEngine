@@ -17,6 +17,7 @@
 #include "Panels/SceneHierarchyPanel.h"
 
 #include "Suevite/Automation/AutomationServer.h"
+#include "Suevite/Automation/AutomationToken.h"
 #include "Suevite/Automation/EditorPreferences.h"
 #include "Suevite/Automation/GameView.h"
 #include "Suevite/Automation/ViewportSettings.h"
@@ -182,6 +183,7 @@ namespace Suevite {
 		AutomationSession m_Session;
 		EditorHistory m_History;
 		EditorContext m_Context;
+		AutomationToken m_AccessToken;
 		AutomationServer m_Server;
 
 		SceneHierarchyPanel m_HierarchyPanel;

@@ -85,6 +85,9 @@ namespace Suevite {
 		// Returns the reason of a failure instead of logging it.
 		static bool WriteTextFile(const std::filesystem::path& path, std::string_view text, std::string& outError);
 		static bool WriteBinaryFile(const std::filesystem::path& path, const void* data, size_t size, std::string& outError);
+		// As WriteTextFile, for secrets: on macOS and Linux nobody but the user may ever read the file, from its creation on.
+		// On Windows it has its folder's permissions, which in a user's profile leave out other users.
+		static bool WritePrivateTextFile(const std::filesystem::path& path, std::string_view text, std::string& outError);
 
 		// A unique temporary sibling for an atomic write (<name>.<process>-<count>.tmp).
 		static std::filesystem::path MakeTemporaryPath(const std::filesystem::path& path);
@@ -182,7 +185,7 @@ namespace Suevite {
 		static PathMatch FindExactCase(const std::filesystem::path& root, const std::filesystem::path& relative, std::string& outActual, std::string& outProblem, DirectoryListings* listings = nullptr);
 
 	private:
-		static bool WriteAtomically(const std::filesystem::path& path, const void* data, size_t size, std::string& outError);
+		static bool WriteAtomically(const std::filesystem::path& path, const void* data, size_t size, bool isPrivate, std::string& outError);
 	};
 
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -13,7 +14,10 @@ namespace Suevite {
 	// frames it did not ask for (event subscriptions). Clients are served one at a time on a background
 	// thread; the handler decides how to reach the main thread.
 	//
-	// Example (shell): echo '{"command":"scene.info"}' | nc 127.0.0.1 7420
+	// With an access token (SetAccessToken; the editor always has one), a client must first send {"auth":"<token>"}, which is
+	// answered with {"ok":true}. Nothing before that reaches a handler, and a client that does not send it is soon closed.
+	//
+	// Example (shell): echo '{"command":"scene.info"}' | python3 scripts/mcp_editor.py
 	class AutomationServer
 	{
 	public:
@@ -38,6 +42,12 @@ namespace Suevite {
 		using HandlerFactory = std::function<ClientHandler()>;
 
 		static constexpr uint16_t DefaultPort = 7420;
+		// What a client may take and send before it has authenticated: it holds the only connection meanwhile.
+		static constexpr int DefaultAuthTimeoutMilliseconds = 5000;
+		static constexpr size_t MaxAuthBytes = 4096;
+
+		// Runs while starting, once the port is ours and before any client can connect; false stops the start.
+		using PublishToken = std::function<bool(uint16_t port, std::string& outError)>;
 
 		AutomationServer() = default;
 		~AutomationServer();
@@ -51,6 +61,9 @@ namespace Suevite {
 		bool StartWithFactory(uint16_t port, HandlerFactory factory, std::string& outError);
 		void Stop();
 
+		// Before Start: what clients must send, and how they get to know it.
+		void SetAccessToken(std::string token, PublishToken publish);
+		void SetAuthTimeout(int milliseconds) { m_AuthTimeoutMilliseconds = milliseconds; }
 		// For clients accepted from now on (tests shorten it).
 		void SetSendTimeout(int milliseconds) { m_SendTimeoutMilliseconds = milliseconds; }
 
@@ -62,15 +75,19 @@ namespace Suevite {
 	private:
 		void Run();
 		void ServeClient(intptr_t client, const ClientHandler& handler);
+		bool IsAccessToken(const std::string& line) const;
 
 	private:
 		HandlerFactory m_Factory;
+		std::string m_AccessToken;
+		PublishToken m_PublishToken;
 		std::thread m_Thread;
 		std::atomic<bool> m_Running = false;
 		std::atomic<bool> m_Stopping = false;
 		intptr_t m_ListenSocket = -1;
 		uint16_t m_Port = 0;
 		std::atomic<int> m_SendTimeoutMilliseconds = DefaultSendTimeoutMilliseconds;
+		std::atomic<int> m_AuthTimeoutMilliseconds = DefaultAuthTimeoutMilliseconds;
 	};
 
 }

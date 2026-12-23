@@ -20,10 +20,13 @@
 
 #if defined(SV_PLATFORM_WINDOWS)
 	#include <windows.h>
-#elif defined(SV_PLATFORM_MACOS)
-	#include <mach-o/dyld.h>
-#elif defined(SV_PLATFORM_LINUX)
+#else
+	#include <fcntl.h>
+	#include <sys/stat.h>
 	#include <unistd.h>
+	#if defined(SV_PLATFORM_MACOS)
+		#include <mach-o/dyld.h>
+	#endif
 #endif
 
 namespace Suevite {
@@ -244,13 +247,13 @@ namespace Suevite {
 
 	bool FileSystem::WriteTextFile(const std::filesystem::path& path, std::string_view text, std::string& outError)
 	{
-		return WriteAtomically(path, text.data(), text.size(), outError);
+		return WriteAtomically(path, text.data(), text.size(), false, outError);
 	}
 
 	bool FileSystem::WriteBinaryFile(const std::filesystem::path& path, const void* data, size_t size)
 	{
 		std::string error;
-		if (WriteAtomically(path, data, size, error))
+		if (WriteAtomically(path, data, size, false, error))
 			return true;
 		SV_CORE_ERROR("FileSystem: {}", error);
 		return false;
@@ -258,10 +261,15 @@ namespace Suevite {
 
 	bool FileSystem::WriteBinaryFile(const std::filesystem::path& path, const void* data, size_t size, std::string& outError)
 	{
-		return WriteAtomically(path, data, size, outError);
+		return WriteAtomically(path, data, size, false, outError);
 	}
 
-	bool FileSystem::WriteAtomically(const std::filesystem::path& path, const void* data, size_t size, std::string& outError)
+	bool FileSystem::WritePrivateTextFile(const std::filesystem::path& path, std::string_view text, std::string& outError)
+	{
+		return WriteAtomically(path, text.data(), text.size(), true, outError);
+	}
+
+	bool FileSystem::WriteAtomically(const std::filesystem::path& path, const void* data, size_t size, bool isPrivate, std::string& outError)
 	{
 		std::error_code error;
 		if (path.has_parent_path())
@@ -275,6 +283,22 @@ namespace Suevite {
 		}
 
 		const std::filesystem::path tempPath = MakeTemporaryPath(path);
+#if !defined(SV_PLATFORM_WINDOWS)
+		if (isPrivate)
+		{
+			// Created with its permissions, not given them afterwards, when someone may have it open. The stream below keeps
+			// them. O_EXCL refuses a file or link that is already there.
+			const int descriptor = open(tempPath.c_str(), O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, S_IRUSR | S_IWUSR);
+			if (descriptor < 0)
+			{
+				outError = "cannot create '" + PathToUtf8(tempPath) + "': " + std::generic_category().message(errno);
+				return false;
+			}
+			close(descriptor);
+		}
+#else
+		static_cast<void>(isPrivate);
+#endif
 		{
 			errno = 0;
 			std::ofstream stream(tempPath, std::ios::out | std::ios::binary | std::ios::trunc);

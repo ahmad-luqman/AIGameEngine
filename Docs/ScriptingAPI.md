@@ -124,7 +124,11 @@ the line it reached.
 - Set the limit with `project.set scriptInstructionLimit`, from the next play (reading a script's properties uses it at once). 0
   removes it and its overhead, which depends on the script: about 5% for one moving 2,000 entities through bindings, and up to
   2.7 times for tight arithmetic, so profile with it off.
-- `SueviteRuntime`, and so every exported game, never applies the limit, and can hang.
+- `SueviteRuntime`, and so every exported game, never applies the limit, and can hang. That is deliberate. The limit's hook
+  slows every script of a finished game to catch a mistake that playing in the editor or testing with the CLI already
+  catches. A watchdog that installs the hook only once a frame overruns would have to do so from another thread, could not
+  see every coroutine, and would mistake a slow computer for a stuck script. Players can close a window that stopped
+  responding.
 
 Also not limited: time inside a C function (a slow `string.find` pattern), and how much one allocates; `__gc` finalizers; and, as
 Lua keeps hooks off after this error until a `pcall` restores them, an `xpcall` message handler the stop itself calls and the
