@@ -11,6 +11,7 @@
 
 #define STB_IMAGE_RESIZE_IMPLEMENTATION
 // The SIMD sRGB paths index their lookup table through a pointer placed before its start, which is undefined behavior
-// (UBSan reports it). The scalar path indexes it directly; the images resized here (icons) are small.
+// (UBSan reports it). The scalar path indexes it directly; that is fast enough for icons and for the
+// occasional screenshot an MCP client is sent.
 #define STBIR_NO_SIMD
 #include <stb_image_resize2.h>

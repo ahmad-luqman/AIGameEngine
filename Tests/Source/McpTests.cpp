@@ -426,6 +426,53 @@ TEST_CASE("MCP attaches the images a command wrote unless told not to")
 	CHECK_FALSE(registry.Find("render.screenshot")->ImageResults.empty());
 }
 
+TEST_CASE("MCP attaches the difference a comparison found, also when it fails")
+{
+	SueviteTest::TempDirectory directory("McpCompare");
+	CommandRegistry registry;
+	AutomationSession session;
+	McpServer server;
+	Start(server, registry, session);
+	const auto write = [&](const char* name, uint32_t width, uint8_t value) {
+		const std::filesystem::path path = directory.GetPath() / name;
+		std::string error;
+		REQUIRE(WritePng(path, std::vector<uint8_t>(size_t{ width } * 4 * 4, value), width, 4, error));
+		return FileSystem::PathToUtf8(path);
+	};
+	const std::string bright = write("Bright.png", 8, 250), dark = write("Dark.png", 8, 20), wide = write("Wide.png", 16, 20);
+	const std::filesystem::path diff = directory.GetPath() / "Diff.png";
+	// As render.compare: it renders 'bright', and names both that and the diff.
+	session.Screenshot = [&](const std::filesystem::path& path, uint32_t, uint32_t, std::string& error) {
+		return WritePng(path, std::vector<uint8_t>(size_t{ 8 } * 4 * 4, 250), 8, 4, error);
+	};
+	const auto call = [&](const char* command, json arguments) {
+		arguments["diff"] = FileSystem::PathToUtf8(diff);
+		return Reply(server, registry, session, Request("tools/call", { { "name", command }, { "arguments", std::move(arguments) } }))["result"];
+	};
+	const auto isImage = [](const json& content, const std::filesystem::path& path) {
+		const auto file = FileSystem::ReadBinaryFile(path);
+		return file && content["type"] == "image" && content["data"] == EncodeBase64(*file);
+	};
+	for (const bool assertMatch : { false, true })
+	{
+		CAPTURE(assertMatch);
+		json compared = call("image.compare", { { "actual", bright }, { "reference", dark }, { "assertMatch", assertMatch } });
+		CHECK(compared["isError"] == assertMatch);
+		CHECK(compared.contains("structuredContent") == !assertMatch);
+		REQUIRE(compared["content"].size() == 2);
+		CHECK(isImage(compared["content"][1], diff));
+
+		const std::string output = FileSystem::PathToUtf8(directory.GetPath() / "Render.png");
+		compared = call("render.compare", { { "output", output }, { "reference", dark }, { "assertMatch", assertMatch } });
+		CHECK(compared["isError"] == assertMatch);
+		REQUIRE(compared["content"].size() == 3);
+		CHECK(isImage(compared["content"][1], directory.GetPath() / "Render.png"));
+		CHECK(isImage(compared["content"][2], diff));
+	}
+	// No diff of images of different sizes.
+	CHECK(call("image.compare", { { "actual", bright }, { "reference", wide } })["content"].size() == 1);
+}
+
 TEST_CASE("All editor tool schemas reject invalid values before the host handler")
 {
 	CommandRegistry registry;

@@ -4,8 +4,10 @@
 
 #include <functional>
 #include <map>
+#include <memory>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Suevite {
@@ -20,6 +22,19 @@ namespace Suevite {
 	{
 	public:
 		using std::runtime_error::runtime_error;
+		// A failure that still has something to show, such as a comparison that found a difference.
+		CommandError(const std::string& message, nlohmann::json result)
+			: std::runtime_error(message)
+			, m_Result(std::make_shared<const nlohmann::json>(std::move(result)))
+		{
+		}
+
+		// Null without one.
+		const nlohmann::json* GetResult() const { return m_Result.get(); }
+
+	private:
+		// Shared, so that copying the exception cannot throw.
+		std::shared_ptr<const nlohmann::json> m_Result;
 	};
 
 	// Boundary commands cannot run inside an editor transaction; history controls never author edits.

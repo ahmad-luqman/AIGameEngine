@@ -1747,7 +1747,7 @@ Lists commands, or describes one command with its parameter schema.
 
 ### `image.compare`
 
-Compares a PNG with a reference image within a tolerance; optionally writes a diff image (not when the sizes differ: 'diff' is then null) and fails on mismatch. similarity is 1 - meanDelta / 255 (1 = identical, 0 when the sizes differ); actual and diff are the resolved paths.
+Compares a PNG with a reference image within a tolerance; optionally writes a diff image (not when the sizes differ: 'diff' is then null) and fails on mismatch (assertMatch; the reply then has both error and result). similarity is 1 - meanDelta / 255 (1 = identical, 0 when the sizes differ); actual and diff are the resolved paths.
 
 | Parameter | Type / description |
 |-----------|--------------------|

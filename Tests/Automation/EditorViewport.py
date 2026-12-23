@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise editor viewport commands, undo and capture through the real TCP host (requires a display)."""
+import base64
 import json
 import math
 import os
@@ -28,6 +29,36 @@ from PrefabEditing import check_nesting, check_prefabs
 def require(value, message):
     if not value:
         raise RuntimeError(message)
+
+
+def check_mcp_images(port, output):
+    """Every editor command that makes a picture returns it over MCP: a result field that names none would only be skipped."""
+    with socket.create_connection(("127.0.0.1", port), timeout=30) as connection, connection.makefile("rwb") as stream:
+        def send(message):
+            stream.write((json.dumps({"jsonrpc": "2.0", **message}) + "\n").encode())
+            stream.flush()
+
+        def request(method, params):
+            send({"id": 1, "method": method, "params": params})
+            return json.loads(stream.readline())["result"]
+
+        def tool(name, arguments):
+            result = request("tools/call", {"name": name, "arguments": arguments})
+            require(not result["isError"], f"{name} over MCP: {result['content'][0]}")
+            return result
+
+        request("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}})
+        send({"method": "notifications/initialized"})
+        cube = tool("entity.create", {"name": "Pictured"})["structuredContent"]["id"]
+        tool("component.set", {"entity": cube, "component": "Material", "data": {}})
+        target = lambda name: str(Path(output, f"mcp-{name}.png"))
+        for name, field, arguments in [("editor.screenshot", "path", {"path": target("scene"), "width": 320, "height": 180}),
+                                       ("editor.game_view", "path", {"path": target("game")}),
+                                       ("editor.thumbnail", "cachePath", {"path": "Assets/Checker.png"}),
+                                       ("editor.material_preview", "output", {"entity": cube, "output": target("material")})]:
+            result = tool(name, arguments)
+            images = [base64.b64decode(item["data"]) for item in result["content"] if item["type"] == "image"]
+            require(images == [Path(result["structuredContent"][field]).read_bytes()], f"{name} did not return its picture: {result['content'][0]}")
 
 
 def main():
@@ -260,6 +291,10 @@ def main():
                     errors = call("log.get", {"errorsOnly": True})
                     unexpected = [m for m in errors["messages"] if not m["text"].startswith(EXPECTED_ERRORS)]
                     require(not unexpected, f"Editor logged errors: {errors}")
+                    call("scene.new")
+                # The editor serves one connection at a time, and the stream keeps this one open until it closes too.
+                stream.close()
+                check_mcp_images(port, output)
             finally:
                 process.terminate()
                 try:

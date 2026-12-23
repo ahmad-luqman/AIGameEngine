@@ -147,6 +147,8 @@ namespace Suevite {
 		{
 			response["ok"] = false;
 			response["error"] = e.what();
+			if (e.GetResult())
+				response["result"] = *e.GetResult();
 		}
 		catch (const nlohmann::json::exception& e)
 		{
