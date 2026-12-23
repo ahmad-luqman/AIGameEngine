@@ -399,7 +399,12 @@ namespace Suevite {
 		if (m_Options.AutomationPort != 0)
 		{
 			std::string error;
-			if (!m_Server.StartWithFactory(m_Options.AutomationPort, [this]() {
+			m_AccessToken = AutomationToken::Create();
+			if (!m_AccessToken.GetText().empty())
+				m_Server.SetAccessToken(m_AccessToken.GetText(), [this](uint16_t port, std::string& outError) { return m_AccessToken.Publish(port, outError); });
+			if (m_AccessToken.GetText().empty())
+				SV_CORE_ERROR("Editor: automation server not started: it needs an access token");
+			else if (!m_Server.StartWithFactory(m_Options.AutomationPort, [this]() {
 				auto connection = std::make_shared<AutomationConnection>();
 				return AutomationServer::ClientHandler{
 					[this, connection](const std::string& request) { return HandleAutomationRequest(connection, request); },
@@ -414,6 +419,8 @@ namespace Suevite {
 
 	void EditorLayer::OnDetach()
 	{
+		// While the port is still ours: afterwards the file could be another editor's.
+		m_AccessToken.Withdraw();
 		m_Server.Stop();
 		m_Session.StopPlay();
 		m_Session.StopFileWatchPolling();

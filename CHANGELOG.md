@@ -7,6 +7,14 @@ What changed for people who use Suevite. Each version has a **Breaking** part wh
 
 In development.
 
+**Breaking**
+
+- **The editor's automation server wants an access token first.** `scripts/mcp_editor.py` sends it by itself: use the new
+  version of the script. A client that connects to the port itself must send `{"auth":"<token>"}` before anything else;
+  [MCP.md](Docs/MCP.md) says where the token is. `suevite mcp` and the rest of the CLI are not affected.
+
+**New and fixed**
+
 - **Agents can do what the editor's buttons do:** `play.start {"simulate": true}`, `play.pause`, `play.resume`,
   `render.debug_view`, `asset.create_folder`, `asset.delete_folder` and `editor.clear_thumbnails`.
 - **The `suevite` CLI renders:** `render.screenshot`, `render.compare` and `render.stats` work without the editor or a

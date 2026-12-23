@@ -5,7 +5,7 @@ sessions retained for reference. The order follows the roadmap's priorities (P0 
 P2 scale, P3 debugging and editor workflow, P4 rendering, P5 gameplay systems, P6 follow-ups), adjusted so that work a
 later session depends on comes first. Sessions 1–24 were planned against the earlier roadmap; sessions 26 onward follow
 the maturity assessment (`Docs/MaturityAssessment.md`) and the scope settled in `ROADMAP.md`.
-Updated on 22 December 2026: sessions 1–29 have shipped, and session 30 is next.
+Updated on 23 December 2026: sessions 1–30 have shipped, and session 31 is next.
 
 Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or more.
 
@@ -40,7 +40,7 @@ Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or mor
 | 27 | **Networking II** ✅ | `Network` Lua API with messages and RPCs, client prediction and reconciliation for characters, snapshot interpolation, lag-compensated raycasts, `net.*` automation commands with simulated latency and loss (L) | Shipped in [PR #79](https://github.com/ahmad-luqman/AIGameEngine/pull/79): the Lua `Network` table (host, connect, disconnect, connection events, reliable and unreliable messages, RPCs a script's `Rpcs` table declares with who may call them, authority queries); interpolation of remote transforms on the host clock; `Predicted` characters moved at once on their client, from its recorded inputs on the host (`StepCharacter`, no faster than the host's steps) and corrected by replay; driven remote characters; lag-compensated `Network.Raycast` from per-tick poses; `net.host/connect/disconnect/status/link/focus/command` with in-process clients and `scene.hash` per peer; editor Play as host or client. Scene switching in a session, same-peer reconnects and client-despawn respawns moved to "Networking session gaps" in `ROADMAP.md`. See `Docs/Networking.md`. |
 | 28 | **Multiplayer sample** ✅ | A small arena or co-op game built through the automation API, with a headless server-and-two-clients ctest (M) | Shipped in [PR #80](https://github.com/ahmad-luqman/AIGameEngine/pull/80) as `Samples/Arena`: a top-down tag arena for up to four clients and a host that plays (`Game.IsHeadless`, new, says nothing renders, which on a host means a dedicated server), with predicted players spawned per peer from a prefab, lag-compensated tags by RPC, interpolated bots and scores sent by the host's RPC. `SampleArena` plays a session in one process with `net.*`; `SampleArenaNetwork` runs a headless host and two clients over UDP. It found and fixed a client that stopped driving the host's spawn of an authored networked body it had its own copy of. |
 | 29 | **Release v0.1.0** ✅ | Binary downloads on a `v0.1.0` tag; a getting-started tutorial, starter template and default scene; CHANGELOG, stability policy, CONTRIBUTING, SECURITY, branch protection; third-party notices in exports (M) | Shipped as [v0.1.0](https://github.com/ahmad-luqman/AIGameEngine/releases/tag/v0.1.0), a pre-release with the tools and the eight samples for Windows, macOS and Linux, from PRs [#82](https://github.com/ahmad-luqman/AIGameEngine/pull/82) to [#88](https://github.com/ahmad-luqman/AIGameEngine/pull/88). The downloads are not signed with paid certificates (see Outside the sessions). |
-| 30 | **Agent sight and parity** | Headless `render.*` in the CLI and images over MCP; Simulate, Pause, Debug View and folder create/delete in the API; a token for the editor server (M); a decision on runaway scripts in exported games (S) | P1. The benchmark should measure the engine with its blind spot and parity gaps closed. |
+| 30 | **Agent sight and parity** ✅ | Headless `render.*` in the CLI and images over MCP; Simulate, Pause, Debug View and folder create/delete in the API; a token for the editor server (M); a decision on runaway scripts in exported games (S) | Shipped in four PRs from [#90](https://github.com/ahmad-luqman/AIGameEngine/pull/90) on: `play.start {"simulate": true}`, `play.pause/resume`, `render.debug_view`, `asset.create_folder/delete_folder` and `editor.clear_thumbnails`, which the editor's own buttons run; `render.screenshot/compare/stats` in the CLI through an offscreen device started by the first render; pictures as MCP image content; and an access token the editor's server requires (`AutomationToken`), the reason the next release is 0.2.0. Exported games stay without the script limit, as `Docs/ScriptingAPI.md` explains. |
 | 31 | **Agent benchmark** | A CEGame-Bench-style task set run through Suevite, Godot and Unity with the same agent; tasks, harness and results published (M) | P1. The test of the agent-first claim; after sessions 29–30 so it measures what users get. |
 | 32 | **Audio formats and voices** | Ogg Vorbis and Opus through libvorbis and libopus, fuzzed through `FuzzAudio` (M); a voice cap with priorities, a master limiter and raycast occlusion (M) | Before the real game, which needs compressed music and more voices than the samples. |
 | 33 | **One real game** | About 30 minutes of content with real art and characters, built mostly by an agent, packaged on all three OSes (L, 2–4 weeks, several sessions) | P1. Its engine problems become roadmap items, so it comes before the scale and rendering work they may reorder. |
@@ -57,7 +57,7 @@ Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or mor
 | 44 | **Navigation** | Recast/Detour behind a component: navmesh baking in the editor and through automation, agents with avoidance, Lua path queries, debug drawing (L) | P5. |
 | 45 | **Character follow-ups** | IK and retargeting follow-ups III (S); spring bone follow-ups III (S); powered ragdoll follow-ups II (M) | P6. The follow-ups of sessions 17–24, which had no session. The real game (session 33) may reorder them. |
 
-## Status (22 December 2026)
+## Status (23 December 2026)
 
 - **Shipped outside the sessions:**
   - The fix for glTF primitives that share index accessors ([PR #64](https://github.com/ahmad-luqman/AIGameEngine/pull/64)).
@@ -65,15 +65,15 @@ Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or mor
   - The five defects of the maturity assessment ([PR #74](https://github.com/ahmad-luqman/AIGameEngine/pull/74)): physics
     overflow reporting and temporary memory sized from capacity, an instruction limit for scripts in the editor and the
     CLI, non-JSON connections closed by the editor server, and undecodable clips refused by `project.validate`. Its
-    residuals are in sessions 30 and 32.
-- **Shipped in sessions:** sessions 1–29, the last eleven in [PR #68](https://github.com/ahmad-luqman/AIGameEngine/pull/68), [#69](https://github.com/ahmad-luqman/AIGameEngine/pull/69),
+    residuals were in session 30, and are in session 32.
+- **Shipped in sessions:** sessions 1–30, the last twelve in [PR #68](https://github.com/ahmad-luqman/AIGameEngine/pull/68), [#69](https://github.com/ahmad-luqman/AIGameEngine/pull/69),
   [#70](https://github.com/ahmad-luqman/AIGameEngine/pull/70), [#71](https://github.com/ahmad-luqman/AIGameEngine/pull/71),
   [#72](https://github.com/ahmad-luqman/AIGameEngine/pull/72), [#73](https://github.com/ahmad-luqman/AIGameEngine/pull/73),
-  [#75](https://github.com/ahmad-luqman/AIGameEngine/pull/75), [#78](https://github.com/ahmad-luqman/AIGameEngine/pull/78), [#79](https://github.com/ahmad-luqman/AIGameEngine/pull/79), [#80](https://github.com/ahmad-luqman/AIGameEngine/pull/80) and
-  the [v0.1.0 release](https://github.com/ahmad-luqman/AIGameEngine/releases/tag/v0.1.0).
+  [#75](https://github.com/ahmad-luqman/AIGameEngine/pull/75), [#78](https://github.com/ahmad-luqman/AIGameEngine/pull/78), [#79](https://github.com/ahmad-luqman/AIGameEngine/pull/79), [#80](https://github.com/ahmad-luqman/AIGameEngine/pull/80),
+  the [v0.1.0 release](https://github.com/ahmad-luqman/AIGameEngine/releases/tag/v0.1.0) and four PRs from [#90](https://github.com/ahmad-luqman/AIGameEngine/pull/90) on.
   Session 25's pipeline signs once the certificates are set up (`Docs/Shipping.md`); until then it signs macOS ad hoc and
   leaves Windows unsigned.
-- **Next:** agent sight and parity (session 30), or the networking session gaps.
+- **Next:** the agent benchmark (session 31), or the networking session gaps.
 
 ## Later (one session each)
 

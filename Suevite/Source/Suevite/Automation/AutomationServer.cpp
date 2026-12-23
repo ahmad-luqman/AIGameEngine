@@ -5,6 +5,7 @@
 #include "Suevite/Core/Base.h"
 #include "Suevite/Core/CrashReporter.h"
 #include "Suevite/Core/FileSystem.h"
+#include "Suevite/Core/JsonUtils.h"
 #include "Suevite/Core/Log.h"
 
 #if defined(SV_PLATFORM_WINDOWS)
@@ -24,6 +25,7 @@ static const SocketHandle s_InvalidSocket = -1;
 
 #include <algorithm>
 #include <cerrno>
+#include <chrono>
 #include <cstring>
 #include <string_view>
 #include <system_error>
@@ -170,16 +172,25 @@ namespace Suevite {
 		address.sin_port = htons(port);
 		address.sin_addr.s_addr = htonl(INADDR_LOOPBACK); // never reachable from other machines
 
-		if (bind(listenSocket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0 || listen(listenSocket, 4) != 0)
-		{
+		const auto fail = [&](std::string reason) {
 			CloseSocket(listenSocket);
-			outError = "cannot listen on 127.0.0.1:" + std::to_string(port) + " (port in use?)";
+#if defined(SV_PLATFORM_WINDOWS)
+			WSACleanup();
+#endif
+			outError = std::move(reason);
 			return false;
-		}
-
+		};
+		const std::string unavailable = "cannot listen on 127.0.0.1:" + std::to_string(port) + " (port in use?)";
+		if (bind(listenSocket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0)
+			return fail(unavailable);
 		socklen_t length = sizeof(address);
 		getsockname(listenSocket, reinterpret_cast<sockaddr*>(&address), &length);
 		m_Port = ntohs(address.sin_port);
+		// Between bind and listen: the port is ours, so the token replaces nobody else's, and a client that can connect finds it.
+		if (std::string error; m_PublishToken && !m_PublishToken(m_Port, error))
+			return fail("cannot publish its access token: " + error);
+		if (listen(listenSocket, 4) != 0)
+			return fail(unavailable);
 		m_ListenSocket = static_cast<intptr_t>(listenSocket);
 		m_Factory = std::move(factory);
 		m_Stopping = false;
@@ -190,6 +201,29 @@ namespace Suevite {
 		});
 		SV_CORE_INFO("Automation server listening on 127.0.0.1:{}", m_Port);
 		return true;
+	}
+
+	void AutomationServer::SetAccessToken(std::string token, PublishToken publish)
+	{
+		SV_CORE_ASSERT(!m_Running, "the access token is set before the server starts");
+		SV_CORE_ASSERT(!token.empty(), "an empty access token would let everyone in");
+		m_AccessToken = std::move(token);
+		m_PublishToken = std::move(publish);
+	}
+
+	bool AutomationServer::IsAccessToken(const std::string& line) const
+	{
+		const nlohmann::json frame = ParseJson(line);
+		if (!frame.is_object() || !frame.contains("auth") || !frame["auth"].is_string())
+			return false;
+		const std::string& sent = frame["auth"].get_ref<const std::string&>();
+		if (sent.size() != m_AccessToken.size())
+			return false;
+		// Looks at every character, so the time taken does not tell how much of a guess was right.
+		unsigned difference = 0;
+		for (size_t i = 0; i < sent.size(); i++)
+			difference |= static_cast<unsigned char>(sent[i]) ^ static_cast<unsigned char>(m_AccessToken[i]);
+		return difference == 0;
 	}
 
 	void AutomationServer::Stop()
@@ -246,6 +280,8 @@ namespace Suevite {
 		char chunk[4096];
 		// Until a frame that is not blank arrives.
 		bool awaitingFirstFrame = true;
+		bool authenticated = m_AccessToken.empty();
+		const auto authDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(m_AuthTimeoutMilliseconds.load());
 		SV_CORE_ASSERT(handler.OnRequest, "a client handler needs OnRequest");
 		const auto send = [&](const std::string& data, const char* what) {
 			std::string error;
@@ -266,8 +302,15 @@ namespace Suevite {
 			const int ready = WaitReadable(client, IdlePollMilliseconds);
 			if (ready < 0)
 				return;
+			if (!authenticated && std::chrono::steady_clock::now() >= authDeadline)
+			{
+				SV_CORE_WARN("Automation: closing connection; it did not send the access token in time");
+				return;
+			}
 			if (ready == 0)
 			{
+				if (!authenticated)
+					continue;
 				if (!sendPending())
 					return;
 				continue;
@@ -305,11 +348,32 @@ namespace Suevite {
 						return;
 					}
 				}
+				if (!authenticated)
+				{
+					if (SkipToFrameStart(line).empty())
+						continue;
+					if (!IsAccessToken(line))
+					{
+						SV_CORE_WARN("Automation: closing connection; its first frame does not hold this editor's access token");
+						const std::string refusal = R"({"ok":false,"error":"send this editor's access token first: {\"auth\": \"<token>\"}, with the text of SueviteEditor/Automation/<port>.token in your user data folder, or connect through scripts/mcp_editor.py; see Docs/MCP.md"})";
+						send(refusal + "\n", "a refusal");
+						return;
+					}
+					authenticated = true;
+					if (!send("{\"ok\":true}\n", "a response"))
+						return;
+					continue;
+				}
 				const std::string response = handler.OnRequest(line);
 				if (!response.empty() && !send(response + "\n", "a response"))
 					return;
 				if (!sendPending())
 					return;
+			}
+			if (!authenticated && buffer.size() > MaxAuthBytes)
+			{
+				SV_CORE_WARN("Automation: closing connection; it sent {} bytes without the access token", buffer.size());
+				return;
 			}
 			if (buffer.size() > MaxAutomationLineBytes)
 			{
@@ -318,5 +382,4 @@ namespace Suevite {
 			}
 		}
 	}
-
 }

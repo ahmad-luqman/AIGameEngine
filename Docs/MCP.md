@@ -52,7 +52,7 @@ a **custom TCP transport**, not an HTTP endpoint. Standard stdio clients can use
 }
 ```
 
-Start the editor first. The bridge only forwards bytes between stdio and loopback TCP. The editor
+Start the editor first. The bridge sends the access token (below), then only forwards bytes between stdio and loopback TCP. The editor
 serves one connection at a time; a second client waits until the first disconnects. Close other clients
 or bridges if initialization is waiting. Oversized requests close without a reply and log the size
 and limit in the editor. A new TCP connection must initialize again. The first parsed object containing
@@ -65,9 +65,29 @@ disconnect. Command execution and undo-history commits stay on the editor's main
 A client's first frame that is not blank must open a JSON object or array. Anything else, which includes every HTTP
 request, gets one refusal line, unless the connection resets first, and the connection closes, so nothing later on it
 runs: a web page may reach a loopback port, and it chooses the body of a request but not the request line. This is not
-authentication. The loopback server
-has none, and gives every local process the same editing, file-writing and Lua execution authority as the existing
-automation API; use it for trusted local clients.
+authentication; the access token is.
+
+### The access token
+
+Every start of the editor makes a new token, and a client must send it before anything else, whichever protocol follows:
+
+```json
+{"auth": "<token>"}
+```
+
+The editor answers `{"ok":true}`, or an error and a closed connection. It also closes a connection that has not sent the
+token after 5 seconds. The token is the text of `SueviteEditor/Automation/<port>.token` in your user data folder
+(`~/Library/Application Support` on macOS, `%APPDATA%` on Windows, `$XDG_DATA_HOME` or `~/.local/share` on Linux;
+`SUEVITE_USER_DATA_DIR` replaces it), and the file goes when the editor closes. `scripts/mcp_editor.py` reads and sends it
+by itself, and carries the plain protocol too:
+
+```bash
+echo '{"command": "scene.info"}' | python3 scripts/mcp_editor.py --port 7420
+```
+
+Only your account can read the file, so other users of the computer and web pages stay out. Programs you run can read it:
+they get the same editing, file-writing and Lua execution authority as you have in the editor. It cannot be turned off;
+`--no-server` turns the whole server off.
 
 ## Protocol
 

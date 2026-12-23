@@ -98,10 +98,6 @@ agent claim that is Suevite's reason to exist.
   pipeline signs once its secrets are set (`Docs/Shipping.md`); what is missing is a paid Apple Developer account and a
   Windows code signing certificate.
 
-### Agent sight and parity — M
-- A token for the editor's automation server (written to the user data directory, required in the first frame), as
-  PR #74 closed non-JSON connections but added no authentication.
-
 ### Agent benchmark — M
 Run a CEGame-Bench-style task set (game tasks scored by automated checks) through Suevite, and the same tasks through
 Godot and Unity, with the same agent. Publish the tasks, the harness and the results. This is the only way to know
@@ -120,9 +116,6 @@ NVIDIA GPU, and native Linux for all of them; also the Windows crash paths from 
 timeouts, Open Report), which are only compile-tested. Optionally add an on-demand self-hosted GPU runner later.
 
 ### Defect residuals
-- **Scripts that never return in exported games — S.** The runtime turns the instruction limit off on purpose (a count hook
-  slows Lua up to 2.7 times; see AGENTS.md, "Stopping scripts"), so a shipped game still hangs on such a script. Decide
-  whether a cheap watchdog (a hook installed only after a frame overruns) is worth it, and document the answer.
 - **An `xpcall` handler that never returns — S.** Lua runs the handler of the instruction limit's own error with hooks off,
   so a handler with an endless loop hangs the editor and the CLI despite `ScriptInstructionLimit`.
 - **Ogg Vorbis and Opus playback — M.** Clips are WAV, FLAC or MP3 (and FLAC inside Ogg); `project.validate` refuses other

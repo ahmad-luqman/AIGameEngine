@@ -14,12 +14,13 @@ Only the newest release gets fixes.
   are fuzzed (`Tests/Fuzz`).
 - A Lua script that runs native code or other programs, or reads or changes data outside the project and its saved data.
   (It may name an image, a model or a sound outside the project, which the engine then loads, but cannot read what is in it.)
-- A web page that can run commands in the editor's automation server.
+- A web page, or another user of the computer, that can run commands in the editor's automation server.
 
 ## What does not
 
-- Programs on your own computer using the automation server. It listens only on this computer, has no password, and gives
-  every local program the same power as the editor ([MCP.md](Docs/MCP.md)). Start the editor with `--no-server` to turn it
-  off.
+- Programs on your own computer using the automation server. It listens only on this computer and wants an
+  access token, but the token is in a file that every program you run yourself can read ([MCP.md](Docs/MCP.md)). Start the
+  editor with `--no-server` to turn the server off.
+- A Lua script in an exported game that never returns, and so freezes that game. The editor and the CLI stop such scripts.
 - Cheating in multiplayer games beyond what [Networking.md](Docs/Networking.md) says the host checks.
 - A file that only makes Suevite stop with an error or use a lot of memory. Report those as ordinary bugs.
