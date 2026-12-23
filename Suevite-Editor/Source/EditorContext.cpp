@@ -247,6 +247,18 @@ namespace Suevite {
 		m_CommandRevision = Session.GetEditRevision();
 	}
 
+	bool EditorContext::DeleteAsset(const std::string& path, bool folder)
+	{
+		const auto result = folder ? Execute("asset.delete_folder", { { "path", path }, { "recursive", true } }) : Execute("asset.delete", { { "path", path } });
+		if (!result)
+			return false;
+		const std::string warnings = JoinWarnings(*result);
+		if (!warnings.empty())
+			SV_WARN("Deleted {}: {}", path, warnings);
+		SetStatus("Deleted " + path + (warnings.empty() ? "" : ": " + warnings), !warnings.empty());
+		return true;
+	}
+
 	std::string EditorContext::JoinWarnings(const nlohmann::json& result)
 	{
 		std::string joined;

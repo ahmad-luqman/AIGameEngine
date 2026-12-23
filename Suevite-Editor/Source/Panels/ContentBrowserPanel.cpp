@@ -248,15 +248,7 @@ return %s
 			ImGui::Text("Delete '%s'? This cannot be undone.", Project::MakeRelative(m_PendingDelete).c_str());
 			if (ImGui::Button("Delete"))
 			{
-				const std::string path = Project::MakeRelative(m_PendingDelete);
-				const auto result = std::filesystem::is_directory(m_PendingDelete, error) ? m_Context.Execute("asset.delete_folder", { { "path", path }, { "recursive", true } }) : m_Context.Execute("asset.delete", { { "path", path } });
-				if (result)
-				{
-					const std::string warnings = EditorContext::JoinWarnings(*result);
-					if (!warnings.empty())
-						SV_WARN("Deleted {}: {}", path, warnings);
-					m_Context.SetStatus("Deleted " + path + (warnings.empty() ? "" : ": " + warnings), !warnings.empty());
-				}
+				m_Context.DeleteAsset(Project::MakeRelative(m_PendingDelete), std::filesystem::is_directory(m_PendingDelete, error));
 				m_PendingDelete.clear();
 				ImGui::CloseCurrentPopup();
 			}

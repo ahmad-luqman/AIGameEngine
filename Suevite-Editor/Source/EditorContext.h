@@ -41,6 +41,8 @@ namespace Suevite {
 
 		// Runs a GUI command. On failure the error is logged/shown and nullopt returned.
 		std::optional<nlohmann::json> Execute(const std::string& command, const nlohmann::json& params = nlohmann::json::object());
+		// Deletes an asset file, or a folder with everything in it; the status says so, with the command's warnings.
+		bool DeleteAsset(const std::string& path, bool folder);
 		// Captures a pending authored GUI edit once, outside transactions; otherwise a no-op.
 		void CommitHistory();
 		// Records a scene edit made outside any command (a prefab merge after a file change) as its own undo step,
