@@ -488,6 +488,67 @@ namespace Suevite {
 		return true;
 	}
 
+	bool AssetRegistry::CreateFolder(const std::string& path, std::string& outError)
+	{
+		std::filesystem::path folder;
+		if (!CheckPath(path, folder, outError, false))
+			return false;
+		std::error_code error;
+		if (std::filesystem::create_directories(folder, error))
+			return true;
+		outError = "cannot create folder '" + path + "': " + (error ? FileSystem::DescribeError(error) : "it already exists");
+		return false;
+	}
+
+	bool AssetRegistry::RemoveFolder(const std::string& path, bool recursive, std::vector<std::string>& outRemoved, std::string& outError)
+	{
+		std::filesystem::path folder;
+		if (!CheckPath(path, folder, outError, true))
+			return false;
+		std::error_code error;
+		if (!std::filesystem::is_directory(folder, error))
+		{
+			outError = "not a folder: " + path;
+			return false;
+		}
+		// Named before anything goes: afterwards nothing says what was there.
+		std::vector<std::filesystem::path> files;
+		bool empty = true;
+		std::set<std::string> skipped;
+		for (auto it = std::filesystem::recursive_directory_iterator(folder, error); !error && it != std::filesystem::recursive_directory_iterator(); it.increment(error))
+		{
+			empty = false;
+			if (FileSystem::SkipNonUtf8Entry(it, m_Root, skipped))
+				continue;
+			std::error_code typeError;
+			if (!it->is_directory(typeError))
+				files.push_back(it->path());
+		}
+		if (error)
+		{
+			outError = "cannot read folder '" + path + "': " + FileSystem::DescribeError(error);
+			return false;
+		}
+		if (!empty && !recursive)
+		{
+			outError = "folder '" + path + "' is not empty (pass recursive: true to delete everything in it)";
+			return false;
+		}
+		std::filesystem::remove_all(folder, error);
+		for (const std::filesystem::path& file : files)
+		{
+			std::error_code statusError;
+			if (std::filesystem::symlink_status(file, statusError).type() == std::filesystem::file_type::not_found)
+				outRemoved.push_back(FileSystem::PathToGenericUtf8(file.lexically_relative(m_Root)));
+		}
+		if (error)
+		{
+			outError = "cannot delete folder '" + path + "': " + FileSystem::DescribeError(error) + (outRemoved.empty() ? "" : " (" + std::to_string(outRemoved.size()) + " files in it are already gone)");
+			return false;
+		}
+		return true;
+	}
+
 	bool AssetRegistry::ValidateMove(const std::string& from, const std::string& to, std::string& outError) const
 	{
 		std::filesystem::path source, destination;

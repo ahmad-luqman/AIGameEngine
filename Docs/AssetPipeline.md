@@ -76,7 +76,8 @@ first reduced level at that world-space distance from the camera to the submesh 
 subsequent levels at twice the preceding threshold. Camera, picking, depth and shadow draws use the
 same selected range. This initial policy has no crossfade/hysteresis or screen-space error adjustment.
 
-`asset.delete` and content-browser file deletion remove the source and its sidecar together. Recreating
+`asset.delete` and content-browser file deletion remove the source and its sidecar together, and
+`asset.delete_folder` does so for a whole folder. Recreating
 that path then receives a fresh identity. When deleting manually, remove both files. Orphan sidecars are
 reported as validator warnings; restoring a source together with its old sidecar intentionally restores
 its ID. `asset.write` warns when creating a source next to an existing orphan sidecar.

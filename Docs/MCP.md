@@ -277,6 +277,9 @@ costs one view.
   values are null. `droppedFrames` is a session total, while `frames` counts the rolling average.
   The same GPU schema is used by `render.stats`. Game-image captures exclude the
   diagnostics; `editor.window_screenshot` includes them.
+- `play.start {"simulate":true}` is the toolbar's Simulate, `play.pause` and `play.resume` its Pause (`play.step` runs its
+  frames while paused), `render.debug_view {"view":"Normals"}` is View > Debug View, and `editor.clear_thumbnails` deletes
+  the cached previews. All but the last also work in the CLI.
 - `editor.panel {"name":"Project Settings","open":true,"focus":true}` opens, closes or focuses an editor
   window (`Viewport`, `Game`, `Hierarchy`, `Inspector`, `Scene`, `Content Browser`, `Console`,
   `Project Settings`, `Animation Graph`, `Property Animation`; only Project Settings can be closed) and returns `{name, open}`.

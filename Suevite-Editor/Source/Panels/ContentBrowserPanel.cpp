@@ -168,9 +168,8 @@ return %s
 			ImGui::Separator();
 			if (ImGui::MenuItem("Clear Thumbnail Cache", nullptr, false, m_Thumbnails != nullptr))
 			{
-				// Done before the next frame's ImGui pass: this frame may already draw the textures it frees.
-				m_Thumbnails->RequestClear(true);
-				m_Context.SetStatus("Clearing the thumbnail cache; previews are made again", false);
+				if (m_Context.Execute("editor.clear_thumbnails"))
+					m_Context.SetStatus("Clearing the thumbnail cache; previews are made again", false);
 			}
 			ImGui::EndPopup();
 		}
@@ -224,17 +223,8 @@ return %s
 							OnOpenAsset(*jointAssetPath);
 						break;
 					case NewItem::Folder:
-					{
-						// Outside the command layer, which would have logged the failure.
-						const bool created = std::filesystem::create_directories(m_CurrentDirectory / FileSystem::PathFromUtf8(m_NewItemName), error);
-						const std::string problem = error ? FileSystem::DescribeError(error) : (created ? std::string() : std::string("it already exists"));
-						if (!problem.empty())
-						{
-							SV_ERROR("Cannot create folder '{}': {}", m_NewItemName, problem);
-							m_Context.SetStatus("Cannot create folder '" + m_NewItemName + "': " + problem, true);
-						}
+						m_Context.Execute("asset.create_folder", { { "path", Project::MakeRelative(m_CurrentDirectory / FileSystem::PathFromUtf8(m_NewItemName)) } });
 						break;
-					}
 					case NewItem::None:
 						break;
 				}
@@ -258,12 +248,11 @@ return %s
 			ImGui::Text("Delete '%s'? This cannot be undone.", Project::MakeRelative(m_PendingDelete).c_str());
 			if (ImGui::Button("Delete"))
 			{
+				const std::string path = Project::MakeRelative(m_PendingDelete);
 				if (std::filesystem::is_directory(m_PendingDelete, error))
-					std::filesystem::remove_all(m_PendingDelete, error);
-				else if (!error)
-					m_Context.Execute("asset.delete", { { "path", Project::MakeRelative(m_PendingDelete) } });
-				if (error)
-					m_Context.SetStatus("Delete failed: " + FileSystem::DescribeError(error), true);
+					m_Context.Execute("asset.delete_folder", { { "path", path }, { "recursive", true } });
+				else
+					m_Context.Execute("asset.delete", { { "path", path } });
 				m_PendingDelete.clear();
 				ImGui::CloseCurrentPopup();
 			}

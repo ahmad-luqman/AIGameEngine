@@ -3,6 +3,16 @@
 What changed for people who use Suevite. Each version has a **Breaking** part when something needs work on your side
 ([what may break, and when](Docs/Stability.md)). Git holds the full history.
 
+## 0.2.0
+
+In development.
+
+- **Agents can do what the editor's buttons do:** `play.start {"simulate": true}`, `play.pause`, `play.resume`,
+  `render.debug_view`, `asset.create_folder`, `asset.delete_folder` and `editor.clear_thumbnails`.
+- `play.step` steps a paused game and leaves it paused; before, it reported success without running a frame.
+- Deleting a folder in the content browser is refused during Play and Simulate, and warns when it held the project's start
+  scene or icon, as deleting a file already did.
+
 ## 0.1.0
 
 The first release: an early alpha. It has no shipped game behind it yet, so expect gaps ([ROADMAP.md](ROADMAP.md) lists

@@ -21,6 +21,7 @@ namespace Suevite::EditorCommandSchemas {
 	nlohmann::json Screenshot();
 	nlohmann::json Panel();
 	nlohmann::json Thumbnail();
+	nlohmann::json ClearThumbnails();
 	nlohmann::json MaterialPreview();
 	nlohmann::json MaterialEditor();
 	nlohmann::json AnimationGraph();

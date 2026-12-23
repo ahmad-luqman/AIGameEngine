@@ -599,6 +599,86 @@ TEST_SUITE("AssetPipeline")
 		CHECK(Run(registry, session, "asset.refresh")["changed"].empty());
 	}
 
+	TEST_CASE("Folders are created and deleted with their files' identities")
+	{
+		SueviteTest::TempProject project("AssetFolders");
+		CommandRegistry registry;
+		AutomationSession session;
+		using SueviteTest::Contains;
+		using SueviteTest::Run;
+		using SueviteTest::RunError;
+		Run(registry, session, "asset.create_folder", { { "path", "Assets/Levels/One" } });
+		CHECK(std::filesystem::is_directory(Project::ResolvePath("Assets/Levels/One")));
+		CHECK(Contains(RunError(registry, session, "asset.create_folder", { { "path", "Assets/Levels/One" } }), "already exists"));
+
+		Run(registry, session, "asset.write", { { "path", "Assets/Levels/One/a.lua" }, { "content", "return {}" } });
+		Run(registry, session, "asset.write", { { "path", "Assets/Levels/b.lua" }, { "content", "return {}" } });
+		Run(registry, session, "asset.write", { { "path", "Assets/kept.lua" }, { "content", "return {}" } });
+		const auto id = Run(registry, session, "asset.id", { { "path", "Assets/Levels/One/a.lua" } })["uuid"];
+		const auto kept = Run(registry, session, "asset.id", { { "path", "Assets/kept.lua" } })["uuid"];
+
+		CHECK(Contains(RunError(registry, session, "asset.delete_folder", { { "path", "Assets/Levels" } }), "recursive"));
+		Run(registry, session, "play.start");
+		CHECK(Contains(RunError(registry, session, "asset.delete_folder", { { "path", "Assets/Levels" }, { "recursive", true } }), "stop Play"));
+		Run(registry, session, "play.stop");
+		// Only folders strictly inside Assets/, and only folders.
+		for (const char* refused : { "Assets", "Assets/", "Assets/.", "Cache", ".", "Assets/../Assets/Levels", "Assets/kept.lua", "Assets/Missing" })
+		{
+			INFO(refused);
+			CHECK_FALSE(RunError(registry, session, "asset.delete_folder", { { "path", refused }, { "recursive", true } }).empty());
+		}
+		CHECK_FALSE(RunError(registry, session, "asset.create_folder", { { "path", "Outside" } }).empty());
+		CHECK(FileSystem::Exists(Project::ResolvePath("Assets/Levels/One/a.lua")));
+
+		const auto deleted = Run(registry, session, "asset.delete_folder", { { "path", "Assets/Levels" }, { "recursive", true } });
+		const auto removed = deleted["removed"].get<std::set<std::string>>();
+		CHECK(removed.contains("Assets/Levels/One/a.lua"));
+		CHECK(removed.contains("Assets/Levels/One/a.lua.meta"));
+		CHECK(removed.contains("Assets/Levels/b.lua"));
+		CHECK_FALSE(deleted.contains("warnings"));
+		CHECK_FALSE(FileSystem::Exists(Project::ResolvePath("Assets/Levels")));
+		CHECK_FALSE(RunError(registry, session, "asset.resolve", { { "uuid", id } }).empty());
+		CHECK(Run(registry, session, "asset.resolve", { { "uuid", kept } })["path"] == "Assets/kept.lua");
+		// Its own deletions are no external change.
+		CHECK(Run(registry, session, "asset.refresh")["changed"].empty());
+
+		Run(registry, session, "asset.create_folder", { { "path", "Assets/Empty" } });
+		CHECK(Run(registry, session, "asset.delete_folder", { { "path", "Assets/Empty" } })["removed"].empty());
+		CHECK_FALSE(FileSystem::Exists(Project::ResolvePath("Assets/Empty")));
+	}
+
+	TEST_CASE("Deleting a folder names the start scene it held")
+	{
+		SueviteTest::TempProject project("AssetFolderStartScene");
+		CommandRegistry registry;
+		AutomationSession session;
+		using SueviteTest::Run;
+		Run(registry, session, "scene.new", { { "empty", true } });
+		Run(registry, session, "scene.save", { { "path", "Assets/Maps/Start.bscene" } });
+		Run(registry, session, "project.set", { { "startScene", "Assets/Maps/Start.bscene" } });
+		const auto deleted = Run(registry, session, "asset.delete_folder", { { "path", "Assets/Maps" }, { "recursive", true } });
+		REQUIRE(deleted["warnings"].size() == 1);
+		CHECK(SueviteTest::Contains(deleted["warnings"][0], "start scene"));
+	}
+
+#if !defined(SV_PLATFORM_WINDOWS)
+	TEST_CASE("Deleting a folder leaves what links lead to alone")
+	{
+		SueviteTest::TempProject project("AssetFolderLinks");
+		CommandRegistry registry;
+		AutomationSession session;
+		using SueviteTest::Run;
+		REQUIRE(FileSystem::WriteTextFile(Project::ResolvePath("Assets/Real/file.lua"), "return {}"));
+		Run(registry, session, "asset.create_folder", { { "path", "Assets/Doomed" } });
+		std::filesystem::create_directory_symlink(Project::ResolvePath("Assets/Real"), Project::ResolvePath("Assets/Doomed/Link"));
+		std::filesystem::create_directory_symlink(Project::ResolvePath("Assets/Real"), Project::ResolvePath("Assets/Alias"));
+		CHECK(SueviteTest::Contains(SueviteTest::RunError(registry, session, "asset.delete_folder", { { "path", "Assets/Alias" }, { "recursive", true } }), "symlink"));
+		Run(registry, session, "asset.delete_folder", { { "path", "Assets/Doomed" }, { "recursive", true } });
+		CHECK_FALSE(FileSystem::Exists(Project::ResolvePath("Assets/Doomed")));
+		CHECK(FileSystem::Exists(Project::ResolvePath("Assets/Real/file.lua")));
+	}
+#endif
+
 	TEST_CASE("UUID prefab thumbnail dependencies follow moved assets")
 	{
 		SueviteTest::TempProject project("UUIDThumbnails");

@@ -96,6 +96,11 @@ namespace Suevite::EditorCommandSchemas {
 		return std::any_of(std::begin(Panels), std::end(Panels), [&](const PanelInfo& panel) { return panel.Closable && title == panel.Title; });
 	}
 
+	nlohmann::json ClearThumbnails()
+	{
+		return Schema::Object();
+	}
+
 	nlohmann::json Thumbnail()
 	{
 		return Schema::Object({ { "path", Schema::String("Project-relative image, .hdr, .gltf/.glb, .bprefab or .bmaterial", true) }, { "output", Schema::String("Also write the preview to this .png", true) }, { "refresh", Schema::Boolean("Make it again even when the cache is current") } }, { "path" });
