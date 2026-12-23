@@ -620,6 +620,21 @@ TEST_SUITE("AudioVoices")
 		CHECK_FALSE(audio.IsSilenced(second));
 	}
 
+	TEST_CASE("The nearer of two far one-shots sounds")
+	{
+		VoiceScene scene(1);
+		AudioSystem& audio = scene.Start();
+		const glm::vec3 distant(0.0f, 0.0f, -1000.0f);
+		const glm::vec3 nearer(0.0f, 0.0f, -100.0f);
+		REQUIRE(audio.PlayOneShot("Assets/Tone.wav", &distant));
+		scene.Run(0.1f);
+		const float before = Peak(scene.Listen(0.1f));
+		REQUIRE(audio.PlayOneShot("Assets/Tone.wav", &nearer));
+		scene.Run(0.1f);
+		CHECK(audio.GetStats().Dropped == 1);
+		CHECK(Peak(scene.Listen(0.1f)) > before * 5.0f);
+	}
+
 	TEST_CASE("What a source or listener is mounted on, or lies on, does not occlude")
 	{
 		VoiceScene scene(8);
