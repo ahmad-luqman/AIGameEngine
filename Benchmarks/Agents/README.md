@@ -6,7 +6,9 @@ The method follows [CEGame-Bench](https://arxiv.org/abs/2610.26098), with one di
 their scores can be compared.
 
 **State:** the harness, six tasks and the Suevite and Godot tracks work. Unity and the measured runs are still to come, so
-there are no results yet.
+there are no results yet. A pilot in December 2026 (one run of `vault` for each engine, with Claude Opus 5.6) solved the game
+in both engines within 6 minutes: these tasks are too easy to tell engines apart with such a model, and need harder ones
+beside them before runs are measured.
 
 ## The pieces
 
