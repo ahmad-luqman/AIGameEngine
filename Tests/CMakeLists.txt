@@ -198,7 +198,7 @@ if(Python3_Interpreter_FOUND)
 	# THIRD_PARTY_NOTICES.txt must hold the license of every dependency, as this build fetched it.
 	set(noticeSources "")
 	foreach(dependency IN ITEMS glfw glm VulkanHeaders nvrhi spdlog entt json jolt sol2 fsr1 lua imgui imguizmo miniaudio meshoptimizer
-			cgltf zstd bc7enc basisu stb enet tracy nativefiledialog)
+			cgltf zstd bc7enc basisu stb enet ogg vorbis opus opusfile tracy nativefiledialog)
 		string(TOLOWER "${dependency}" variable)
 		list(APPEND noticeSources --source "${dependency}=${${variable}_SOURCE_DIR}")
 	endforeach()
