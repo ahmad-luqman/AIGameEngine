@@ -22,6 +22,7 @@ In development.
 - **MCP clients see pictures:** screenshots, comparisons and previews come back as images, not only as file paths.
 - `UI.MeasureText` in headless runs measures the built-in font that games are drawn with.
 - **Ogg Vorbis and Opus clips play**, streamed or not, in projects and exported games.
+- A damaged or crafted `.wav` (RF64, Wave64) that claims an impossible length no longer writes past its buffer when it loads.
 - A script whose `xpcall` message handler never returns no longer hangs the editor or the CLI.
 - `play.step` steps a paused game and leaves it paused; before, it reported success without running a frame.
 - Deleting a folder in the content browser is refused during Play and Simulate, as for a file, and the editor now shows a

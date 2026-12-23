@@ -3,7 +3,7 @@
 #include "FuzzCommon.h"
 
 #include <Suevite/Audio/AudioEngine.h>
-#include <Suevite/Audio/OggDecoder.h>
+#include <Suevite/Audio/AudioDecoders.h>
 
 #include <miniaudio.h>
 

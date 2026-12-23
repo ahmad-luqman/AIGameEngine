@@ -1,6 +1,6 @@
 #include "Suevite/Audio/AudioEngine.h"
 
-#include "Suevite/Audio/OggDecoder.h"
+#include "Suevite/Audio/AudioDecoders.h"
 #include "Suevite/Core/Assert.h"
 #include "Suevite/Core/FileSystem.h"
 #include "Suevite/Core/Log.h"
@@ -402,7 +402,7 @@ namespace Suevite {
 			config.decodedFormat = ma_format_f32;
 			config.decodedChannels = 0;
 			config.decodedSampleRate = sampleRate;
-			const std::span<ma_decoding_backend_vtable*> backends = GetOggDecoderBackends();
+			const std::span<ma_decoding_backend_vtable*> backends = GetDecoderBackends();
 			config.ppCustomDecodingBackendVTables = backends.data();
 			config.customDecodingBackendCount = static_cast<ma_uint32>(backends.size());
 			if (!threaded)

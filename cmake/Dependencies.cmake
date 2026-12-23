@@ -187,7 +187,7 @@ FetchContent_Declare(enet
 	GIT_TAG 5a9c537fd464b3c6d3c55e1d3bd47588faf71b42
 	SOURCE_SUBDIR _SueviteNoCMake)
 
-# Ogg Vorbis and Opus decoding (Audio/OggDecoder). Clips can be anything a game downloads, so vorbis is pinned to master
+# Ogg Vorbis and Opus decoding (Audio/AudioDecoders). Clips can be anything a game downloads, so vorbis is pinned to master
 # after 1.3.7 for its fixes of a use-after-free in ov_pcm_page_seek, undefined shifts and unchecked allocations in the
 # codebooks, and opusfile to master after 0.12 for its unchecked allocations. Move to release tags once 1.3.8 and 0.13
 # ship. ogg, vorbis and opusfile get targets of their own below: their CMake projects look for each other installed.
