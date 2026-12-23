@@ -186,11 +186,13 @@ namespace Suevite {
 		socklen_t length = sizeof(address);
 		getsockname(listenSocket, reinterpret_cast<sockaddr*>(&address), &length);
 		m_Port = ntohs(address.sin_port);
-		// Between bind and listen: the port is ours, so the token replaces nobody else's, and a client that can connect finds it.
-		if (std::string error; m_PublishToken && !m_PublishToken(m_Port, error))
-			return fail("cannot publish its access token: " + error);
 		if (listen(listenSocket, 4) != 0)
 			return fail(unavailable);
+		// Not before listen: Linux lets two sockets with SO_REUSEADDR bind the same port, and only one of them listen, so
+		// until then this could replace the token of the editor that gets the port. Clients can connect already, but
+		// nobody serves them yet.
+		if (std::string error; m_PublishToken && !m_PublishToken(m_Port, error))
+			return fail("cannot publish its access token: " + error);
 		m_ListenSocket = static_cast<intptr_t>(listenSocket);
 		m_Factory = std::move(factory);
 		m_Stopping = false;
@@ -342,7 +344,7 @@ namespace Suevite {
 					// array, or malformed JSON that starts like one.
 					if (frame.front() != '{' && frame.front() != '[')
 					{
-						SV_CORE_WARN("Automation: closing connection; its first frame does not open a JSON object or array (an HTTP request from a web page looks like this): '{}'", DescribeRefusedFrame(frame));
+						SV_CORE_WARN("Automation: closing connection; its first frame does not open a JSON object or array (an HTTP request from a web page looks like this): '{}'", m_AccessToken.empty() ? DescribeRefusedFrame(frame) : "not shown, as it could hold the access token");
 						const std::string refusal = R"({"ok":false,"error":"this port speaks newline-delimited JSON"})";
 						send(refusal + "\n", "a refusal");
 						return;

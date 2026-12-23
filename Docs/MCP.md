@@ -53,7 +53,7 @@ a **custom TCP transport**, not an HTTP endpoint. Standard stdio clients can use
 ```
 
 Start the editor first. The bridge sends the access token (below), then only forwards bytes between stdio and loopback TCP. The editor
-serves one connection at a time; a second client waits until the first disconnects. Close other clients
+serves one connection at a time; a second client waits until the first disconnects, and the bridge says so on stderr. Close other clients
 or bridges if initialization is waiting. Oversized requests close without a reply and log the size
 and limit in the editor. A new TCP connection must initialize again. The first parsed object containing
 `jsonrpc` or `method` selects MCP; a malformed first frame containing either quoted key also selects
@@ -78,7 +78,7 @@ Every start of the editor makes a new token, and a client must send it before an
 The editor answers `{"ok":true}`, or an error and a closed connection. It also closes a connection that has not sent the
 token after 5 seconds. The token is the text of `SueviteEditor/Automation/<port>.token` in your user data folder
 (`~/Library/Application Support` on macOS, `%APPDATA%` on Windows, `$XDG_DATA_HOME` or `~/.local/share` on Linux;
-`SUEVITE_USER_DATA_DIR` replaces it), and the file goes when the editor closes. `scripts/mcp_editor.py` reads and sends it
+`SUEVITE_USER_DATA_DIR` replaces it; on Windows it must then be a folder that other users cannot read), and the file goes when the editor closes. `scripts/mcp_editor.py` reads and sends it
 by itself, and carries the plain protocol too:
 
 ```bash

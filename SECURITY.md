@@ -21,6 +21,7 @@ Only the newest release gets fixes.
 - Programs on your own computer using the automation server. It listens only on this computer and wants an
   access token, but the token is in a file that every program you run yourself can read ([MCP.md](Docs/MCP.md)). Start the
   editor with `--no-server` to turn the server off.
+- Another user of the computer keeping the server's only connection busy. Without the token they can block it, not use it.
 - A Lua script in an exported game that never returns, and so freezes that game. The editor and the CLI stop such scripts.
 - Cheating in multiplayer games beyond what [Networking.md](Docs/Networking.md) says the host checks.
 - A file that only makes Suevite stop with an error or use a lot of memory. Report those as ordinary bugs.

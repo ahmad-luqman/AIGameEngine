@@ -46,7 +46,7 @@ namespace Suevite {
 		static constexpr int DefaultAuthTimeoutMilliseconds = 5000;
 		static constexpr size_t MaxAuthBytes = 4096;
 
-		// Runs while starting, once the port is ours and before any client can connect; false stops the start.
+		// Runs while starting, once the port is ours and before any client is served; false stops the start.
 		using PublishToken = std::function<bool(uint16_t port, std::string& outError)>;
 
 		AutomationServer() = default;

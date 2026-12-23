@@ -14,6 +14,7 @@ from pathlib import Path
 import socket
 import sys
 import threading
+import time
 
 
 def user_data_directory():
@@ -42,7 +43,7 @@ def authenticate(connection, port):
         try:
             # One byte at a time: what follows the reply belongs to the client.
             byte = connection.recv(1)
-        except TimeoutError:
+        except socket.timeout:  # Only since Python 3.10 the same as TimeoutError.
             print("suevite editor MCP: waiting for the editor: it is busy, or serves another client (one at a time)", file=sys.stderr)
             connection.settimeout(None)
             continue
@@ -55,6 +56,20 @@ def authenticate(connection, port):
     connection.settimeout(None)
 
 
+def connect(port):
+    """An authenticated connection. Tries twice: an editor that is just starting listens before its token is in the file."""
+    for last in (False, True):
+        connection = socket.create_connection(("127.0.0.1", port), timeout=10)
+        try:
+            authenticate(connection, port)
+            return connection
+        except (OSError, ValueError):
+            connection.close()
+            if last:
+                raise
+            time.sleep(1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=7420)
@@ -62,8 +77,7 @@ def main():
     if not 1 <= args.port <= 65535:
         parser.error("port must be in [1, 65535]")
     try:
-        with socket.create_connection(("127.0.0.1", args.port), timeout=10) as connection:
-            authenticate(connection, args.port)
+        with connect(args.port) as connection:
             errors = []
             input_closed = threading.Event()
 
