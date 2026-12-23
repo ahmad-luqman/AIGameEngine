@@ -82,9 +82,9 @@ namespace Suevite {
 	// reaches coroutines, which a watchdog thread could not see.
 	//
 	// Not stopped: C functions (a slow string.find), which run no instructions, and a single one can pass the heap limit by any
-	// amount; __gc finalizers, where Lua turns hooks off; since a hook's error leaves them off until a pcall restores them, an
-	// xpcall message handler the stop itself calls and the __close of a coroutine it ended. A coroutine ending within the
-	// hook's period (256 instructions at most) charges nothing, as a new thread starts a new count, so loops of those run longer
+	// amount; __gc finalizers, where Lua turns hooks off; since a hook's error leaves them off until a pcall restores them, the
+	// __close of a coroutine it ended (an xpcall message handler would be another, so ProtectedCall does not run it for the
+	// stop's error). A coroutine ending within the hook's period (256 instructions at most) charges nothing, as a new thread starts a new count, so loops of those run longer
 	// than the limit says, though not without end, as the loop that starts them counts.
 	class ScriptCallBudget
 	{
@@ -93,8 +93,8 @@ namespace Suevite {
 		ScriptCallBudget(const ScriptCallBudget&) = delete;
 		ScriptCallBudget& operator=(const ScriptCallBudget&) = delete;
 
-		// limit 0 sets no hook. Call once on a new state, before it has coroutines, which inherit the hook. The budget must
-		// outlive the state.
+		// limit 0 changes nothing. Call once on a new state with its base library open, whose xpcall it replaces, before the state
+		// has coroutines, which inherit the hook. The budget must outlive the state.
 		void Install(sol::state& lua, uint32_t limit);
 
 		// True once the current call has run out: everything it nests fails, so a caller stops running more of it. Never true
@@ -105,6 +105,10 @@ namespace Suevite {
 
 	private:
 		SV_NOINLINE static void OnInstructions(lua_State* state, lua_Debug* debug);
+		// The scripts' xpcall.
+		static int ProtectedCall(lua_State* state);
+		static int FinishProtectedCall(lua_State* state, int status, lua_KContext extra);
+		static int HandleMessage(lua_State* state);
 		void Enter();
 		void Leave();
 		// Sets the stop, if the call has gone past a limit, given what the last firing charged.

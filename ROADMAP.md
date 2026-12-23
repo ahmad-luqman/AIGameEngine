@@ -111,8 +111,6 @@ NVIDIA GPU, and native Linux for all of them; also the Windows crash paths from 
 timeouts, Open Report), which are only compile-tested. Optionally add an on-demand self-hosted GPU runner later.
 
 ### Defect residuals
-- **An `xpcall` handler that never returns — S.** Lua runs the handler of the instruction limit's own error with hooks off,
-  so a handler with an endless loop hangs the editor and the CLI despite `ScriptInstructionLimit`.
 - **Ogg Vorbis and Opus playback — M.** Clips are WAV, FLAC or MP3 (and FLAC inside Ogg); `project.validate` refuses other
   clips an `AudioSource` names, and a script's `Audio.PlayOneShot` logs them at runtime. Use miniaudio's libvorbis and
   libopus backends (`extras/decoders`), which need those libraries pinned, and fuzz them through `FuzzAudio`. Not its
