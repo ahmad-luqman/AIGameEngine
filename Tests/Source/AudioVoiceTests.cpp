@@ -371,6 +371,29 @@ TEST_SUITE("AudioVoices")
 		CHECK(UpwardCrossings(scene.Listen(0.25f)) == doctest::Approx(220).epsilon(0.02));
 	}
 
+	TEST_CASE("A silenced source moves through its clip at its Doppler-shifted speed")
+	{
+		VoiceScene scene(1);
+		Entity leaving = scene.AddSpatial("Leaving", { 0.0f, 0.0f, -2.0f });
+		leaving.GetComponent<AudioSourceComponent>().Doppler = 1.0f;
+		leaving.GetComponent<AudioSourceComponent>().Loop = false;
+		scene.Add("Blocker", 1.0f, 1);
+		AudioSystem& audio = scene.Start();
+		CHECK(audio.IsSilenced(leaving));
+		// At 100 units per second the two seconds of the clip take 2 * (343 + 100) / 343 = 2.58.
+		const auto run = [&](int frames) {
+			for (int i = 0; i < frames; i++)
+			{
+				leaving.GetComponent<TransformComponent>().Translation.z -= 100.0f * Step;
+				scene.Run(Step);
+			}
+		};
+		run(150);
+		CHECK(audio.IsPlaying(leaving));
+		run(10);
+		CHECK_FALSE(audio.IsPlaying(leaving));
+	}
+
 	TEST_CASE("A source resumes wherever its loop is, at its start too")
 	{
 		VoiceScene scene(1);

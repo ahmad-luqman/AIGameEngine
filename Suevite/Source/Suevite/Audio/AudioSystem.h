@@ -198,6 +198,8 @@ namespace Suevite {
 		void LimitVoices();
 		// The level the voice reaches the listener with.
 		float GetLoudness(const Voice& voice) const;
+		// The pitch factor of the Doppler shift, for a voice that sounds or would sound.
+		float GetDopplerPitch(const Voice& voice) const;
 		// Moves the voice's occlusion towards what a ray from the listener finds; entity is null for one-shots.
 		void UpdateOcclusion(Voice& voice, Entity entity, float occlusion, float seconds);
 		bool IsOccluded(const glm::vec3& position, Entity entity) const;

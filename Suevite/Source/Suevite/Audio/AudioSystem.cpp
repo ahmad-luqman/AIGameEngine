@@ -320,13 +320,14 @@ namespace Suevite {
 		}
 
 		// By the engine's time, which is what the voices in the mix go by: it runs on while the game is paused or hangs.
-		void AdvanceSilently()
+		// dopplerPitch: what the Doppler shift would play it at, times its own pitch.
+		void AdvanceSilently(float dopplerPitch)
 		{
 			if (!Silenced || Finished)
 				return;
 			const ma_engine* engine = ma_sound_get_engine(Sound.get());
 			const ma_uint64 now = ma_engine_get_time_in_pcm_frames(engine);
-			Frame += static_cast<double>(now - FrameTime) / ma_engine_get_sample_rate(engine) * SampleRate * Source.Pitch;
+			Frame += static_cast<double>(now - FrameTime) / ma_engine_get_sample_rate(engine) * SampleRate * Source.Pitch * dopplerPitch;
 			FrameTime = now;
 			// A clip of unknown length counts as over, unless it is only waiting for its turn to start.
 			const auto length = static_cast<double>(Length > 0 ? Length : GetFadeFrames());
@@ -768,7 +769,7 @@ namespace Suevite {
 		};
 		std::vector<Candidate> candidates;
 		const auto add = [&](Voice& voice) {
-			voice.AdvanceSilently();
+			voice.AdvanceSilently(GetDopplerPitch(voice));
 			if (!voice.Dropped && voice.IsPlaying())
 				candidates.push_back({ &voice, voice.Source.Priority, GetLoudness(voice) * (voice.Silenced ? 1.0f : SoundingBonus) });
 		};
@@ -877,7 +878,12 @@ namespace Suevite {
 		// Nothing is shifted while nothing plays (a clip that played to its end included).
 		if (ma_sound_is_spatialization_enabled(sound) == MA_FALSE || ma_sound_is_playing(sound) == MA_FALSE)
 			return 1.0f;
-		return DopplerPitch(m_ListenerPosition, voice.Position, voice.Velocity, m_ListenerVelocity, voice.DopplerFactor);
+		return GetDopplerPitch(voice);
+	}
+
+	float AudioSystem::GetDopplerPitch(const Voice& voice) const
+	{
+		return voice.Source.Spatial ? DopplerPitch(m_ListenerPosition, voice.Position, voice.Velocity, m_ListenerVelocity, voice.DopplerFactor) : 1.0f;
 	}
 
 	bool AudioSystem::PlayOneShot(const std::string& clip, const glm::vec3* position, float volume, AudioBus bus, const AudioOneShotOptions& options)
@@ -1163,7 +1169,7 @@ namespace Suevite {
 
 		AudioEngine::AdvanceDeviceless(seconds);
 		for (auto& [uuid, voice] : m_Sources)
-			voice->AdvanceSilently();
+			voice->AdvanceSilently(GetDopplerPitch(*voice));
 
 		// Finished and silenced sources remain registered for queries, but their continuous effects must stop consuming
 		// audio-thread work once the tail ends. Play replaces the voice and starts a fresh chain.
