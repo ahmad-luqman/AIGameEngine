@@ -277,6 +277,9 @@ costs one view.
   values are null. `droppedFrames` is a session total, while `frames` counts the rolling average.
   The same GPU schema is used by `render.stats`. Game-image captures exclude the
   diagnostics; `editor.window_screenshot` includes them.
+- `render.screenshot`, `render.compare` and `render.stats` work in the CLI too: the first render starts a GPU without a window
+  (`suevite --gpu <index|name>` picks it), and every other command still needs none. The CLI has no editor camera, so the
+  scene needs a primary one, and its statistics describe the last render.
 - `play.start {"simulate":true}` is the toolbar's Simulate, `play.pause` and `play.resume` its Pause (`play.step` runs its
   frames while paused), `render.debug_view {"view":"Normals"}` is View > Debug View, and `editor.clear_thumbnails` deletes
   the cached previews. All but the last also work in the CLI.

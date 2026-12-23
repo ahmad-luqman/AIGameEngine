@@ -77,6 +77,18 @@ namespace Suevite {
 		return camera;
 	}
 
+	ScopedDebugView::ScopedDebugView(Scene& scene, RendererDebugView view)
+		: m_Scene(scene)
+		, m_Previous(scene.GetRendererSettings().DebugView)
+	{
+		scene.GetRendererSettings().DebugView = view;
+	}
+
+	ScopedDebugView::~ScopedDebugView()
+	{
+		m_Scene.GetRendererSettings().DebugView = m_Previous;
+	}
+
 	bool SaveScreenshot(SceneRenderer& renderer, const std::filesystem::path& path, std::string& outError)
 	{
 		if (renderer.GetStatistics().Failed)

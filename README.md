@@ -32,6 +32,7 @@ build/bin/suevite project.create '{"path": "MyGame", "name": "My Game", "templat
 build/bin/SueviteEditor --project Samples/Tetris          # editor (automation server on 127.0.0.1:7420)
 build/bin/SueviteRuntime --project Samples/Tetris         # play a project
 build/bin/SueviteRuntime --project P --frames 60 --offscreen --screenshot shot.png
+build/bin/suevite --project P --scene Assets/Scenes/Main.bscene render.screenshot '{"path":"shot.png"}'
 build/bin/suevite help                                    # automation API from the command line
 build/bin/suevite --project Samples/Tetris project.validate     # missing assets, broken scenes/scripts
 build/bin/suevite --project Samples/Tetris project.export '{"output": "Dist/Tetris", "smokeTestFrames": 120}'

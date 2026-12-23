@@ -129,9 +129,6 @@ namespace Suevite {
 		void HandleShortcuts();
 
 		void DrawEditorOverlays();
-		// Draws the scene's game UI (UI components, plus the scripts' UI.* output in Play) over `renderer`'s last
-		// image, rasterized at the capture size.
-		void DrawGameUIOverCapture(Scene& scene, SceneRenderer& renderer, uint32_t width, uint32_t height);
 		// The editor camera's view with editor helpers (the scene view, in every mode).
 		void RenderSceneView(Scene& scene, const std::vector<DebugLineVertex>& scriptLines);
 		// Renders the primary camera at the game resolution into m_GameRenderer (created on first use) and records

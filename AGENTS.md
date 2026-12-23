@@ -374,6 +374,10 @@ Other directories: `Docs/` (scripting API, rendering guide, generated command/co
   large sets of due poses run as disjoint playback jobs joined before physics. `LODDistance`/`LODInterval`
   opt into pose throttling from the primary camera while gameplay clocks and late solvers run at full rate.
   Per-update model/graph resolution and per-render static-mesh resolution do not retain caches across calls.
+- **Rendering in the CLI.** `render.*` there goes through `OffscreenCapture` (Renderer), which starts an offscreen device at
+  the first render, so every other command still runs without a GPU. It owns an ImGui context that is current only during a
+  capture: headless text measurement has its own (`UIRenderer`), and `UIFonts` caches per context. The editor's captures share
+  `DrawGameUIOverlay` with it.
 - **Headless core.** Everything except Renderer/ImGui/Window runs without a GPU; unit tests, the CLI and
   the feature test rely on that.
 
@@ -383,7 +387,7 @@ Other directories: `Docs/` (scripting API, rendering guide, generated command/co
 |--------|---------|
 | `SueviteEditor [--project P] [--port N\|--no-server] [--gpu G]` | Editor GUI + automation server |
 | `SueviteRuntime [--project P] [--scene S] [--width W --height H] [--frames N [--screenshot out.png] [--require-validation] [--fail-on-script-errors]] [--headless \| --offscreen] [--debug-view V] [--render-scale S] [--dynamic-resolution FPS] [--min-render-scale S] [--gpu G] [--no-vsync] [--stats] [--host PORT \| --connect ADDRESS[:PORT]]` | Plays the project's start scene; exported games are this binary renamed. `--headless` runs without a GPU or window (with `--host`, a dedicated server paced to the frame rate). `--frames` runs exit 1 (start/render failure), 3 (validation errors), 4 (screenshot), 5 (validation layer missing), 6 (dynamic resolution did not run), 7 (script errors, with `--fail-on-script-errors`) or 8 (a `--connect` client not connected at the end) |
-| `suevite [--project P] [--scene S] [--no-save] [--verbose] <command> [json] \| batch <file> \| serve \| mcp` | Headless automation CLI |
+| `suevite [--project P] [--scene S] [--no-save] [--gpu G] [--verbose] <command> [json] \| batch <file> \| serve \| mcp` | Automation CLI without a window; only `render.*` touches the GPU |
 | `SueviteTests` | Unit tests |
 
 ## Building and testing

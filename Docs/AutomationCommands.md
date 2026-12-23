@@ -3855,7 +3855,7 @@ Checks that the project would export and start: settings, start scene, every sce
 
 ### `render.compare`
 
-Renders the current scene like render.screenshot and compares the image with a reference like image.compare (editor / GPU hosts only). Returns the image.compare result; 'actual' is where the render was written.
+Renders the current scene like render.screenshot and compares the image with a reference like image.compare. Returns the image.compare result; 'actual' is where the render was written.
 
 | Parameter | Type / description |
 |-----------|--------------------|
@@ -4016,7 +4016,7 @@ Gets or sets the debug view (the editor's View > Debug View) that the scene view
 
 ### `render.screenshot`
 
-Renders the current scene from its primary camera (the editor camera when the scene has none), with its game UI, to a PNG (editor / GPU hosts only). The editor's debug view applies; editor.game_view's path never uses one and fails without a primary camera.
+Renders the current scene from its primary camera, with its game UI, to a PNG. Needs a GPU, in the CLI too, which starts one without a window for the first render. Without a primary camera the editor uses its own camera and the CLI fails. render.debug_view applies; editor.game_view's path never uses one and fails without a primary camera.
 
 | Parameter | Type / description |
 |-----------|--------------------|
@@ -4075,7 +4075,7 @@ Renders the current scene from its primary camera (the editor camera when the sc
 
 ### `render.stats`
 
-Returns the scene renderer's statistics: viewport and render size, render scale and dynamic resolution state, draw, mesh-instance (including transparent meshes, excluding particles), color-pass triangle and culling counts, and the GPU time of each pass averaged over recent frames (editor / GPU hosts only).
+Returns the scene renderer's statistics: viewport and render size, render scale and dynamic resolution state, draw, mesh-instance (including transparent meshes, excluding particles), color-pass triangle and culling counts, and the GPU time of each pass averaged over recent frames. In the CLI they are the last render.screenshot's or render.compare's, without GPU times.
 
 <details><summary>Parameter JSON Schema</summary>
 

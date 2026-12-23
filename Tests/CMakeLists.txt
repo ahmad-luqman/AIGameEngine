@@ -353,6 +353,12 @@ if(SUEVITE_GPU_TESTS AND TARGET SueviteRuntime)
 				$<TARGET_FILE:SueviteRuntime> "${CMAKE_CURRENT_BINARY_DIR}/StatisticsOverlay")
 		set_tests_properties(StatisticsOverlay PROPERTIES TIMEOUT 240)
 		list(APPEND sueviteGpuTests StatisticsOverlay)
+		add_test(NAME CliRender
+			COMMAND "${Python3_EXECUTABLE}" -B -O "${CMAKE_CURRENT_SOURCE_DIR}/Rendering/CliRender.py"
+				--cli $<TARGET_FILE:SueviteCLI> --runtime $<TARGET_FILE:SueviteRuntime>
+				--font "${CMAKE_CURRENT_SOURCE_DIR}/Data/FeatureTest/Assets/Fonts/Karla-Regular.ttf" --output "${CMAKE_CURRENT_BINARY_DIR}/CliRender")
+		set_tests_properties(CliRender PROPERTIES TIMEOUT 240)
+		list(APPEND sueviteGpuTests CliRender)
 		add_test(NAME FSR1Render
 			COMMAND "${Python3_EXECUTABLE}" -B -O "${CMAKE_CURRENT_SOURCE_DIR}/Rendering/FSR1.py"
 				--runtime $<TARGET_FILE:SueviteRuntime> --cli $<TARGET_FILE:SueviteCLI>

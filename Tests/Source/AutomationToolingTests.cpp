@@ -1037,7 +1037,7 @@ TEST_SUITE("Automation")
 		SueviteTest::TempProject project("RenderCompare");
 		CommandRegistry registry;
 		AutomationSession session;
-		CHECK(Contains(RunError(registry, session, "render.compare", { { "reference", "Reference.png" } }), "render.compare needs a GPU host"));
+		CHECK(Contains(RunError(registry, session, "render.compare", { { "reference", "Reference.png" } }), "render.compare needs a host that renders"));
 
 		uint8_t red = 200;
 		int renders = 0;

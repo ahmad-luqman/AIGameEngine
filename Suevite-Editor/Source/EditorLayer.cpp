@@ -20,6 +20,7 @@
 #include "Suevite/Core/Log.h"
 #include "Suevite/Core/MemoryTracker.h"
 #include "Suevite/Core/Window.h"
+#include "Suevite/ImGui/GameUIOverlay.h"
 #include "Suevite/ImGui/ImGuiLayer.h"
 #include "Suevite/ImGui/StatisticsOverlay.h"
 #include "Suevite/Network/NetworkSystem.h"
@@ -112,25 +113,6 @@ namespace Suevite {
 		// Viewports and captures use the Play preferences or, outside Play, the project defaults.
 		// The Game view renders at the project's window size: every allowed size must be a valid render target.
 		static_assert(ProjectConfig::MaxWindowSize <= MaxRenderTargetSize);
-
-		// Sets the scene's debug view for one render and restores the previous one afterwards, even on an early return.
-		class ScopedDebugView
-		{
-		public:
-			ScopedDebugView(Scene& scene, RendererDebugView view)
-				: m_Scene(scene)
-				, m_Previous(scene.GetRendererSettings().DebugView)
-			{
-				scene.GetRendererSettings().DebugView = view;
-			}
-			~ScopedDebugView() { m_Scene.GetRendererSettings().DebugView = m_Previous; }
-			ScopedDebugView(const ScopedDebugView&) = delete;
-			ScopedDebugView& operator=(const ScopedDebugView&) = delete;
-
-		private:
-			Scene& m_Scene;
-			RendererDebugView m_Previous;
-		};
 
 		float ActiveRenderScale(const Scene* scene)
 		{
@@ -1078,8 +1060,10 @@ namespace Suevite {
 			return false;
 		}
 		// Game UI as the view shows it: the scene view lays out UI components outside Play only.
-		if (debugView == RendererDebugView::None && (view != CaptureView::SceneView || !IsGameRunning()))
-			DrawGameUIOverCapture(scene, *m_CaptureRenderer, width, height);
+		ImGuiLayer* imgui = Application::Get().GetImGuiLayer();
+		ImGuiRenderer* imguiRenderer = imgui ? imgui->GetRenderer() : nullptr;
+		if (imguiRenderer && debugView == RendererDebugView::None && (view != CaptureView::SceneView || !IsGameRunning()))
+			DrawGameUIOverlay(*imguiRenderer, Application::Get().GetGraphicsDevice()->GetDevice(), scene, *m_CaptureRenderer, width, height, IsGameRunning());
 		return SaveScreenshot(*m_CaptureRenderer, path, outError);
 	}
 
@@ -2290,34 +2274,6 @@ namespace Suevite {
 		}
 		if (m_VertexSnapDrag && !ImGui::IsMouseDown(ImGuiMouseButton_Left))
 			CancelVertexSnap();
-	}
-
-	void EditorLayer::DrawGameUIOverCapture(Scene& scene, SceneRenderer& renderer, uint32_t width, uint32_t height)
-	{
-		ImGuiLayer* imgui = Application::Get().GetImGuiLayer();
-		GraphicsDevice* device = Application::Get().GetGraphicsDevice();
-		if (!imgui || !imgui->IsInitialized() || !device)
-			return;
-		// UI components always; the scripts' UI.* output while playing (what the Game view shows).
-		const glm::vec2 size(static_cast<float>(width), static_cast<float>(height));
-		UIFrame frame;
-		frame.Build(&scene, size, IsGameRunning());
-		if (frame.GetCommands().empty())
-			return;
-		nvrhi::CommandListHandle commandList = device->GetDevice()->createCommandList();
-		commandList->open();
-		frame.Prepare([&](const std::string& texture) { return renderer.GetUITexture(texture, commandList); });
-		commandList->close();
-		device->GetDevice()->executeCommandList(commandList);
-
-		ImDrawList drawList(ImGui::GetDrawListSharedData());
-		drawList._ResetForNewFrame();
-		drawList.PushTexture(ImGui::GetIO().Fonts->TexRef);
-		drawList.PushClipRect(ImVec2(0.0f, 0.0f), ImVec2(size.x, size.y));
-		frame.Draw(&drawList, { 0.0f, 0.0f }, size);
-		drawList.PopClipRect();
-		drawList.PopTexture();
-		imgui->RenderDrawList(drawList, size, renderer.GetOverlayFramebuffer());
 	}
 
 	void EditorLayer::DrawGameView()

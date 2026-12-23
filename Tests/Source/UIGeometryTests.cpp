@@ -169,6 +169,18 @@ TEST_CASE("sprite sheet rendering maps UV rectangles to the selected row-major c
 	ImGui::EndFrame();
 }
 
+TEST_CASE("The built-in font measures alike headless and in a host, whatever its base size")
+{
+	REQUIRE(ImGui::GetCurrentContext() == nullptr);
+	const auto headless = UIRenderer::MeasureText("Score 42", 48);
+	for (const float baseSize : { 13.0f, 15.0f })
+	{
+		SueviteTest::ImGuiTestContext host;
+		ImGui::GetStyle().FontSizeBase = baseSize;
+		CHECK(UIRenderer::MeasureText("Score 42", 48) == headless);
+	}
+}
+
 TEST_CASE("MeasureText restores the caller context in headless sessions")
 {
 	REQUIRE(ImGui::GetCurrentContext() == nullptr);

@@ -3,11 +3,13 @@
 #include "Suevite/Core/MemoryTracker.h"
 #include "Suevite/Renderer/GpuProfiler.h"
 
+#include <glm/glm.hpp>
 #include <nvrhi/nvrhi.h>
 
 #include <unordered_map>
 
 struct ImDrawData;
+struct ImDrawList;
 struct ImTextureData;
 
 namespace Suevite {
@@ -25,6 +27,9 @@ namespace Suevite {
 
 		// Captures pass profile=false to preserve markers without changing the live timing average.
 		void Render(ImDrawData* drawData, nvrhi::IFramebuffer* framebuffer, bool profile);
+		// Renders one draw list (built outside the ImGui frame, e.g. game UI for a screenshot) into `target`,
+		// whose top-left `displaySize` pixels it covers. Uploads pending font atlas updates first.
+		void RenderDrawList(ImDrawList& drawList, const glm::vec2& displaySize, nvrhi::IFramebuffer* target);
 		const GpuProfiler* GetProfiler() const { return m_Profiler.get(); }
 
 	private:
