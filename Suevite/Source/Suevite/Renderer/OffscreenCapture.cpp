@@ -48,7 +48,6 @@ namespace Suevite {
 		Scope<SceneRenderer> Renderer;
 		ImGuiContext* UIContext = nullptr;
 		ImGuiRenderer UIRenderer;
-		bool UIInitialized = false;
 		bool HasRendered = false;
 
 		Impl() = default;
@@ -60,8 +59,8 @@ namespace Suevite {
 				Device->WaitIdle();
 			if (UIContext)
 			{
-				if (UIInitialized)
 				{
+					// Also after a failed Init, which leaves what it had created: nothing may outlive the device.
 					const ImGuiContextScope scope(UIContext);
 					UIRenderer.Shutdown();
 				}
@@ -104,10 +103,10 @@ namespace Suevite {
 			ImGui::GetIO().IniFilename = nullptr;
 			// Before the first frame, which would add a default font of its own choice.
 			UIFonts::GetDefault();
-			UIInitialized = UIRenderer.Init(Device->GetDevice(), false);
-			if (!UIInitialized)
-				outError = "game UI renderer initialization failed (see the log)";
-			return UIInitialized;
+			if (UIRenderer.Init(Device->GetDevice(), false))
+				return true;
+			outError = "game UI renderer initialization failed (see the log)";
+			return false;
 		}
 
 		bool Render(Scene& scene, const RenderCamera& camera, uint32_t width, uint32_t height, RendererDebugView debugView, bool includeImmediateUI)
@@ -177,6 +176,9 @@ namespace Suevite {
 			saved = SaveScreenshot(*m_Impl->Renderer, path, outError);
 		else
 			outError = "capture render failed; see the renderer error in the log";
+		// The renderer frees replaced assets every few hundred frames, which are captures here: far apart, and long enough to
+		// fill the GPU's memory with old versions of an asset someone is working on.
+		m_Impl->Renderer->GetResources().CollectGarbage();
 		// Presents nothing here, but frees what the frame no longer uses.
 		m_Impl->Device->Present();
 		return saved;
@@ -190,6 +192,10 @@ namespace Suevite {
 			return false;
 		}
 		outStats = GetRenderStats(*m_Impl->Renderer);
+		if (m_Impl->Device->IsValidationActive())
+			outStats["validationErrors"] = m_Impl->Device->GetValidationErrorCount();
+		else
+			outStats["validationErrors"] = nullptr;
 		return true;
 	}
 

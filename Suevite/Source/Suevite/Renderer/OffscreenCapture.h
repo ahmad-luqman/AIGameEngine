@@ -38,7 +38,8 @@ namespace Suevite {
 		// Renders the scene from its primary camera to a PNG, with its game UI unless a debug view shows; `includeImmediateUI`
 		// adds the scripts' UI.* commands. Fails with a reason when there is no usable GPU or no primary camera.
 		bool Capture(Scene& scene, const std::filesystem::path& path, uint32_t width, uint32_t height, RendererDebugView debugView, bool includeImmediateUI, std::string& outError);
-		// What render.stats reports, about the last capture; fails before the first.
+		// What render.stats reports, about the last capture; fails before the first. Adds validationErrors: the GPU validation
+		// errors so far, or null without the validation layer.
 		bool GetStats(nlohmann::json& outStats, std::string& outError) const;
 
 	private:

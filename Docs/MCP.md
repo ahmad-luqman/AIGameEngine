@@ -162,7 +162,7 @@ Agents can follow a running game and check it without polling or screenshots:
 - `assert.entity_exists` and `assert.component` fail with `assertion failed: ...` unless the scene matches (for
   `assert.component` that includes a missing or ambiguous entity), so a batch file or tool-call sequence reads as a
   specification (`expectError` turns an expected failure into a pass).
-- `render.compare {reference}` renders the current scene and compares it with a reference image (editor only);
+- `render.compare {reference}` renders the current scene and compares it with a reference image;
   `image.compare` compares two files on any host. Both report `similarity` (1 = identical).
 
 ## Schemas and help
