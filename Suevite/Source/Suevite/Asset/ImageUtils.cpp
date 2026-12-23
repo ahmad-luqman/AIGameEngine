@@ -75,9 +75,9 @@ namespace Suevite {
 		}
 
 		// How small a noisy picture must get to fit is only known by trying.
-		for (double side = std::min(longSide, maxSide); side >= 1.0; side *= 0.75)
+		for (uint32_t side = std::min(longSide, maxSide); side > 0; side -= (side + 3) / 4)
 		{
-			const double scale = side / longSide;
+			const double scale = static_cast<double>(side) / longSide;
 			preview.Width = std::max(1u, static_cast<uint32_t>(std::lround(source->Width * scale)));
 			preview.Height = std::max(1u, static_cast<uint32_t>(std::lround(source->Height * scale)));
 			std::vector<uint8_t> scaled;
