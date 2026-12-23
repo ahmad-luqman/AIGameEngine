@@ -541,7 +541,7 @@ TEST_SUITE("Audio")
 		damaged[damaged.size() / 2] ^= 0xFF;
 		OpenClip clip(damaged);
 		REQUIRE(clip.IsOpen());
-		CHECK(clip.Read(44100 * 4).size() > size_t{ 44100 } * 2);
+		CHECK(clip.Read(uint64_t{ 44100 } * 4).size() > size_t{ 44100 } * 2);
 	}
 
 	TEST_CASE("Ogg clips play from sources, streamed as decoded, and looping")
