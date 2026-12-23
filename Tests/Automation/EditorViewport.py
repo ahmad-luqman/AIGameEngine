@@ -55,6 +55,7 @@ def check_mcp_images(port, output):
         for name, field, arguments in [("editor.screenshot", "path", {"path": target("scene"), "width": 320, "height": 180}),
                                        ("editor.game_view", "path", {"path": target("game")}),
                                        ("editor.thumbnail", "cachePath", {"path": "Assets/Checker.png"}),
+                                       ("editor.thumbnail", "output", {"path": "Assets/Checker.png", "output": target("thumbnail")}),
                                        ("editor.material_preview", "output", {"entity": cube, "output": target("material")})]:
             result = tool(name, arguments)
             images = [base64.b64decode(item["data"]) for item in result["content"] if item["type"] == "image"]
