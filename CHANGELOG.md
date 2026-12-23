@@ -24,6 +24,8 @@ In development.
 - `play.step` steps a paused game and leaves it paused; before, it reported success without running a frame.
 - Deleting a folder in the content browser is refused during Play and Simulate, as for a file, and the editor now shows a
   warning when a deleted file or folder was or held the project's start scene or icon.
+- **An agent benchmark** in [Benchmarks/Agents](Benchmarks/Agents/README.md): an agent builds the same six games in Suevite and
+  Godot, and a program plays and scores them. It has no results yet.
 - The repository moved to [github.com/ahmad-luqman/Suevite](https://github.com/ahmad-luqman/Suevite). Links to the old
   address, `AIGameEngine`, are redirected.
 

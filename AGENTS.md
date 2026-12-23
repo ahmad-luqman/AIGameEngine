@@ -24,6 +24,7 @@ to work in this repository. Read it fully before changing code. Task-specific pr
 | `Suevite-CLI/` | Headless command-line tool (`suevite`): project/scene authoring, validation, export. |
 | `Tests/` | doctest unit tests (`SueviteTests`, headless), the feature-test project, and an optional GPU render test. |
 | `Samples/` | Example games built through the automation API (e.g. `Samples/Tetris`), tested by ctest. |
+| `Benchmarks/Agents/` | The agent benchmark: the same games built by an agent in Suevite and other engines, and the evaluator that plays them (its README). |
 | `cmake/` | Dependency pins (`Dependencies.cmake`), warnings, shader and license embedding, format check. |
 | `scripts/` | `build.sh`, `test.sh`, `format.sh`; release tooling `package_release.py`, `sign-macos.sh`, `sign-windows.py`, `ci-universal-vulkan.sh` (macOS universal Vulkan libraries). |
 
