@@ -1,6 +1,7 @@
 -- The camera behind the knight. The mouse or the right stick turns it; left alone it swings round behind a running
 -- knight; a locked enemy holds it; and walls push it in.
 local World = require("Assets.Scripts.Lib.World")
+local Settings = require("Assets.Scripts.Lib.Settings")
 local OrbitCamera = {}
 
 OrbitCamera.Properties = {
@@ -77,10 +78,9 @@ function OrbitCamera:Place(dt)
 	self.Entity:LookAt(self.Entity.WorldPosition + ahead)
 end
 
-function OrbitCamera:OnUpdate()
-	-- Escape gives the mouse back, a click takes it again.
-	if Input.IsKeyPressed("Escape") then Input.SetCursorMode("Normal") end
-	if Input.IsMouseButtonPressed("Left") and Input.GetCursorMode() ~= "Locked" then Input.SetCursorMode("Locked") end
+function OrbitCamera:OnUpdate(dt)
+	-- A click takes the mouse again, unless it is for the pause menu (Menu.lua).
+	if dt > 0 and Input.IsMouseButtonPressed("Left") and Input.GetCursorMode() ~= "Locked" then Input.SetCursorMode("Locked") end
 end
 
 -- Keeps knight and enemy in the picture: looks along the line between them, from higher up the closer they are.
@@ -107,12 +107,14 @@ function OrbitCamera:Follow(knight, dt)
 end
 
 function OrbitCamera:OnLateUpdate(dt)
+	if dt == 0 then return end
 	self.Clock = self.Clock + dt
 	local turn, tilt = Input.GetAction("LookX") * self.StickSpeed * dt, Input.GetAction("LookY") * self.StickSpeed * 0.7 * dt
 	if Input.GetCursorMode() == "Locked" then
 		local mouse = Input.GetMouseDelta()
 		turn, tilt = turn + mouse.x * self.MouseSensitivity, tilt + mouse.y * self.MouseSensitivity
 	end
+	turn, tilt = turn * Settings.Look, tilt * Settings.Look * (Settings.Invert and -1 or 1)
 	self.LookIdle = (turn ~= 0 or tilt ~= 0) and 0 or self.LookIdle + dt
 
 	local wanted = self.Target.WorldPosition + Vec3(0, self.Height, 0)

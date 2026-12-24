@@ -66,8 +66,8 @@ build/bin/suevite --project Samples/Tetris project.export '{"output": "Dist/Tetr
   masked wave layer and additive breathing
 - [Samples/Platformer](Samples/Platformer) — a 3D platformer: a character controller driven through an animation state
   machine with root motion, foot placement, spring-bone hair and cape, and a moving platform
-- [Samples/Emberfall](Samples/Emberfall) — a third-person dungeon adventure with real art and sound (in progress: three
-  levels): melee combat, enemies, puzzles, lock-on camera, saved games, and a test bot that plays it through
+- [Samples/Emberfall](Samples/Emberfall) — a third-person dungeon adventure with real art, music and a boss: melee
+  combat, enemies, puzzles, lock-on camera, pause and settings menus, saved games, and a test bot that plays it through
 - [Samples/Arena](Samples/Arena) — a multiplayer tag arena: a host (or dedicated server) and clients, predicted players,
   lag-compensated tags by RPC and scores sent by the host; its tests play it in one process and over UDP
 

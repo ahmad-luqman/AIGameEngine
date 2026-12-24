@@ -1,0 +1,275 @@
+{
+	"InitialState": "Locomotion",
+	"Parameters": [
+		{
+			"Name": "MoveX",
+			"Type": "Float"
+		},
+		{
+			"Name": "MoveY",
+			"Type": "Float"
+		},
+		{
+			"Name": "Busy",
+			"Type": "Bool"
+		},
+		{
+			"Name": "Dead",
+			"Type": "Bool"
+		},
+		{
+			"Name": "Seated",
+			"Type": "Bool"
+		},
+		{
+			"Name": "Channel",
+			"Type": "Bool"
+		},
+		{
+			"Name": "Slumped",
+			"Type": "Bool"
+		},
+		{
+			"Name": "Stand",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "Shoot",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "Raise",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "Swipe",
+			"Type": "Trigger"
+		}
+	],
+	"States": [
+		{
+			"Name": "Locomotion",
+			"BlendSpace": "Locomotion",
+			"ParameterX": "MoveX",
+			"ParameterY": "MoveY"
+		},
+		{
+			"Name": "Death",
+			"Clip": "Death_C_Skeletons",
+			"Looping": false
+		},
+		{
+			"Name": "Seated",
+			"Clip": "Sit_Chair_Idle"
+		},
+		{
+			"Name": "Channel",
+			"Clip": "Spellcasting"
+		},
+		{
+			"Name": "Slumped",
+			"Clip": "Skeleton_Inactive_Standing_Pose"
+		},
+		{
+			"Name": "Stand",
+			"Clip": "Sit_Chair_StandUp",
+			"Looping": false
+		},
+		{
+			"Name": "Shoot",
+			"Clip": "Spellcast_Shoot",
+			"Looping": false
+		},
+		{
+			"Name": "Raise",
+			"Clip": "Spellcast_Raise",
+			"Looping": false
+		},
+		{
+			"Name": "Swipe",
+			"Clip": "2H_Melee_Attack_Slice",
+			"Looping": false
+		}
+	],
+	"Transitions": [
+		{
+			"To": "Death",
+			"Duration": 0.1,
+			"Conditions": [
+				{
+					"Parameter": "Dead"
+				}
+			]
+		},
+		{
+			"From": "Death",
+			"To": "Locomotion",
+			"Duration": 0,
+			"Conditions": [
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Locomotion",
+			"To": "Seated",
+			"Duration": 0.2,
+			"Conditions": [
+				{
+					"Parameter": "Seated"
+				}
+			]
+		},
+		{
+			"From": "Seated",
+			"To": "Locomotion",
+			"Duration": 0.25,
+			"Conditions": [
+				{
+					"Parameter": "Seated",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Locomotion",
+			"To": "Channel",
+			"Duration": 0.2,
+			"Conditions": [
+				{
+					"Parameter": "Channel"
+				}
+			]
+		},
+		{
+			"From": "Channel",
+			"To": "Locomotion",
+			"Duration": 0.25,
+			"Conditions": [
+				{
+					"Parameter": "Channel",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Locomotion",
+			"To": "Slumped",
+			"Duration": 0.2,
+			"Conditions": [
+				{
+					"Parameter": "Slumped"
+				}
+			]
+		},
+		{
+			"From": "Slumped",
+			"To": "Locomotion",
+			"Duration": 0.25,
+			"Conditions": [
+				{
+					"Parameter": "Slumped",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Stand",
+			"Duration": 0.1,
+			"Conditions": [
+				{
+					"Parameter": "Stand"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Shoot",
+			"Duration": 0.1,
+			"Conditions": [
+				{
+					"Parameter": "Shoot"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Raise",
+			"Duration": 0.12,
+			"Conditions": [
+				{
+					"Parameter": "Raise"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Swipe",
+			"Duration": 0.12,
+			"Conditions": [
+				{
+					"Parameter": "Swipe"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Stand",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Shoot",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Raise",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Swipe",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		}
+	]
+}

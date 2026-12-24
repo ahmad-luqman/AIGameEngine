@@ -106,7 +106,7 @@ function Knight:FindTarget(range, facing)
 	local best, bestScore
 	local position = self.Entity.WorldPosition
 	for _, enemy in pairs(World.Enemies) do
-		if not enemy.Dead and enemy.State ~= "Dormant" then
+		if not enemy.Dead and not enemy.Warded and enemy.State ~= "Dormant" then
 			local way = World.Flat(enemy.Entity.WorldPosition - position)
 			local distance = way:Length()
 			if distance > 1e-3 and distance <= range then
@@ -323,6 +323,8 @@ function Knight:StandsWell()
 end
 
 function Knight:OnUpdate(dt)
+	-- Paused: what is pressed now is for the menu.
+	if dt == 0 then return end
 	local entity = self.Entity
 	self.Grounded = entity:IsGrounded()
 	self.AirTime = self.Grounded and 0 or self.AirTime + dt

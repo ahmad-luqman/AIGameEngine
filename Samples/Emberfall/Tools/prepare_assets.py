@@ -7,14 +7,16 @@ The packs are not in the repository. This script takes only what the game uses:
 - characters keep the clips named below (each file ships 76 to 95), without the rig's control bones' channels;
 - every model of a pack shares that pack's one texture as a file, where the originals embed a copy each;
 - weapons and props become .glb files next to the rest.
+- music is encoded as Opus by ffmpeg, which must be on the PATH, at levels that match each other.
 It also computes the one texture that is in no pack: the ripples of the water.
-Running it again on the same packs writes the same bytes."""
+Running it again on the same packs writes the same bytes (the music: with the same ffmpeg)."""
 
 import json
 import math
 import pathlib
 import shutil
 import struct
+import subprocess
 import sys
 import zlib
 
@@ -28,11 +30,14 @@ Skeletons_Awaken_Floor Skeletons_Inactive_Floor_Pose Skeletons_Awaken_Standing S
 Spawn_Ground_Skeletons Death_C_Skeletons Taunt""".split()
 GUARD_CLIPS = [*FOE_CLIPS, "Blocking"]
 ARCHER_CLIPS = [clip for clip in FOE_CLIPS if not clip.startswith(("1H_", "2H_", "Spawn", "Taunt"))] + ["2H_Ranged_Shoot", "2H_Ranged_Aiming"]
+MAGE_CLIPS = """Idle_Combat Walking_D_Skeletons Running_A Running_Strafe_Left Running_Strafe_Right Walking_Backwards Hit_A Hit_B
+Spellcasting Spellcast_Shoot Spellcast_Raise 2H_Melee_Attack_Slice Sit_Chair_Idle Sit_Chair_StandUp
+Skeleton_Inactive_Standing_Pose Death_C_Skeletons""".split()
 CHARACTERS = {
 	"KayKit-Character-Pack-Adventures-1.0": {"Knight": HERO_CLIPS},
-	"KayKit-Character-Pack-Skeletons-1.0": {"Skeleton_Minion": FOE_CLIPS, "Skeleton_Warrior": GUARD_CLIPS, "Skeleton_Rogue": ARCHER_CLIPS},
+	"KayKit-Character-Pack-Skeletons-1.0": {"Skeleton_Minion": FOE_CLIPS, "Skeleton_Warrior": GUARD_CLIPS, "Skeleton_Rogue": ARCHER_CLIPS, "Skeleton_Mage": MAGE_CLIPS},
 }
-WEAPONS = {"KayKit-Character-Pack-Skeletons-1.0": ["Skeleton_Blade", "Skeleton_Axe", "Skeleton_Shield_Small_A", "Skeleton_Shield_Large_A", "Skeleton_Crossbow", "Skeleton_Arrow"]}
+WEAPONS = {"KayKit-Character-Pack-Skeletons-1.0": ["Skeleton_Blade", "Skeleton_Axe", "Skeleton_Shield_Small_A", "Skeleton_Shield_Large_A", "Skeleton_Crossbow", "Skeleton_Arrow", "Skeleton_Staff"]}
 DUNGEON = """wall wall_arched wall_broken wall_cracked wall_corner wall_doorway wall_gated wall_half wall_pillar wall_shelves
 wall_endcap wall_window_closed wall_archedwindow_gated floor_tile_large floor_tile_large_rocks floor_tile_small_broken_A
 floor_tile_small_weeds_A floor_dirt_large floor_dirt_large_rocky floor_tile_big_grate floor_tile_big_spikes floor_wood_large_dark stairs_narrow torch_mounted torch_lit pillar pillar_decorated column
@@ -43,7 +48,15 @@ bed_floor shelves bottle_A_brown plate_stack coin_stack_small""".split()
 SOUNDS = {
 	"RPGsounds_Kenney": """footstep00 footstep01 footstep02 footstep03 knifeSlice knifeSlice2 drawKnife1 metalClick metalLatch metalPot1
 metalPot2 metalPot3 chop doorOpen_1 creak1 cloth1 cloth2 handleSmallLeather bookFlip1""".split(),
-	"100-CC0-SFX_0": "hit_01 hit_02 slam_01 slam_03 gong_01 key_open_01 wooden_01 bell_01 shot_01 splash_01 splash_02 switch_01".split(),
+	"100-CC0-SFX_0": "hit_01 hit_02 slam_01 slam_03 gong_01 key_open_01 wooden_01 bell_01 shot_01 splash_01 splash_02 switch_01 explosion gong_02 bell_03 glass_01".split(),
+}
+# Name: the downloaded file, and the decibels that bring it to the others' level.
+MUSIC = {
+	"Title": ("FantasyOrchestralTheme_1.mp3", -2),
+	"Dungeon": ("dungeon002_0.ogg", 18),
+	"Shrine": ("qubodup-yd-DarkShrineLoop-OpenGameArt.ogg", 3),
+	"Cavern": ("dark_cavern_ambient_002.ogg", -6),
+	"Boss": ("boss_battle.wav", -9),
 }
 
 
@@ -195,6 +208,10 @@ def main():
 		for name in sounds:
 			(ASSETS / "Audio").mkdir(parents=True, exist_ok=True)
 			shutil.copyfile(find(packs / "audio" / pack, f"{name}.ogg"), ASSETS / "Audio" / f"{name}.ogg")
+	(ASSETS / "Music").mkdir(parents=True, exist_ok=True)
+	for name, (source, gain) in MUSIC.items():
+		subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(find(packs / "audio", source)), "-map", "0:a", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
+			"-af", f"volume={gain}dB", "-c:a", "libopus", "-b:a", "64k", str(ASSETS / "Music" / f"{name}.opus")], check=True)
 	total = sum(path.stat().st_size for path in ASSETS.rglob("*") if path.is_file())
 	print(f"Assets/ holds {total / 1e6:.1f} MB")
 

@@ -1,15 +1,18 @@
 -- Runs a level: the HUD, what the knight carries, the checkpoint, dying and coming back, and the way to the Next level.
 local Save = require("Assets.Scripts.Lib.Save")
+local World = require("Assets.Scripts.Lib.World")
 local Game = {}
 
 Game.Properties = {
 	Title = "The Gatehouse",
 	Objective = "Find a way through the gatehouse",
 	Next = "",
-	Farewell = "TO BE CONTINUED"
+	Farewell = "TO BE CONTINUED",
+	-- Whether the level is done once its ember burns, not at its exit.
+	EndsAtEmber = false
 }
 
-local BarWidth = 420
+local BarWidth, BossWidth = 420, 900
 
 local function Need(name)
 	local entity = Scene.FindEntityByName(name)
@@ -22,6 +25,7 @@ function Game:OnCreate()
 	self.HealthFill, self.StaminaFill, self.FlaskText = Need("HealthFill"), Need("StaminaFill"), Need("FlaskText")
 	self.ObjectiveText, self.PromptText, self.HintText = Need("ObjectiveText"), Need("PromptText"), Need("HintText")
 	self.BannerText, self.KeyIcon, self.Fade, self.Marker = Need("BannerText"), Need("KeyText"), Need("Fade"), Need("LockMarker")
+	self.BossPanel, self.BossFill, self.BossName = Need("BossPanel"), Need("BossFill"), Need("BossName")
 	self.Checkpoint = { Position = self.Knight.WorldPosition, Yaw = 0 }
 	Events.On("Checkpoint", function(position, yaw) self:Reach(position, yaw) end)
 	-- Keys, Deaths and Embers are kept in it.
@@ -42,6 +46,7 @@ function Game:OnCreate()
 		self.Run.Embers = self.Run.Embers + 1
 		self:Banner("EMBER REKINDLED")
 		self:Rest(position, yaw)
+		if self.EndsAtEmber then Timer.After(4, function() Events.Emit("LevelDone") end) end
 	end)
 	Events.On("Rested", function(position, yaw) self:Rest(position, yaw) end)
 	Events.On("PlayerDied", function() self:StartCoroutine(self.ComeBack, self) end)
@@ -127,8 +132,8 @@ function Game:Show(entity, text)
 	entity:SetComponent("UIText", { Text = text })
 end
 
-local function Bar(entity, share, height)
-	entity:SetComponent("UIRect", { Size = Vec2(math.max(0.001, BarWidth * Math.Clamp(share, 0, 1)), height) })
+local function Bar(entity, share, height, width)
+	entity:SetComponent("UIRect", { Size = Vec2(math.max(0.001, (width or BarWidth) * Math.Clamp(share, 0, 1)), height) })
 end
 
 function Game:OnUpdate(dt)
@@ -137,6 +142,16 @@ function Game:OnUpdate(dt)
 	if not self.Begun then self:Begin(knight) end
 	Bar(self.HealthFill, knight.Health / knight.MaxHealth, 22)
 	Bar(self.StaminaFill, knight.Stamina / knight.MaxStamina, 12)
+	self.Run.Seconds = (self.Run.Seconds or 0) + dt
+	local boss = World.Boss
+	if (boss ~= nil) ~= self.BossShown then
+		self.BossShown = boss ~= nil
+		self.BossPanel:SetComponent("UIRect", { Visible = self.BossShown })
+	end
+	if boss then
+		Bar(self.BossFill, boss.Health / boss.MaxHealth, 18, BossWidth)
+		self:Show(self.BossName, boss.Title)
+	end
 	self:Show(self.FlaskText, "Flasks " .. math.floor(knight.Flasks))
 	self:Show(self.KeyIcon, self.Run.Keys > 0 and "Key x" .. math.floor(self.Run.Keys) or "")
 	self:Show(self.ObjectiveText, self.Objective)

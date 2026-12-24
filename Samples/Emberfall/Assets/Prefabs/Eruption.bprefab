@@ -1,0 +1,207 @@
+{
+	"Entities": [
+		{
+			"Components": {
+				"PointLight": {
+					"CastShadows": false,
+					"Color": [
+						0.699999988079071,
+						0.4000000059604645,
+						1.0
+					],
+					"Intensity": 5.0,
+					"Radius": 5.0,
+					"ShadowSoftness": 1.0
+				},
+				"Script": {
+					"Properties": {},
+					"Script": {
+						"Path": "Assets/Scripts/Eruption.lua",
+						"UUID": "2499161501458797465"
+					}
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 966801430365234218,
+			"Name": "Eruption",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Material": {
+					"AlbedoColor": [
+						0.5,
+						0.20000000298023224,
+						0.8999999761581421,
+						0.550000011920929
+					],
+					"AlbedoMap": "",
+					"Clearcoat": 0.0,
+					"ClearcoatMap": "",
+					"ClearcoatNormalMap": "",
+					"ClearcoatRoughness": 0.0,
+					"ClearcoatRoughnessMap": "",
+					"EmissiveColor": [
+						0.6200000047683716,
+						0.25,
+						1.0
+					],
+					"EmissiveIntensity": 1.600000023841858,
+					"EmissiveMap": "",
+					"Material": "",
+					"Metallic": 0.0,
+					"MetallicRoughnessMap": "",
+					"NormalMap": "",
+					"OcclusionMap": "",
+					"Roughness": 0.5,
+					"Transmission": 0.0,
+					"TransmissionMap": "",
+					"UVOffset": [
+						0.0,
+						0.0
+					],
+					"UVRotation": 0.0,
+					"UVScale": [
+						1.0,
+						1.0
+					]
+				},
+				"Mesh": {
+					"CastShadows": false,
+					"LODDistance": 0.0,
+					"Mesh": "builtin://Cylinder",
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						0.009999999776482582,
+						0.029999999329447746,
+						0.009999999776482582
+					],
+					"Translation": [
+						0.0,
+						0.10000000149011612,
+						0.0
+					]
+				}
+			},
+			"ID": 3103557214908381637,
+			"Name": "Disc",
+			"Parent": 966801430365234218
+		},
+		{
+			"Components": {
+				"ParticleEmitter": {
+					"AngularVelocityMax": 0.0,
+					"AngularVelocityMin": 0.0,
+					"Blend": "Additive",
+					"BoxExtents": [
+						0.5,
+						0.5,
+						0.5
+					],
+					"BurstCount": 0,
+					"ColorCurve": [],
+					"ConeAngle": 25.0,
+					"Drag": 2.0,
+					"Duration": 5.0,
+					"EndColor": [
+						0.25,
+						0.05000000074505806,
+						0.6000000238418579,
+						0.0
+					],
+					"EndSize": 0.029999999329447746,
+					"GravityScale": 0.0,
+					"LifetimeMax": 0.800000011920929,
+					"LifetimeMin": 0.30000001192092896,
+					"Lit": false,
+					"Looping": false,
+					"MaxParticles": 160,
+					"PlayOnStart": false,
+					"Preview": false,
+					"Rate": 0.0,
+					"RotationMax": 0.0,
+					"RotationMin": 0.0,
+					"Shape": "Sphere",
+					"ShapeRadius": 1.399999976158142,
+					"SimulationSpace": "World",
+					"SizeCurve": [],
+					"SoftDistance": 0.0,
+					"SpeedMax": 3.0,
+					"SpeedMin": 0.5,
+					"StartColor": [
+						0.699999988079071,
+						0.4000000059604645,
+						1.0,
+						0.8999999761581421
+					],
+					"StartColorMax": [
+						1.0,
+						1.0,
+						1.0,
+						1.0
+					],
+					"StartColorMin": [
+						1.0,
+						1.0,
+						1.0,
+						1.0
+					],
+					"StartSize": 0.3400000035762787,
+					"StartSizeMax": 1.0,
+					"StartSizeMin": 1.0,
+					"Texture": "",
+					"Velocity": [
+						0.0,
+						6.0,
+						0.0
+					]
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.20000000298023224,
+						0.0
+					]
+				}
+			},
+			"ID": 1188659770895396935,
+			"Name": "Burst",
+			"Parent": 966801430365234218
+		}
+	],
+	"Format": "SuevitePrefab",
+	"Version": 4
+}

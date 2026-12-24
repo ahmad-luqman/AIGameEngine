@@ -1,6 +1,7 @@
 -- Plays the game for the gameplay test (test_game.json): it stands in for the player's input by answering the knight's
 -- ReadIntent, so every step, swing and blow goes through the game's own rules. It sees no more than a player would.
 local World = require("Assets.Scripts.Lib.World")
+local Save = require("Assets.Scripts.Lib.Save")
 local Bot = { Route = {}, Next = 1, Log = {} }
 
 function Bot.Knight() return Scene.FindEntityByName("Knight"):GetScript() end
@@ -14,9 +15,9 @@ end
 local function Threat(knight)
 	local best, bestDistance
 	for _, enemy in pairs(World.Enemies) do
-		if not enemy.Dead and enemy.State ~= "Dormant" and enemy.State ~= "Guard" then
+		if not enemy.Dead and not enemy.Warded and enemy.State ~= "Dormant" and enemy.State ~= "Guard" then
 			local distance = World.Flat(enemy.Entity.WorldPosition - knight.Entity.WorldPosition):Length()
-			if distance < 9 and math.abs(enemy.Entity.WorldPosition.y - knight.Entity.WorldPosition.y) < 0.6 and (not best or distance < bestDistance) and not World.Blocked(knight.Entity.WorldPosition + Vec3(0, 1, 0), enemy.Entity.WorldPosition + Vec3(0, 1, 0)) then
+			if distance < (World.Boss and 40 or 9) and math.abs(enemy.Entity.WorldPosition.y - knight.Entity.WorldPosition.y) < 0.6 and (not best or distance < bestDistance) and (World.Boss or not World.Blocked(knight.Entity.WorldPosition + Vec3(0, 1, 0), enemy.Entity.WorldPosition + Vec3(0, 1, 0))) then
 				best, bestDistance = enemy, distance
 			end
 		end
@@ -83,9 +84,24 @@ function Bot.Avoid(knight, intent)
 	end
 end
 
+-- Out of the circles from which soulfire is about to break.
+local function Flee(knight)
+	for _, hazard in pairs(World.Hazards) do
+		local way = World.Flat(knight.Entity.WorldPosition - hazard.Entity.WorldPosition)
+		if not hazard.Spent and way:Length() < hazard.Radius + 0.3 and hazard.Age > 0.3 then
+			local intent = Idle()
+			intent.Move = way:Length() > 0.05 and way:Normalized() or Vec3(1, 0, 0)
+			intent.Dodge = hazard.Age > hazard.Delay - 0.25 and knight.Stamina > 0
+			return intent
+		end
+	end
+end
+
 -- Walks the route: { x, z } places, { Use = true } to use what is near, and { Until = function } to stand until it is true.
 function Bot.Intent(knight)
 	if knight.Dead then return Idle() end
+	local flight = Flee(knight)
+	if flight then return flight end
 	local enemy, distance = Threat(knight)
 	if enemy then return Bot.Fight(knight, enemy, distance) end
 	local intent = Idle()
@@ -144,6 +160,12 @@ Bot.FloodedHalls = { { 0, 4 }, { 0, 8 }, { 0, 14 }, { 0, 22 }, { 0, 24 }, { 12, 
 	{ -23, 21.4 }, { -21.6, 23.6 }, { Use = true }, Water(1), { -17, 23.4 }, { -12, 24 }, { 0, 24 }, { 0, 30 }, { 0, 36.6 }, { 0, 42 }, { 0, 46 }, { 0, 52 }, { 9, 49 }, { 13.4, 48 }, Plate(16, 48), { 18.2, 48 },
 	{ 24, 49 }, { 28.4, 49.6 }, { 24, 49 }, { 18.2, 48 }, Plate(16, 48), { 13.4, 48 }, { 0, 48.5 }, { -10, 48.5 }, { -12, 48 }, { Use = true }, { -16, 48 }, { -23.2, 50 }, { Use = true }, Water(0), { -16, 48 }, { -12, 48 },
 	{ 0, 47 }, { 0, 42 }, { 0, 36.6 }, { 6, 36 }, { 6, 31.6 }, { 11.4, 32 }, { 16, 32 }, { 21, 30 }, { 22.8, 30 }, { Use = true }, { 24.4, 32.6 }, { 31, 32 }, { 36, 32 }, { 42, 32 }, { 48, 32 } }
+
+-- The keep: the great hall, the barracks for the key, the gallery's lever, a rest, and the Necromancer.
+Bot.Keep = { { 0, 5 }, { 0, 8 }, { 0, 14 }, { 0, 20 }, { Until = function() return World.CountAlive("Watch") + World.CountAlive("Guard") == 0 end }, { -8, 20 }, { -14, 20 }, { -20, 20 }, { -27, 20 }, { -30, 22.4 }, { -35.4, 22.4 },
+	{ -30, 20 }, { -22, 20 }, { -22, 16.8 }, { Use = true }, { -20, 20 }, { -8, 20 }, { 0, 22 }, { 10, 24 }, { 12.4, 24 }, { Use = true }, { 13.4, 24 }, Plate(16, 24), { 18, 24 }, Plate(20, 24), { 22, 24 }, Plate(24, 24), { 26, 24 }, Plate(28, 24), { 31.4, 24 },
+	{ 42.8, 24 }, { Use = true }, { 31.4, 24 }, { 29.9, 24 }, Plate(28, 24), { 26, 24 }, Plate(24, 24), { 22, 24 }, Plate(20, 24), { 18, 24 }, Plate(16, 24), { 13.2, 24 }, { 6, 24 }, { 0, 30 }, { 0, 36 }, { 0, 42 }, { 0, 48 }, { 0, 55 },
+	{ Until = function() return Save.Get("ThroneDead") end }, { 0, 58 }, { 0, 62.2 }, { Use = true } }
 
 function Bot.Start(route)
 	Bot.Route, Bot.Next = route, 1
