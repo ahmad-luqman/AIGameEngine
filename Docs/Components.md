@@ -28,7 +28,7 @@ Fields: `Mesh` (string), `MeshIndex` (integer), `CastShadows` (boolean), `LODDis
 
 ## Animator
 
-Fields: `Mesh` (string), `Clip` (string), `Speed` (number), `Looping` (boolean), `PlayOnStart` (boolean), `CastShadows` (boolean), `MatchVelocity` (boolean), `StateMachine` (string), `RootMotion` (boolean), `RootJoint` (string), `Events` (list of [AnimationEvent](#animationevent), at most 256), `BlendSpaces` (list of [AnimationBlendSpace](#animationblendspace), at most 32, unique `Name`), `Layers` (list of [AnimationLayer](#animationlayer), at most 16, unique `Name`), `LODDistance` (number), `LODInterval` (integer), `ClipLibraries` (list of [AnimationClipLibrary](#animationcliplibrary), at most 64), `Preview` (boolean)
+Fields: `Mesh` (string), `Clip` (string), `Speed` (number), `Looping` (boolean), `PlayOnStart` (boolean), `CastShadows` (boolean), `MatchVelocity` (boolean), `StateMachine` (string), `RootMotion` (boolean), `RootJoint` (string), `Events` (list of [AnimationEvent](#animationevent), at most 256), `BlendSpaces` (list of [AnimationBlendSpace](#animationblendspace), at most 32, unique `Name`), `Layers` (list of [AnimationLayer](#animationlayer), at most 16, unique `Name`), `LODDistance` (number), `LODInterval` (integer), `ClipLibraries` (list of [AnimationClipLibrary](#animationcliplibrary), at most 64), `HiddenNodes` (list of [AnimatorHiddenNode](#animatorhiddennode), at most 128), `Preview` (boolean)
 
 ## PropertyAnimation
 
@@ -207,6 +207,10 @@ Fields: `Mesh` (string), `Joints` (list of [AnimationRetargetJoint](#animationre
 ### AnimationRetargetJoint
 
 Fields: `Source` (string), `Target` (string), `Offset` (number[3])
+
+### AnimatorHiddenNode
+
+Fields: `Node` (string)
 
 ### PropertyAnimationTrack
 

@@ -308,6 +308,13 @@ namespace Suevite {
 		std::vector<PropertyAnimationTrack> Tracks;
 	};
 
+	// A node of the Animator's model that is not drawn, with every node below it.
+	struct AnimatorHiddenNode
+	{
+		static constexpr const char* TypeName = "AnimatorHiddenNode";
+		std::string Node;
+	};
+
 	// Draws an entire glTF model with independent skeletal/TRS animation playback.
 	struct AnimatorComponent
 	{
@@ -317,6 +324,7 @@ namespace Suevite {
 		static constexpr uint32_t MaxLayers = 16;
 		static constexpr uint32_t MaxLODInterval = 60;
 		static constexpr uint32_t MaxClipLibraries = 64;
+		static constexpr uint32_t MaxHiddenNodes = 128;
 
 		std::string Mesh;
 		// Empty selects the first clip. May name a blend space (a clip of the same name wins).
@@ -347,6 +355,10 @@ namespace Suevite {
 		// "prefix:" and "prefix|"), then as humanoid bones; skeletons in different rest pose styles (T-pose and A-pose)
 		// need a reference pose (AnimationClipLibrary::ReferenceClip or ModelReferenceClip).
 		std::vector<AnimationClipLibrary> ClipLibraries;
+		// Parts of the model that are not drawn and cast no shadow, such as the weapons a character does not hold: each
+		// named node (the first of its name) and the nodes below it. Joints keep animating, and a skinned mesh hides by its
+		// own node, not by its joints'. Changes apply at once without restarting playback.
+		std::vector<AnimatorHiddenNode> HiddenNodes;
 		// Edit mode only: plays the Animator in the scene view (its clip or state machine, layers, inverse kinematics and
 		// spring bones), regardless of PlayOnStart, without moving the entity. Feet and spring bones meet the scene's static
 		// bodies; events, root-motion displacement, bodies that move, ragdolls and attachments wait for Play.

@@ -334,6 +334,10 @@ local function TestEntities(self)
 	local library = hero:GetComponent("Animator").ClipLibraries[1]
 	Check("Animator clip library lists", library.Mesh == "Assets/Models/MixamoRig.gltf" and library.Joints[1].Target == "spine_02" and library.Joints[1].Offset[2] == 5)
 	Check("Animator clip library joint map and reference pose", library.JointMap == "Assets/Animations/Humanoid.bjointmap" and library.ReferenceClip == "Idle" and library.ReferenceTime == 0 and library.ModelReferenceClip == "")
+	hero:SetComponent("Animator", { HiddenNodes = { { Node = "ForearmMarker" } } })
+	Check("Animator HiddenNodes", hero:GetComponent("Animator").HiddenNodes[1].Node == "ForearmMarker" and hero:GetAnimationDuration() == 1)
+	ExpectError("Animator HiddenNodes duplicates", function() hero:SetComponent("Animator", { HiddenNodes = { { Node = "head" }, { Node = "head" } } }) end, "is already used by HiddenNodes[0]")
+	hero:SetComponent("Animator", { HiddenNodes = {} })
 	ExpectError("Clip library joint map type", function() hero:SetComponent("Animator", { ClipLibraries = { { Mesh = library.Mesh, JointMap = "Assets/Animations/UpperBody.banimmask" } } }) end, "must be a .bjointmap file")
 	ExpectError("Clip library joint validation", function() hero:SetComponent("Animator", { ClipLibraries = { { Mesh = library.Mesh, Joints = { { Target = "pelvis" }, { Target = "pelvis" } } } } }) end, "is already used by Joints[0]")
 

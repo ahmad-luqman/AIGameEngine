@@ -19,6 +19,26 @@
 #include <span>
 
 namespace Suevite {
+	namespace {
+		// The nodes HiddenNodes names. Unknown names hide nothing (GetAnimationWarnings reports them).
+		std::vector<int32_t> ResolveHiddenNodes(const MeshSource& source, const AnimatorComponent& animator)
+		{
+			std::vector<int32_t> hidden;
+			for (const AnimatorHiddenNode& entry : animator.HiddenNodes)
+				if (const int32_t node = entry.Node.empty() ? -1 : FindNode(source, entry.Node); node >= 0)
+					hidden.push_back(node);
+			return hidden;
+		}
+
+		bool IsHidden(const MeshSource& source, const std::vector<int32_t>& hidden, int32_t node)
+		{
+			for (; !hidden.empty() && node >= 0; node = source.Nodes[node].Parent)
+				if (std::ranges::find(hidden, node) != hidden.end())
+					return true;
+			return false;
+		}
+	}
+
 	void ForEachAnimatedMesh(Entity entity, const std::function<void(const Ref<MeshSource>&, const MeshNode&, const glm::mat4&, const std::vector<glm::mat4>&, std::span<const float>)>& visit)
 	{
 		const auto* animator = entity.TryGetComponent<AnimatorComponent>();
@@ -42,11 +62,12 @@ namespace Suevite {
 			globals = rest;
 		}
 		const glm::mat4 root = scene.GetWorldTransform(entity);
+		const std::vector<int32_t> hidden = ResolveHiddenNodes(*source, *animator);
 		std::vector<std::vector<glm::mat4>> palettes(source->Skins.size());
 		for (size_t i = 0; i < source->Nodes.size(); i++)
 		{
 			const auto& node = source->Nodes[i];
-			if (!node.Active || node.MeshIndex < 0)
+			if (!node.Active || node.MeshIndex < 0 || IsHidden(*source, hidden, static_cast<int32_t>(i)))
 				continue;
 			std::span<const float> weights = node.MorphWeights;
 			if (view && node.MorphWeightOffset >= 0)
@@ -109,6 +130,9 @@ namespace Suevite {
 			}
 			if (source->AnimationUnsupported)
 				warnings.emplace_back("Animator cannot animate this model's extra influence sets; static geometry is available through Mesh");
+			for (const AnimatorHiddenNode& entry : animator.HiddenNodes)
+				if (!entry.Node.empty() && FindNode(*source, entry.Node) < 0)
+					warnings.push_back(fmt::format("Animator hidden node '{}' not found", entry.Node));
 			// The model's clips, then the clip libraries' (the source clips stand in for their retargeted copies, which
 			// keep names and durations).
 			std::vector<const AnimationClip*> clips;

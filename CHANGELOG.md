@@ -25,6 +25,7 @@ In development.
   the quietest, fall silent; sources keep their place and come back. `Audio.GetStats()` and `audio.stats` report it.
 - **A limiter after the Master bus** keeps loud mixes from distorting. It delays audio by 2 ms.
 - **`AudioSource.Occlusion`** lowers and muffles a sound while something solid is between it and the listener.
+- **`Animator.HiddenNodes`** hides parts of an animated model, such as the weapons a character does not hold.
 - **Ogg Vorbis and Opus clips play**, streamed or not, in projects and exported games.
 - A damaged or crafted `.wav` (RF64, Wave64) that claims an impossible length no longer writes past its buffer when it loads.
 - A script whose `xpcall` message handler never returns no longer hangs the editor or the CLI.

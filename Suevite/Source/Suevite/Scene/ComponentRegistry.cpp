@@ -367,6 +367,8 @@ namespace Suevite {
 		void Fields(FieldReader& r, AnimationBlendSpace& c);
 		void Fields(FieldReader& r, AnimationClipLibrary& c);
 		void Fields(FieldReader& r, AnimationRetargetJoint& c);
+		void Fields(FieldReader& r, AnimatorHiddenNode& c);
+		json Write(const AnimatorHiddenNode& c);
 		json Write(const AnimationClipLibrary& c);
 		json Write(const AnimationRetargetJoint& c);
 		json Write(const AnimationEvent& c);
@@ -665,6 +667,11 @@ namespace Suevite {
 			r.Field("Offset", c.Offset);
 		}
 
+		void Fields(FieldReader& r, AnimatorHiddenNode& c)
+		{
+			r.Field("Node", c.Node);
+		}
+
 		void Fields(FieldReader& r, AnimatorComponent& c)
 		{
 			r.AssetField("Mesh", c.Mesh);
@@ -683,6 +690,7 @@ namespace Suevite {
 			r.Field("LODDistance", c.LODDistance);
 			r.Field("LODInterval", c.LODInterval);
 			r.ListField("ClipLibraries", c.ClipLibraries, AnimatorComponent::MaxClipLibraries);
+			r.ListField("HiddenNodes", c.HiddenNodes, AnimatorComponent::MaxHiddenNodes);
 			r.Field("Preview", c.Preview);
 		}
 
@@ -1324,6 +1332,11 @@ namespace Suevite {
 			return { { "Name", c.Name }, { "Type", EnumName(s_BlendSpaceTypeNames, c.Type) }, { "Samples", ListToJson(c.Samples) } };
 		}
 
+		json Write(const AnimatorHiddenNode& c)
+		{
+			return { { "Node", c.Node } };
+		}
+
 		json Write(const AnimatorComponent& c)
 		{
 			return {
@@ -1343,6 +1356,7 @@ namespace Suevite {
 				{ "LODDistance", c.LODDistance },
 				{ "LODInterval", c.LODInterval },
 				{ "ClipLibraries", ListToJson(c.ClipLibraries) },
+				{ "HiddenNodes", ListToJson(c.HiddenNodes) },
 				{ "Preview", c.Preview },
 			};
 		}
@@ -1997,6 +2011,17 @@ namespace Suevite {
 				return fmt::format("Animator holds at most {} events, {} blend spaces and {} layers", AnimatorComponent::MaxEvents, AnimatorComponent::MaxBlendSpaces, AnimatorComponent::MaxLayers);
 			if (c.ClipLibraries.size() > AnimatorComponent::MaxClipLibraries)
 				return fmt::format("Animator holds at most {} clip libraries", AnimatorComponent::MaxClipLibraries);
+			if (c.HiddenNodes.size() > AnimatorComponent::MaxHiddenNodes)
+				return fmt::format("Animator holds at most {} hidden nodes", AnimatorComponent::MaxHiddenNodes);
+			for (size_t i = 0; i < c.HiddenNodes.size(); i++)
+			{
+				// Empty entries are the inspector's unnamed additions.
+				for (size_t j = 0; j < i && !c.HiddenNodes[i].Node.empty(); j++)
+				{
+					if (c.HiddenNodes[j].Node == c.HiddenNodes[i].Node)
+						return fmt::format("HiddenNodes[{}].Node '{}' is already used by HiddenNodes[{}]", i, c.HiddenNodes[i].Node, j);
+				}
+			}
 			for (size_t i = 0; i < c.ClipLibraries.size(); i++)
 			{
 				const AnimationClipLibrary& library = c.ClipLibraries[i];
