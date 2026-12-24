@@ -16,7 +16,7 @@ Knight.Properties = {
 	TurnSpeed = 14.0,
 	JumpSpeed = 5.6,
 	-- Stamina per second once StaminaDelay seconds have passed without spending any.
-	StaminaRegen = 38.0,
+	StaminaRegen = 32.0,
 	StaminaDelay = 0.6,
 	LockRange = 13.0
 }
@@ -30,7 +30,7 @@ local Swings = {
 	{ State = "Attack3", Hit = 0.60, Chain = 0.80, End = 1.00, Damage = 28, Arc = 100, Sound = "knifeSlice" }
 }
 local SwingRange = 2.5
-local SwingCost = 14
+local SwingCost = 16
 local Dodge = { Duration = 0.42, Safe = 0.30, Speed = 9.0, Cost = 24 }
 local Drink = { Duration = 1.1, Heals = 0.6, Amount = 45 }
 -- A blow from within this many degrees of straight ahead meets the shield.

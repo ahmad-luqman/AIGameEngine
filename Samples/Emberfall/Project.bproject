@@ -1,7 +1,7 @@
 {
 	"Company": "",
 	"DynamicResolution": false,
-	"FixedTimestep": 0.01666666753590107,
+	"FixedTimestep": 0.004166666883975267,
 	"Format": "SueviteProject",
 	"Fullscreen": false,
 	"Icon": "",

@@ -59,6 +59,20 @@ function Bot.Fight(knight, enemy, distance)
 	return intent
 end
 
+-- A fight may end with something between the bot and its next place: after half a second against it, steps aside.
+function Bot.Avoid(knight, intent)
+	local p = knight.Entity.WorldPosition
+	if Bot.Aside and Bot.Aside > 0 then
+		Bot.Aside = Bot.Aside - 1
+		intent.Move = Vec3(intent.Move.z, 0, -intent.Move.x):Normalized()
+	elseif not Bot.Last or Bot.Last:Distance(p) > 0.5 or knight.Action then
+		Bot.Last, Bot.Waited = p, 0
+	else
+		Bot.Waited = Bot.Waited + 1
+		if Bot.Waited > 30 then Bot.Aside, Bot.Waited = 25, 0 end
+	end
+end
+
 -- Walks the route: { x, z } places, and { Use = true } to use what is near.
 function Bot.Intent(knight)
 	if knight.Dead then return Idle() end
@@ -80,6 +94,7 @@ function Bot.Intent(knight)
 		Bot.Next = Bot.Next + 1
 	else
 		intent.Move = way:Length() > 1 and way:Normalized() or way
+		Bot.Avoid(knight, intent)
 	end
 	return intent
 end
