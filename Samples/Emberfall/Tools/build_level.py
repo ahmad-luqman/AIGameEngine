@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes ../build_scene.json, the automation batch that builds the game: input, layers, animation graphs, prefabs and
-the Gatehouse. Levels are drawn as plans of 4 m cells, and walls, their colliders and the pillars at the corners follow
+the levels. Levels are drawn as plans of 4 m cells, and walls, their colliders and the pillars at the corners follow
 from the plan.
 
 Rebuild: python3 Tools/build_level.py, then suevite --project . batch build_scene.json"""
@@ -77,6 +77,18 @@ def action_graph(actions, bools, extra_states=(), extra_transitions=()):
 	return json.dumps({"InitialState": "Locomotion", "Parameters": parameters, "States": states, "Transitions": transitions}, indent="\t") + "\n"
 
 
+def asleep():
+	"""The skeletons' Booleans, states and transitions for lying or standing dormant, and for getting up."""
+	sleep = [("Floor", "Skeletons_Inactive_Floor_Pose", "Skeletons_Awaken_Floor"), ("Standing", "Skeleton_Inactive_Standing_Pose", "Skeletons_Awaken_Standing")]
+	return (["SleepFloor", "SleepStanding"],
+		[state for place, pose, rise in sleep for state in ({"Name": f"Asleep{place}", "Clip": pose}, {"Name": f"Rise{place}", "Clip": rise, "Looping": False})],
+		[transition for place, _, _ in sleep for transition in (
+			{"From": "Locomotion", "To": f"Asleep{place}", "Duration": 0, "Conditions": [{"Parameter": f"Sleep{place}"}]},
+			{"From": f"Asleep{place}", "To": f"Rise{place}", "Duration": 0.1, "Conditions": [{"Parameter": f"Sleep{place}", "Value": False}]},
+			{"From": f"Rise{place}", "To": f"Asleep{place}", "Duration": 0, "Conditions": [{"Parameter": f"Sleep{place}"}]},
+			{"From": f"Rise{place}", "To": "Locomotion", "Duration": 0.2, "ExitTime": 0.95})])
+
+
 def write_graphs():
 	command("asset.write", path="Assets/Animations/Knight.banimgraph", content=action_graph(
 		{
@@ -95,7 +107,6 @@ def write_graphs():
 		[{"Name": "Air", "Clip": "Jump_Idle"}],
 		[{"From": "Locomotion", "To": "Air", "Duration": 0.12, "Conditions": [{"Parameter": "Airborne"}]},
 		 {"From": "Air", "To": "Locomotion", "Duration": 0.12, "Conditions": [{"Parameter": "Airborne", "Value": False}]}]))
-	sleep = [("Floor", "Skeletons_Inactive_Floor_Pose", "Skeletons_Awaken_Floor"), ("Standing", "Skeleton_Inactive_Standing_Pose", "Skeletons_Awaken_Standing")]
 	command("asset.write", path="Assets/Animations/Skeleton.banimgraph", content=action_graph(
 		{
 			"Death": "Death_C_Skeletons",
@@ -105,13 +116,10 @@ def write_graphs():
 			"HeavySlice": ("2H_Melee_Attack_Slice", 0.15),
 			"Hit1": ("Hit_A", 0.05),
 			"Hit2": ("Hit_B", 0.05),
-		}, ["SleepFloor", "SleepStanding"],
-		[state for place, pose, rise in sleep for state in ({"Name": f"Asleep{place}", "Clip": pose}, {"Name": f"Rise{place}", "Clip": rise, "Looping": False})],
-		[transition for place, _, _ in sleep for transition in (
-			{"From": "Locomotion", "To": f"Asleep{place}", "Duration": 0, "Conditions": [{"Parameter": f"Sleep{place}"}]},
-			{"From": f"Asleep{place}", "To": f"Rise{place}", "Duration": 0.1, "Conditions": [{"Parameter": f"Sleep{place}", "Value": False}]},
-			{"From": f"Rise{place}", "To": f"Asleep{place}", "Duration": 0, "Conditions": [{"Parameter": f"Sleep{place}"}]},
-			{"From": f"Rise{place}", "To": "Locomotion", "Duration": 0.2, "ExitTime": 0.95})]))
+		}, *asleep()))
+	# Archers carry no blade, and every clip that a graph names must be in the model.
+	command("asset.write", path="Assets/Animations/Archer.banimgraph", content=action_graph(
+		{"Death": "Death_C_Skeletons", "Shoot": ("2H_Ranged_Shoot", 0.12), "Hit1": ("Hit_A", 0.05), "Hit2": ("Hit_B", 0.05)}, *asleep()))
 
 
 # --- Prefabs -----------------------------------------------------------------------------------------------------------
@@ -124,37 +132,65 @@ def write_prefabs():
 	dust = {"Transform": place(0, 1.1, 0), "ParticleEmitter": {
 		"PlayOnStart": False, "Looping": False, "Rate": 0, "MaxParticles": 60, "Shape": "Sphere", "ShapeRadius": 0.25, "LifetimeMin": 0.25, "LifetimeMax": 0.6,
 		"SpeedMin": 1.5, "SpeedMax": 4.5, "GravityScale": 0.8, "Drag": 1.5, "StartSize": 0.16, "EndSize": 0.02, "StartColor": [0.95, 0.9, 0.78, 1], "EndColor": [0.7, 0.62, 0.5, 0]}}
-	for kind, model, weapon, shield, scale in (("Minion", "Skeleton_Minion", "Skeleton_Blade", None, 1.0), ("Warrior", "Skeleton_Warrior", "Skeleton_Axe", None, 1.15)):
+	for kind, model, weapon, scale, run in (("Minion", "Skeleton_Minion", "Skeleton_Blade", 1.0, "Running_C"), ("Warrior", "Skeleton_Warrior", "Skeleton_Axe", 1.15, "Running_A"),
+			("Sentinel", "Skeleton_Warrior", "Skeleton_Blade", 1.0, "Running_A"), ("Archer", "Skeleton_Rogue", "Skeleton_Crossbow", 1.0, "Running_A")):
+		layers = {"Layers": [{"Name": "Shield", "Clip": "Blocking", "Weight": 0, "Mask": [{"Joint": "spine"}]}]} if kind == "Sentinel" else {}
 		entity(kind, Transform=place(0, 0, 0, 0, [scale] * 3),
-			Animator={"Mesh": f"Assets/Models/Characters/{model}.glb", "StateMachine": "Assets/Animations/Skeleton.banimgraph", "MatchVelocity": True,
-				"BlendSpaces": [locomotion("Walking_D_Skeletons", "Walking_Backwards", "Running_Strafe_Left", "Running_Strafe_Right", "Running_C" if kind == "Minion" else "Running_A", "Idle_Combat")],
+			Animator={"Mesh": f"Assets/Models/Characters/{model}.glb", "StateMachine": f"Assets/Animations/{'Archer' if kind == 'Archer' else 'Skeleton'}.banimgraph", "MatchVelocity": True, **layers,
+				"BlendSpaces": [locomotion("Walking_D_Skeletons", "Walking_Backwards", "Running_Strafe_Left", "Running_Strafe_Right", run, "Idle_Combat")],
 				"LODDistance": 30, "LODInterval": 3},
 			CapsuleCollider={"Radius": 0.45, "HalfHeight": 0.6, "Offset": [0, 1.07, 0]},
-			CharacterController={"StepHeight": 0.35, "Layer": "Enemy"},
+			CharacterController={"StepHeight": 0.35, "SlopeLimit": 50, "Layer": "Enemy"},
 			Script={"Script": "Assets/Scripts/Skeleton.lua", "Properties": {"Kind": kind}})
 		entity("Weapon", kind, Mesh={"Mesh": f"Assets/Models/Weapons/{weapon}.glb"}, BoneAttachment={"Joint": "handslot.r"})
+		if kind == "Sentinel":
+			entity("Shield", kind, Mesh={"Mesh": "Assets/Models/Weapons/Skeleton_Shield_Large_A.glb"}, BoneAttachment={"Joint": "handslot.l"})
 		entity("Dust", kind, **dust)
 		command("prefab.create", entity=kind, path=f"Assets/Prefabs/{kind}.bprefab")
 		command("entity.destroy", entity=kind)
+	# The model stands upright; an entity that looks along its way has -Z ahead.
+	entity("Arrow", Transform=place(0, 0, 0), Script={"Script": "Assets/Scripts/Arrow.lua"}, PointLight={"Color": [1, 0.7, 0.4], "Intensity": 2, "Radius": 3})
+	entity("Bolt", "Arrow", Transform={"Translation": [0, 0, 0], "Rotation": [-90, 0, 0], "Scale": [1.3, 1.3, 1.3]}, Mesh={"Mesh": "Assets/Models/Weapons/Skeleton_Arrow.glb"})
+	command("prefab.create", entity="Arrow", path="Assets/Prefabs/Arrow.bprefab")
+	command("entity.destroy", entity="Arrow")
 
 
 # --- Levels ------------------------------------------------------------------------------------------------------------
 
 class Level:
-	"""A plan: rows of characters from north (+Z) to south, any character but a space being floor."""
+	"""A plan: rows of characters from north (+Z) to south. A space is nothing, "o" a floor one storey down, "^v<>" stairs
+	from there up to the cell they point at, "x" a plate of spikes and any other character plain floor."""
 
-	def __init__(self, rows, origin_column):
-		self.cells = {(column - origin_column, len(rows) - 1 - i) for i, row in enumerate(rows) for column, mark in enumerate(row) if mark != " "}
+	STAIRS = {"^": (0, 1), "v": (0, -1), ">": (1, 0), "<": (-1, 0)}
+
+	def __init__(self, rows, origin_column, flame=((1.0, 0.56, 0.22), (1.0, 0.62, 0.18), (0.9, 0.12, 0.02)), light=(26, 11)):
+		self.cells = {(column - origin_column, len(rows) - 1 - i): mark for i, row in enumerate(rows) for column, mark in enumerate(row) if mark != " "}
 		self.doors = {}
+		self.walls = set()
 		self.count = 0
+		# The colors of a torch's light, and of its fire at first and at last.
+		self.flame = flame
+		# How strong a torch is, and how far it reaches.
+		self.light = light
 
 	def name(self, piece):
 		self.count += 1
 		return f"{piece}_{self.count}"
 
-	def door(self, column, row, side, opens_on=None, locked=""):
+	def low(self, cell):
+		return self.cells[cell] in "o^v<>"
+
+	def base(self, column, row):
+		"""The height of a cell's floor (of the lower end of stairs)."""
+		return -WALL_HEIGHT if self.low((column, row)) else 0.0
+
+	def door(self, column, row, side, opens_on=None, locked="", shuts_on=""):
 		"""A doorway in the wall north ("N") or east ("E") of a cell; opens_on hangs a door in it (Gate.lua)."""
-		self.doors[(column, row, side)] = (opens_on, locked)
+		self.doors[(column, row, side)] = (opens_on, locked, shuts_on)
+
+	def wall(self, column, row, side):
+		"""A wall between two cells, north or east of the first."""
+		self.walls.add((column, row, side))
 
 	def piece(self, piece, x, z, yaw=0.0, y=0.0, solid=False, parent="Decor"):
 		name = self.name(piece)
@@ -169,62 +205,112 @@ class Level:
 	def build(self):
 		for group in ("Floor", "Walls", "Decor", "Colliders"):
 			entity(group)
-		columns = [c for c, _ in self.cells]
-		rows = [r for _, r in self.cells]
-		for column, row in sorted(self.cells):
-			# A fixed scatter: the same plan always gives the same floor.
-			roll = (column * 7 + row * 13) % 11
-			self.piece("floor_dirt_large_rocky" if roll == 4 else "floor_dirt_large" if roll == 7 else "floor_tile_large", column * CELL, row * CELL, 90 * (roll % 4), parent="Floor")
-		width, depth = max(columns) - min(columns) + 1, max(rows) - min(rows) + 1
-		entity("Ground", "Colliders", Transform=place((min(columns) + max(columns)) / 2 * CELL, -0.5, (min(rows) + max(rows)) / 2 * CELL),
-			RigidBody={"Type": "Static"}, BoxCollider={"HalfExtents": [width * CELL / 2 + 1, 0.5, depth * CELL / 2 + 1]})
+		for (column, row), mark in sorted(self.cells.items()):
+			x, z = column * CELL, row * CELL
+			if mark in self.STAIRS:
+				self.stairs(x, z, *self.STAIRS[mark])
+			elif mark != "x":
+				# A fixed scatter: the same plan always gives the same floor.
+				roll = (column * 7 + row * 13) % 11
+				self.piece("floor_dirt_large_rocky" if roll == 4 else "floor_dirt_large" if roll == 7 else "floor_tile_large", x, z, 90 * (roll % 4), self.base(column, row), parent="Floor")
+		self.ground()
 
-		# Walls stand on the edges between a cell and nothing, and where a door is asked for between two cells.
-		edges = set()
-		for column, row in self.cells:
-			for side, other, edge in (("N", (column, row + 1), (column, row, "N")), ("E", (column + 1, row), (column, row, "E")),
-					("S", (column, row - 1), (column, row - 1, "N")), ("W", (column - 1, row), (column - 1, row, "E"))):
-				if other not in self.cells:
-					edges.add(edge)
+		# Walls stand on the edges between a cell and nothing, where one is asked for between two cells, and below a
+		# ledge. Each is as many storeys high as it takes: (column, row, side) -> the heights its pieces start at.
+		edges = {}
+		for (column, row), mark in self.cells.items():
+			for side, dx, dz in (("N", 0, 1), ("E", 1, 0), ("S", 0, -1), ("W", -1, 0)):
+				other = (column + dx, row + dz)
+				edge = (column, row, side) if side in "NE" else (*other, "N" if side == "S" else "E")
+				down = self.low((column, row))
+				if other not in self.cells or edge in self.walls or edge in self.doors:
+					edges.setdefault(edge, set()).update((-WALL_HEIGHT, 0.0) if down else (0.0,))
+				elif down and not self.low(other) and self.STAIRS.get(mark) != (dx, dz):
+					edges.setdefault(edge, set()).add(-WALL_HEIGHT)
 		corners = {}
 		solid = []
-		for column, row, side in sorted(edges | set(self.doors)):
+		for (column, row, side), storeys in sorted(edges.items()):
 			along_x = side == "N"
 			x, z = (column * CELL, (row + 0.5) * CELL) if along_x else ((column + 0.5) * CELL, row * CELL)
-			ends = [(x - 2, z), (x + 2, z)] if along_x else [(x, z - 2), (x, z + 2)]
-			for end in ends:
-				corners.setdefault(end, []).append(along_x)
 			yaw = 0 if along_x else 90
-			if (column, row, side) in self.doors:
-				self.doorway(x, z, yaw, *self.doors[(column, row, side)])
-				continue
-			roll = (column * 5 + row * 3 + (0 if along_x else 2)) % 9
-			self.piece("wall_cracked" if roll == 4 else "wall_arched" if roll in (1, 6) else "wall", x, z, yaw, parent="Walls")
-			solid.append((along_x, z if along_x else x, x if along_x else z))
-		for (x, z), directions in sorted(corners.items()):
-			if len(set(directions)) == 2:
-				self.piece("pillar", x, z, parent="Walls", solid=True)
+			# A door is at the height of the cell it belongs to.
+			door = self.base(column, row) if (column, row, side) in self.doors else None
+			for y in sorted(storeys):
+				for end in ([(x - 2, z), (x + 2, z)] if along_x else [(x, z - 2), (x, z + 2)]):
+					corners.setdefault((*end, y), set()).add(along_x)
+				if y == door:
+					self.doorway(x, z, yaw, y, *self.doors[(column, row, side)])
+					continue
+				roll = (column * 5 + row * 3 + (0 if along_x else 2)) % 9
+				self.piece("wall_cracked" if roll == 4 else "wall_arched" if roll in (1, 6) else "wall", x, z, yaw, y, parent="Walls")
+				solid.append((y, along_x, z if along_x else x, x if along_x else z))
+		for (x, z, y), directions in sorted(corners.items()):
+			if len(directions) == 2:
+				self.piece("pillar", x, z, 0, y, parent="Walls", solid=True)
 
 		# One box per straight run of wall: a character sliding along it meets no seams.
 		solid.sort()
 		runs = []
-		for along_x, line, at in solid:
-			if runs and runs[-1][0] == along_x and runs[-1][1] == line and runs[-1][3] == at - CELL / 2:
-				runs[-1][3] = at + CELL / 2
+		for y, along_x, line, at in solid:
+			if runs and runs[-1][:3] == [y, along_x, line] and runs[-1][4] == at - CELL / 2:
+				runs[-1][4] = at + CELL / 2
 			else:
-				runs.append([along_x, line, at - CELL / 2, at + CELL / 2])
-		for along_x, line, start, end in runs:
-			middle, half = (start + end) / 2, (end - start) / 2
-			entity(self.name("Wall"), "Colliders", Transform=place(*((middle, WALL_HEIGHT / 2, line) if along_x else (line, WALL_HEIGHT / 2, middle))),
+				runs.append([y, along_x, line, at - CELL / 2, at + CELL / 2])
+		for y, along_x, line, start, end in runs:
+			middle, half, height = (start + end) / 2, (end - start) / 2, y + WALL_HEIGHT / 2
+			entity(self.name("Wall"), "Colliders", Transform=place(*((middle, height, line) if along_x else (line, height, middle))),
 				RigidBody={"Type": "Static"}, BoxCollider={"HalfExtents": [half, WALL_HEIGHT / 2, 0.5] if along_x else [0.5, WALL_HEIGHT / 2, half]})
 
-	def doorway(self, x, z, yaw, opens_on, locked):
+	def ground(self):
+		"""What everyone stands on: one box under each storey, the upper one in strips that leave the sunken cells open."""
+		def slab(columns, rows, y):
+			entity("Ground" if y == 0 else "GroundBelow", "Colliders", Transform=place((columns[0] + columns[1]) / 2 * CELL, y - 0.5, (rows[0] + rows[1]) / 2 * CELL),
+				RigidBody={"Type": "Static"}, BoxCollider={"HalfExtents": [(columns[1] - columns[0] + 1) * CELL / 2, 0.5, (rows[1] - rows[0] + 1) * CELL / 2]})
+
+		def span(values):
+			return min(values), max(values)
+
+		sunken = [cell for cell in self.cells if self.low(cell)]
+		if not sunken:
+			slab(span([c for c, _ in self.cells]), span([r for _, r in self.cells]), 0)
+			return
+		slab(span([c for c, _ in sunken]), span([r for _, r in sunken]), -WALL_HEIGHT)
+		strips = {}
+		for row in sorted({r for _, r in self.cells}):
+			columns = sorted(c for c, r in self.cells if r == row and not self.low((c, r)))
+			while columns:
+				start = end = columns.pop(0)
+				while columns and columns[0] == end + 1:
+					end = columns.pop(0)
+				# Rows of the same extent make one box.
+				if strips.get((start, end), (0, None))[1] == row - 1:
+					strips[(start, end)] = (strips[(start, end)][0], row)
+				else:
+					if (start, end) in strips:
+						slab((start, end), strips[(start, end)], 0)
+					strips[(start, end)] = (row, row)
+		for columns, rows in sorted(strips.items()):
+			slab(columns, rows, 0)
+
+	def stairs(self, x, z, dx, dz):
+		# The model comes down along +Z from its origin at the top.
+		yaw = {(0, 1): 180, (0, -1): 0, (1, 0): 270, (-1, 0): 90}[(dx, dz)]
+		name = self.name("Stairs")
+		entity(name, "Floor", Transform=place(x + dx * 2, -WALL_HEIGHT, z + dz * 2, yaw), Mesh={"Mesh": f"{DUNGEON}stairs_narrow.glb"})
+		# A smooth ramp to walk on, and a side on either hand.
+		entity(f"{name}_Ramp", name, Transform={"Translation": [0, 1.65, 1.65], "Rotation": [45, 0, 0]}, RigidBody={"Type": "Static"}, BoxCollider={"HalfExtents": [2, 0.5, 2.83]})
+		for side in (-1, 1):
+			entity(f"{name}_Side", name, Transform=place(side * 1.85, 2.2, 1.3), RigidBody={"Type": "Static"}, BoxCollider={"HalfExtents": [0.15, 2.2, 1.3]})
+
+	def doorway(self, x, z, yaw, y, opens_on, locked, shuts_on):
 		name = self.name("Gate" if opens_on else "Doorway")
-		components = {"Transform": place(x, 0, z, yaw), "Mesh": {"Mesh": f"{DUNGEON}wall_doorway.glb", "MeshIndex": 1}}
+		components = {"Transform": place(x, y, z, yaw), "Mesh": {"Mesh": f"{DUNGEON}wall_doorway.glb", "MeshIndex": 1}}
 		if opens_on:
 			properties = {"OpensOn": opens_on}
 			if locked:
 				properties["Locked"] = locked
+			if shuts_on:
+				properties["ShutsOn"] = shuts_on
 			components["Script"] = {"Script": "Assets/Scripts/Gate.lua", "Properties": properties}
 		entity(name, "Walls", **components)
 		# The opening is 1.7 m wide and 2.75 m high.
@@ -234,31 +320,80 @@ class Level:
 			entity("Leaf", name, Transform=place(-0.82, 0, 0), Mesh={"Mesh": f"{DUNGEON}wall_doorway.glb", "MeshIndex": 0})
 			entity("Blocker", name, Transform=place(0, 1.4, 0), RigidBody={"Type": "Static"}, BoxCollider={"HalfExtents": [0.95, 1.4, 0.25]})
 
-	def torch(self, column, row, side, shadows=False):
+	def torch(self, column, row, side, shadows=False, y=0.0):
 		"""On the inside of the cell's wall on that side."""
 		dx, dz, yaw = {"N": (0, 1, 180), "S": (0, -1, 0), "E": (1, 0, 270), "W": (-1, 0, 90)}[side]
 		x, z = column * CELL + dx * 1.5, row * CELL + dz * 1.5
-		self.piece("torch_mounted", x, z, yaw, 2.2)
-		entity(self.name("TorchLight"), "Decor", Transform=place(x - dx * 0.7, 3.0, z - dz * 0.7), PointLight={"Color": [1.0, 0.56, 0.22], "Intensity": 26, "Radius": 11, "CastShadows": shadows},
+		self.piece("torch_mounted", x, z, yaw, y + 2.2)
+		entity(self.name("TorchLight"), "Decor", Transform=place(x - dx * 0.7, y + 3.0, z - dz * 0.7), PointLight={"Color": list(self.flame[0]), "Intensity": self.light[0], "Radius": self.light[1], "CastShadows": shadows},
 			Script={"Script": "Assets/Scripts/Torch.lua"})
-		entity(self.name("TorchFire"), "Decor", Transform=place(x - dx * 0.35, 2.85, z - dz * 0.35), ParticleEmitter=flame(0.12, 14, 0.3))
+		entity(self.name("TorchFire"), "Decor", Transform=place(x - dx * 0.35, y + 2.85, z - dz * 0.35), ParticleEmitter=flame(0.12, 14, 0.3, colors=self.flame[1:]))
 
-	def enemy(self, kind, x, z, yaw, group, sleep=""):
+	def enemy(self, kind, x, z, yaw, group, sleep="", y=0.0, **properties):
 		name = self.name(kind)
-		command("prefab.instantiate", path=f"Assets/Prefabs/{kind}.bprefab", position=[x, 0, z])
+		command("prefab.instantiate", path=f"Assets/Prefabs/{kind}.bprefab", position=[x, y, z])
 		# The new instance is the last entity of that name.
 		command("entity.rename", entity=kind, name=name)
 		command("component.set", entity=name, component="Transform", data={"Rotation": [0, yaw, 0]})
-		command("component.set", entity=name, component="Script", data={"Properties": {"Kind": kind, "Group": group, "Sleep": sleep}})
+		command("component.set", entity=name, component="Script", data={"Properties": {"Kind": kind, "Group": group, "Sleep": sleep, **properties}})
 
-	def trigger(self, name, script, x, z, half, properties, extra=None):
-		entity(name, Transform=place(x, half[1], z), RigidBody={"Type": "Static", "IsTrigger": True}, BoxCollider={"HalfExtents": half},
+	def trigger(self, name, script, x, z, half, properties, extra=None, y=0.0, yaw=0.0):
+		entity(name, Transform=place(x, y + half[1], z, yaw), RigidBody={"Type": "Static", "IsTrigger": True}, BoxCollider={"HalfExtents": half},
 			Script={"Script": f"Assets/Scripts/{script}.lua", "Properties": properties}, **(extra or {}))
 
 
-def flame(radius, rate, size, play=True):
+	def fire(self, parent, y, radius, rate, size, intensity, reach, color, colors, shadows=False):
+		"""The children Fire and Glow that Lamp.lua and Seal.lua light."""
+		entity("Fire", parent, Transform=place(0, y, 0), ParticleEmitter=flame(radius, rate, size, False, colors))
+		entity("Glow", parent, Transform=place(0, y + 0.8, 0), PointLight={"Color": list(color), "Intensity": intensity, "Radius": reach, "CastShadows": shadows})
+
+	def lamp(self, name, script, x, z, properties, y=0.0):
+		entity(name, Transform=place(x, y, z), Mesh={"Mesh": f"{DUNGEON}column.glb"}, RigidBody={"Type": "Static"}, BoxCollider={"HalfExtents": [0.4, 0.7, 0.4], "Offset": [0, 0.7, 0]},
+			Script={"Script": f"Assets/Scripts/{script}.lua", "Properties": properties})
+		self.fire(name, 1.5, 0.16, 30, 0.42, 16, 8, (1.0, 0.55, 0.2), EMBER)
+
+	def lever(self, name, x, z, yaw, properties, y=0.0):
+		iron = {"AlbedoColor": [0.32, 0.33, 0.38, 1], "Metallic": 0.8, "Roughness": 0.45}
+		entity(name, Transform=place(x, y, z, yaw), Mesh={"Mesh": f"{DUNGEON}column.glb"}, RigidBody={"Type": "Static"}, BoxCollider={"HalfExtents": [0.4, 0.7, 0.4], "Offset": [0, 0.7, 0]},
+			Script={"Script": "Assets/Scripts/Lever.lua", "Properties": properties}, PointLight={"Color": [1, 0.8, 0.45], "Intensity": 5, "Radius": 5})
+		handle = f"{name}Handle"
+		entity(handle, name, Transform=place(0, 1.4, 0))
+		entity("Rod", handle, Transform=place(0, 0.45, 0, 0, [0.09, 0.9, 0.09]), Mesh={"Mesh": "builtin://Cube"}, Material=iron)
+		entity("Knob", handle, Transform=place(0, 0.95, 0, 0, [0.24, 0.24, 0.24]), Mesh={"Mesh": "builtin://Sphere"}, Material={"AlbedoColor": [0.75, 0.12, 0.08, 1], "Roughness": 0.4})
+		command("entity.rename", entity=handle, name="Handle")
+
+	def spikes(self, offsets):
+		"""The plates of the plan's "x" cells, west to east and south to north, each with its Offset."""
+		plates = sorted(cell for cell, mark in self.cells.items() if mark == "x")
+		for (column, row), offset in zip(plates, offsets, strict=True):
+			name = self.name("Spikes")
+			entity(name, "Floor", Transform=place(column * CELL, 0, row * CELL), Mesh={"Mesh": f"{DUNGEON}floor_tile_big_spikes.glb", "MeshIndex": 1},
+				Script={"Script": "Assets/Scripts/Spikes.lua", "Properties": {"Offset": offset}})
+			entity("Points", name, Transform=place(0, -1.5, 0, 0, [1.3, 0.7, 1.3]), Mesh={"Mesh": f"{DUNGEON}floor_tile_big_spikes.glb", "MeshIndex": 0})
+
+	def chest(self, x, z, yaw):
+		name = self.name("Chest")
+		entity(name, Transform=place(x, 0, z, yaw), Mesh={"Mesh": f"{DUNGEON}chest.glb", "MeshIndex": 1}, RigidBody={"Type": "Static"}, BoxCollider={"HalfExtents": [0.8, 0.6, 0.62], "Offset": [0, 0.6, 0]},
+			Script={"Script": "Assets/Scripts/Chest.lua"})
+		entity("Lid", name, Transform=place(0, 0.5, -0.565), Mesh={"Mesh": f"{DUNGEON}chest.glb", "MeshIndex": 0})
+
+	def heart(self, x, z, y=0.0):
+		name = self.name("Heart")
+		self.trigger(name, "Pickup", x, z, [0.5, 0.9, 0.5], {"Kind": "Heart"}, y=y)
+		entity("HeartOrb", name, Transform=place(0, 0, 0, 0, [0.42, 0.42, 0.42]), Mesh={"Mesh": "builtin://Sphere"},
+			Material={"AlbedoColor": [0.8, 0.08, 0.06, 1], "EmissiveColor": [1, 0.1, 0.06], "EmissiveIntensity": 2.5})
+
+	def key(self, x, z):
+		self.trigger("KeyPickup", "Pickup", x, z, [0.7, 1.0, 0.7], {"Kind": "Key"}, {"Mesh": {"Mesh": f"{DUNGEON}key.glb"}, "PointLight": {"Color": [1, 0.8, 0.35], "Intensity": 6, "Radius": 5}})
+
+
+# The two colors of a warm fire: young, and as it dies.
+EMBER = ((1.0, 0.62, 0.18), (0.9, 0.12, 0.02))
+
+
+def flame(radius, rate, size, play=True, colors=EMBER):
 	return {"PlayOnStart": play, "Looping": True, "Rate": rate, "MaxParticles": 80, "Shape": "Sphere", "ShapeRadius": radius, "LifetimeMin": 0.35, "LifetimeMax": 0.8,
-		"SpeedMin": 0.1, "SpeedMax": 0.4, "Velocity": [0, 1.3, 0], "GravityScale": 0, "StartSize": size, "EndSize": 0.04, "StartColor": [1.0, 0.62, 0.18, 0.9], "EndColor": [0.9, 0.12, 0.02, 0], "Blend": "Additive"}
+		"SpeedMin": 0.1, "SpeedMax": 0.4, "Velocity": [0, 1.3, 0], "GravityScale": 0, "StartSize": size, "EndSize": 0.04, "StartColor": [*colors[0], 0.9], "EndColor": [*colors[1], 0], "Blend": "Additive"}
 
 
 def text(name, parent, anchor, position, size, font, align="Left", color=(0.94, 0.9, 0.82, 1), content="", face="AlegreyaSans-Medium"):
@@ -289,22 +424,22 @@ def write_knight(x, z):
 			"Layers": [{"Name": "Shield", "Clip": "Blocking", "Weight": 0, "Mask": [{"Joint": "spine"}]}],
 			"Events": steps(("Running_A", (0.05, 0.45)), ("Walking_A", (0.05, 0.58)), ("Running_Strafe_Left", (0.05, 0.45)), ("Running_Strafe_Right", (0.05, 0.45)))},
 		CapsuleCollider={"Radius": 0.45, "HalfHeight": 0.6, "Offset": [0, 1.07, 0]},
-		CharacterController={"StepHeight": 0.35, "JumpGrace": 0.1, "Layer": "Player"},
+		CharacterController={"StepHeight": 0.35, "SlopeLimit": 50, "JumpGrace": 0.1, "Layer": "Player"},
 		Script={"Script": "Assets/Scripts/Knight.lua"})
 	entity("Camera", Transform=place(x, 3, z - 6), Camera={"FOV": 55, "Near": 0.1, "Far": 150, "Primary": True}, AudioListener={}, Script={"Script": "Assets/Scripts/OrbitCamera.lua"})
 	entity("LockMarker", Transform=place(0, -50, 0, 0, [0.16, 0.16, 0.16]), Mesh={"Mesh": "builtin://Sphere", "CastShadows": False},
 		Material={"AlbedoColor": [1, 0.5, 0.15, 1], "EmissiveColor": [1, 0.45, 0.1], "EmissiveIntensity": 6})
 
 
-def write_light():
-	entity("Moon", Transform={"Rotation": [-58, 32, 0]}, DirectionalLight={"Color": [0.55, 0.66, 1.0], "Intensity": 1.5, "CastShadows": True, "ShadowSoftness": 1.5})
-	entity("Sky", SkyLight={"Intensity": 0.12, "ShowBackground": True})
+def write_light(moon=1.5, sky=0.12):
+	entity("Moon", Transform={"Rotation": [-58, 32, 0]}, DirectionalLight={"Color": [0.55, 0.66, 1.0], "Intensity": moon, "CastShadows": True, "ShadowSoftness": 1.5})
+	entity("Sky", SkyLight={"Intensity": sky, "ShowBackground": True})
 	entity("PostProcessing", PostProcess={"Tonemapper": "ACES", "Exposure": 1.25, "SSAOEnabled": True, "BloomEnabled": True, "BloomThreshold": 1.2, "BloomIntensity": 0.12, "FXAAEnabled": True})
 
 
-def write_brazier(level, x, z, guards):
+def write_brazier(x, z, guards, y=0.0):
 	name = "Brazier"
-	entity(name, Transform=place(x, 0, z), Mesh={"Mesh": f"{DUNGEON}column.glb"}, RigidBody={"Type": "Static"}, BoxCollider={"HalfExtents": [0.4, 0.7, 0.4], "Offset": [0, 0.7, 0]},
+	entity(name, Transform=place(x, y, z), Mesh={"Mesh": f"{DUNGEON}column.glb"}, RigidBody={"Type": "Static"}, BoxCollider={"HalfExtents": [0.4, 0.7, 0.4], "Offset": [0, 0.7, 0]},
 		Script={"Script": "Assets/Scripts/Brazier.lua", "Properties": {"Guards": guards}})
 	entity("Fire", name, Transform=place(0, 1.5, 0), ParticleEmitter=flame(0.3, 70, 0.7, False))
 	entity("Glow", name, Transform=place(0, 2.4, 0), PointLight={"Color": [1.0, 0.55, 0.2], "Intensity": 0, "Radius": 18, "CastShadows": True})
@@ -312,7 +447,8 @@ def write_brazier(level, x, z, guards):
 
 def gatehouse():
 	command("scene.new", name="Gatehouse", empty=True)
-	entity("Game", Script={"Script": "Assets/Scripts/Game.lua", "Properties": {"Title": "The Gatehouse", "Objective": "Find a way through the gatehouse"}})
+	entity("Game", Script={"Script": "Assets/Scripts/Game.lua", "Properties": {"Title": "The Gatehouse", "Objective": "Find a way through the gatehouse",
+		"Next": "Assets/Scenes/Crypt.bscene", "Farewell": "THE CRYPT LIES BELOW"}})
 	write_light()
 	level = Level([
 		"    .    ",  # 17
@@ -376,19 +512,259 @@ def gatehouse():
 	level.enemy("Minion", -5.8, 52.4, 150, "Ember", "Floor")
 	level.enemy("Minion", 5.8, 52.4, 210, "Ember", "Floor")
 	level.enemy("Warrior", 0, 50.2, 180, "Ember", "Standing")
-	write_brazier(level, 0, 53.4, "Ember")
+	write_brazier(0, 53.4, "Ember")
 
-	level.trigger("KeyPickup", "Pickup", -16.2, 25.2, [0.7, 1.0, 0.7], {"Kind": "Key"}, {"Mesh": {"Mesh": f"{DUNGEON}key.glb"}, "PointLight": {"Color": [1, 0.8, 0.35], "Intensity": 6, "Radius": 5}})
-	heart = {"Mesh": {"Mesh": "builtin://Sphere"}, "Material": {"AlbedoColor": [0.8, 0.08, 0.06, 1], "EmissiveColor": [1, 0.1, 0.06], "EmissiveIntensity": 2.5}}
-	level.trigger("Heart", "Pickup", 0.9, 38.0, [0.5, 0.9, 0.5], {"Kind": "Heart"}, None)
-	entity("HeartOrb", "Heart", Transform=place(0, 0, 0, 0, [0.42, 0.42, 0.42]), **heart)
+	level.key(-16.2, 25.2)
+	level.heart(0.9, 38.0)
 	level.trigger("NoticeMove", "Notice", 0, 4.6, [2, 1, 1], {"Hint": "WASD or left stick to move, mouse or right stick to look. The doorway ahead leads into the gatehouse."})
 	level.trigger("NoticeFight", "Notice", 0, 10.6, [1.6, 1, 0.8], {"Hint": "Left click or RB strikes: three in a row hit hardest. Right click or LB raises the shield. Shift or B dodges."})
 	level.trigger("NoticeHall", "Notice", 0, 19.2, [1.6, 1, 0.8], {"Hint": "Tab or the right stick button locks on to an enemy. R or X drinks from a flask.", "Objective": "Find the key to the ember hall"})
 	level.trigger("NoticeEmber", "Notice", 0, 43.0, [1.6, 1, 0.8], {"Hint": "A dead ember, and those who guard it.", "Objective": "Defeat the guards and rekindle the ember", "Checkpoint": True})
-	level.trigger("NoticeEnd", "Notice", 0, 65.5, [1.6, 1, 1], {"Event": "LevelDone", "Objective": "To be continued below"})
+	level.trigger("NoticeEnd", "Notice", 0, 65.5, [1.6, 1, 1], {"Event": "LevelDone", "Objective": "Go down into the crypt"})
 	write_hud()
 	command("scene.save", path="Assets/Scenes/Gatehouse.bscene")
+
+
+def crypt():
+	command("scene.new", name="Crypt", empty=True)
+	entity("Game", Script={"Script": "Assets/Scripts/Game.lua", "Properties": {"Title": "The Crypt", "Objective": "Find a way through the crypt",
+		"Next": "Assets/Scenes/FloodedHalls.bscene", "Farewell": "THE WATER WAITS"}})
+	write_light(0.8, 0.11)
+	level = Level([
+		"         .          ",  # 21
+		"         .          ",  # 20  the way to the flooded halls
+		"        ...         ",  # 19
+		"        ...         ",  # 18  the second ember
+		"        ...         ",  # 17
+		"         .          ",  # 16
+		"      .......       ",  # 15
+		"      .......       ",
+		"      .......       ",  # 13  the ossuary, where the dead lie in wait
+		"      .......       ",
+		"      .......       ",  # 11
+		"         .          ",
+		"         .          ",  # 9
+		" ....  .....    ....",  # 8
+		" ....  .....    ....",  # 7   the lamp room, the sealed hall, the gallery of bolts
+		" ...........xxxx....",  # 6
+		" ....  .....    ....",  # 5
+		"       .....     ...",  # 4   a nook behind the gallery
+		"         .          ",
+		"         .          ",  # 2
+		"        ...         ",
+		"        ...         ",  # 0   the landing
+	], 9, ((0.42, 0.85, 0.72), (0.35, 0.95, 0.7), (0.05, 0.3, 0.45)), (34, 13))
+	level.door(0, 1, "N")
+	level.door(0, 3, "N")
+	level.door(-3, 6, "E")
+	level.door(2, 6, "E")
+	level.door(0, 8, "N", "LampsLit,GallerySeal", "Sealed. Two flames are missing: one to the west, one to the east.")
+	level.door(0, 10, "N", "OssuaryDead", "", "Sprung")
+	level.door(0, 15, "N", "OssuaryDead", "It will not move while the dead walk.")
+	level.door(0, 19, "N", "BrazierLit", "The ember is dark. The door stays shut.")
+	level.door(8, 4, "N")
+	level.wall(9, 4, "N")
+	level.wall(10, 4, "N")
+	level.build()
+	level.spikes([0.0, 2.4, 1.6, 0.8])
+
+	for column, row, side, shadows in ((-1, 1, "W", True), (1, 0, "E", False), (0, 3, "W", False), (-2, 8, "N", False), (2, 8, "N", False), (-1, 4, "S", True), (1, 4, "S", False),
+			(-8, 7, "W", False), (-5, 5, "S", True), (3, 6, "N", False), (6, 6, "S", False), (10, 8, "N", False), (7, 8, "N", True), (10, 4, "E", False),
+			(0, 9, "E", False), (-3, 13, "W", True), (3, 13, "E", True), (-2, 11, "S", False), (2, 11, "S", False), (-2, 15, "N", False), (2, 15, "N", False), (-1, 19, "N", False), (1, 19, "N", False), (0, 20, "E", False)):
+		level.torch(column, row, side, shadows)
+
+	for piece, x, z, yaw in (
+		# The landing and the sealed hall.
+		("barrel_small", -4.9, 4.8, 0), ("pillar_decorated", -4, 20, 0), ("pillar_decorated", 4, 20, 0), ("pillar_decorated", -4, 28, 0), ("pillar_decorated", 4, 28, 0),
+		("rubble_half", 8.8, 16.2, 180), ("shelves", -8.7, 31.0, 90),
+		# The lamp room.
+		("shelves", -21.0, 33.2, 180), ("shelves", -27.0, 33.2, 180), ("table_medium_broken", -20.4, 20.4, 20),
+		# The gallery: things to hide behind.
+		("crates_stacked", 30.6, 26.6, 10), ("box_stacked", 36.6, 20.0, 0), ("pillar_decorated", 34, 30, 0), ("barrel_large", 40.6, 19.4, 0), ("barrel_small_stack", 40.8, 14.8, 0),
+		# The ossuary.
+		("pillar_decorated", -6, 48, 0), ("pillar_decorated", 6, 48, 0), ("pillar_decorated", -6, 56, 0), ("pillar_decorated", 6, 56, 0),
+	):
+		level.piece(piece, x, z, yaw, solid=True)
+	for piece, x, y, z, yaw in (("banner_shield_red", -2.6, 0, 33.4, 180), ("banner_shield_red", 2.6, 0, 33.4, 180), ("sword_shield_broken", 13.4, 2.4, 52, 270), ("sword_shield_broken", -13.4, 2.4, 52, 90),
+			("banner_thin_red", -4, 0, 77.4, 180), ("banner_thin_red", 4, 0, 77.4, 180), ("candle_triple", -1.6, 0, 71.0, 0), ("candle_lit", 1.5, 0, 71.2, 0), ("candle_triple", 1.2, 0, 73.4, 40)):
+		level.piece(piece, x, z, yaw, y)
+
+	write_knight(0, 0.4)
+	# The sealed hall, and the two flames of its door.
+	level.enemy("Minion", -5.4, 25.0, 150, "Hall", "Floor")
+	level.enemy("Minion", 5.2, 27.0, 210, "Hall", "Floor")
+	level.enemy("Minion", 0.8, 30.0, 180, "Hall", "Standing")
+	for x, flag in ((-2.4, "LampsLit"), (2.4, "GallerySeal")):
+		level.lamp(f"Seal{flag}", "Seal", x, 32.4, {"Flag": flag})
+
+	# The lamps burn in the order of the mourners (the candles) before them.
+	level.trigger("LampPlaque", "Plaque", -19.6, 27.0, [0.4, 0.9, 0.4], {"Text": "\"Light our lamps as we were laid to rest: the least mourned first.\""})
+	level.piece("column", -19.6, 27.0, solid=True)
+	for place_in_order, x, z in ((3, -30.4, 20.8), (1, -30.4, 30.4), (4, -24.6, 31.4), (2, -24.6, 19.8)):
+		level.lamp(f"Lamp{place_in_order}", "Lamp", x, z, {"Place": place_in_order})
+		for i in range(place_in_order):
+			level.piece("candle_lit", x + 0.95, z + (i - (place_in_order - 1) / 2) * 0.5)
+	level.enemy("Minion", -32.0, 26.0, 90, "Mourners", "Floor", WakesOn="LampsWrong")
+	level.enemy("Minion", -27.6, 25.6, 90, "Mourners", "Floor", WakesOn="LampsWrong")
+	level.enemy("Sentinel", -21.4, 23.0, 60, "Keepers", "Standing")
+
+	# The gallery: spikes on the way in, then bolts.
+	level.enemy("Archer", 40.0, 24.0, 270, "Gallery")
+	level.enemy("Archer", 39.0, 31.6, 240, "Gallery")
+	level.enemy("Minion", 33.6, 22.6, 270, "Gallery", "Floor")
+	level.lever("GalleryLever", 41.2, 28.0, 270, {"Flag": "GallerySeal", "Action": "Break the seal", "Hint": "A flame wakes at the sealed door."})
+	level.chest(36.0, 14.9, 0)
+	level.enemy("Minion", 38.6, 17.0, 300, "Nook", "Floor")
+	level.heart(32.4, 32.4)
+
+	# The ossuary: the first wave wakes when the gate falls, the second when the first is beaten.
+	level.enemy("Minion", -7.4, 53.0, 150, "Wave1", "Floor", WakesOn="OssuaryEntered")
+	level.enemy("Minion", 7.4, 53.0, 210, "Wave1", "Floor", WakesOn="OssuaryEntered")
+	level.enemy("Sentinel", 0, 57.0, 180, "Wave1", "Standing", WakesOn="OssuaryEntered")
+	level.enemy("Archer", -10.6, 59.0, 150, "Ossuary", "Floor", WakesOn="Wave1Dead")
+	level.enemy("Archer", 10.6, 59.0, 210, "Ossuary", "Floor", WakesOn="Wave1Dead")
+	level.enemy("Warrior", 0, 60.6, 180, "Ossuary", "Standing", WakesOn="Wave1Dead")
+	write_brazier(0, 72.4, "Ossuary")
+	level.heart(-1.0, 36.6)
+	level.heart(1.0, 64.0)
+
+	level.trigger("NoticeHall", "Notice", 0, 13.0, [1.6, 1, 0.8], {"Objective": "Break the two seals of the great door", "Checkpoint": True, "Rest": True})
+	level.trigger("NoticeSpikes", "Notice", 9.6, 24.0, [0.8, 1, 1.6], {"Hint": "The floor has teeth. Watch them, then run with the wave."})
+	level.trigger("NoticeGallery", "Notice", 29.6, 24.0, [1.6, 1, 1.0], {"Hint": "A raised shield stops bolts too.", "Checkpoint": True, "Rest": True}, yaw=90)
+	level.trigger("NoticeOssuary", "Notice", 0, 37.4, [1.6, 1, 0.8], {"Hint": "Beyond this door, bones lie too neatly.", "Objective": "Cross the ossuary", "Checkpoint": True, "Rest": True})
+	level.trigger("OssuaryTrap", "Notice", 0, 46.0, [6, 1, 1.0], {"Event": "Sprung", "Flag": "OssuaryEntered", "Again": True})
+	level.trigger("NoticeEmber", "Notice", 0, 67.0, [1.6, 1, 0.8], {"Objective": "Rekindle the second ember"})
+	level.trigger("NoticeEnd", "Notice", 0, 82.0, [1.6, 1, 1], {"Event": "LevelDone", "Objective": "Follow the sound of water"})
+	write_hud()
+	command("scene.save", path="Assets/Scenes/Crypt.bscene")
+
+
+def flooded_halls():
+	command("scene.new", name="FloodedHalls", empty=True)
+	entity("Game", Script={"Script": "Assets/Scripts/Game.lua", "Properties": {"Title": "The Flooded Halls", "Objective": "Find the drowned ember", "Farewell": "THE KEEP AWAITS"}})
+	write_light(1.0, 0.11)
+	level = Level([
+		"     .......          ",  # 14
+		"  .......... ...      ",  # 13  the winch room, the north hall and the key room
+		"  ..........x...      ",  # 12
+		"     .......          ",  # 11
+		"        .             ",  # 10
+		" oooo.......ooooo     ",  # 9   the cistern, the north bank and the drowned chapel
+		" ooooooooooooooooo>.. ",  # 8   the canal between the banks, and the way out
+		" oooooooooovooooo     ",  # 7
+		" v..........ooooo     ",  # 6   the gallery and the south bank
+		" ....   .             ",  # 5
+		"        .             ",  # 4
+		"      .....           ",  # 3
+		"      .....           ",  # 2   the ankle-deep hall
+		"      .....           ",  # 1
+		"        .             ",  # 0
+	], 8, ((0.55, 0.72, 1.0), (0.45, 0.65, 1.0), (0.08, 0.14, 0.5)), (44, 15))
+	level.door(0, 0, "N")
+	level.door(0, 3, "N")
+	level.door(0, 5, "N")
+	# The cistern and the chapel are cut off from the canal but for a door each, and from the banks above.
+	level.door(-4, 8, "E")
+	level.wall(-4, 7, "E")
+	level.wall(-4, 9, "E")
+	level.door(-4, 6, "E", "Sluice1", "It is barred from the other side.")
+	level.door(3, 8, "E", "Sluice2", "A drowned chapel lies behind this door. A winch must hold it shut.")
+	for row in (6, 7, 9):
+		level.wall(3, row, "E")
+	level.door(0, 9, "N")
+	level.door(0, 10, "N")
+	level.door(-4, 12, "E", "Key", "Locked. Someone in these halls keeps the key to the winch.")
+	level.wall(-4, 13, "E")
+	level.door(3, 12, "E")
+	level.door(8, 8, "E", "BrazierLit", "The ember is dark. The door stays shut.")
+	level.build()
+	level.spikes([0.0])
+
+	for column, row, side, shadows in ((0, 0, "E", False), (-2, 2, "W", True), (2, 2, "E", False), (0, 4, "W", False), (-3, 6, "S", False), (3, 6, "S", True), (-7, 9, "N", False), (-5, 9, "N", True), (-5, 5, "S", False),
+			(-2, 9, "N", False), (2, 9, "N", True), (-2, 14, "N", False), (2, 14, "N", True), (-2, 11, "S", False), (2, 11, "S", False), (-5, 13, "N", False), (6, 13, "N", False), (4, 9, "N", False), (8, 9, "N", True), (4, 6, "S", True), (8, 6, "S", False), (9, 8, "S", False), (11, 8, "N", False)):
+		level.torch(column, row, side, shadows)
+
+	for piece, x, y, z, yaw in (
+		("rubble_half", 8.8, 0, 5.0, 90), ("barrel_large", -8.8, 0, 12.6, 0), ("barrel_small_stack", 8.6, 0, 12.4, 0), ("pillar_decorated", -4, 0, 8, 0), ("pillar_decorated", 4, 0, 8, 0),
+		("rubble_large", -28.2, -4, 36.2, 0), ("pillar_decorated", -22, -4, 32, 0), ("keg", -16.6, 0, 19.6, 0),
+		("crates_stacked", -12.0, 0, 45.0, 0), ("pillar_decorated", -6, 0, 48, 0), ("pillar_decorated", 6, 0, 48, 0), ("pillar_decorated", -6, 0, 54, 0), ("pillar_decorated", 6, 0, 54, 0), ("box_stacked", 12.0, 0, 56.4, 0),
+		("shelves", 24.0, 0, 53.2, 180), ("barrel_small", 28.8, 0, 47.4, 0), ("shelves", -24.0, 0, 53.2, 180),
+		("pillar_decorated", 20, -4, 26, 0), ("pillar_decorated", 28, -4, 26, 0), ("pillar_decorated", 20, -4, 34, 0), ("pillar_decorated", 28, -4, 34, 0), ("rubble_half", 32.6, -4, 25.0, 0),
+	):
+		level.piece(piece, x, z, yaw, y, solid=True)
+	for piece, x, y, z, yaw in (("banner_thin_red", -4, 0, 57.4, 180), ("banner_thin_red", 4, 0, 57.4, 180), ("sword_shield_broken", 33.4, -1.6, 30, 270), ("candle_triple", 22.6, -4, 31.2, 0), ("candle_lit", 25.4, -4, 29.0, 0)):
+		level.piece(piece, x, z, yaw, y)
+
+	# The water over the sunken part, a puddle in the first hall, and the raft.
+	def water(name, x, y, z, width, depth, script=None):
+		entity(name, Transform=place(x, y, z, 0, [width, 0.02, depth]), Mesh={"Mesh": "builtin://Cube", "CastShadows": False},
+			Material={"AlbedoColor": [0.05, 0.2, 0.24, 0.72], "Roughness": 0.08, "NormalMap": "Assets/Textures/Ripples.png", "UVScale": [width / 9, depth / 9]}, **(script or {}))
+
+	water("Water", 4, -3.88, 30, 68, 16, {"Script": {"Script": "Assets/Scripts/Water.lua", "Properties": {"RaisedBy": "Sluice1", "LoweredBy": "Sluice2"}}})
+	water("Puddle", 0, 0.13, 8, 19.4, 11.4)
+	entity("Raft", Transform=place(0, -3.72, 30), RigidBody={"Type": "Kinematic"}, BoxCollider={"HalfExtents": [2, 0.14, 3.88], "Offset": [0, -0.14, 0]})
+	for i, z in enumerate((-1.94, 1.94)):
+		entity(f"RaftDeck{i + 1}", "Raft", Transform=place(0, -0.05, z, 0, [1, 1.4, 0.97]), Mesh={"Mesh": f"{DUNGEON}floor_wood_large_dark.glb"})
+
+	write_knight(0, 0)
+	level.enemy("Sentinel", 0.5, 10.0, 180, "Entry")
+	level.enemy("Minion", -6.0, 9.6, 150, "Entry", "Floor")
+	level.enemy("Minion", 6.4, 8.6, 210, "Entry", "Floor")
+	# The dry canal and the cistern.
+	level.enemy("Minion", 4.6, 31.4, 200, "Canal", "Floor", -4)
+	level.enemy("Minion", -7.6, 28.4, 90, "Canal", "Floor", -4)
+	level.enemy("Sentinel", -21.4, 28.4, 90, "Cistern", "", -4)
+	level.enemy("Minion", -25.0, 34.4, 120, "Cistern", "Floor", -4)
+	level.enemy("Archer", -20.0, 23.0, 0, "Gallery")
+	level.lever("SluiceLever", -21.6, 25.0, 180, {"Flag": "Sluice1", "Action": "Open the sluice", "Hint": "Water roars into the canal, and something wooden groans."})
+	level.heart(-27.4, 20.4)
+	# Across the water.
+	level.enemy("Sentinel", -2.6, 50.0, 180, "North")
+	level.enemy("Minion", 2.6, 50.0, 180, "North")
+	level.enemy("Archer", 0, 56.6, 180, "North")
+	level.heart(-10.4, 57.0)
+	level.enemy("Minion", 25.0, 48.4, 270, "Keep", "Standing")
+	level.enemy("Minion", 27.8, 51.8, 240, "Keep", "Floor")
+	level.key(28.4, 49.6)
+	level.enemy("Warrior", -21.0, 50.0, 90, "Winch", "Standing")
+	level.lever("WinchLever", -24.8, 50.0, 90, {"Flag": "Sluice2", "Action": "Turn the winch", "Hint": "The water drains. Below, a chapel door swings open."})
+	# The drowned chapel.
+	level.enemy("Sentinel", 21.6, 28.0, 270, "Drowned", "Standing", -4)
+	level.enemy("Sentinel", 21.6, 32.0, 270, "Drowned", "Standing", -4)
+	level.enemy("Archer", 31.0, 25.6, 270, "Chapel", "Floor", -4, WakesOn="DrownedDead")
+	level.enemy("Archer", 31.0, 34.6, 270, "Chapel", "Floor", -4, WakesOn="DrownedDead")
+	level.enemy("Warrior", 28.6, 30.0, 270, "Chapel", "Standing", -4, WakesOn="DrownedDead")
+	write_brazier(24.4, 30, "Chapel", -4)
+
+	level.trigger("NoticeEntry", "Notice", 0, 3.6, [1.6, 1, 0.8], {"Hint": "A sentinel's shield turns light blows. The third of a combo breaks through, and so does striking as it strikes."})
+	level.trigger("NoticeBank", "Notice", 0, 23.0, [1.6, 1, 0.8], {"Hint": "The canal lies dry. Stairs lead down on the right.", "Objective": "Find a way across the canal", "Checkpoint": True, "Rest": True})
+	level.trigger("NoticeCross", "Notice", 0, 36.6, [2.0, 1, 0.8], {"Objective": "Find what drowned the ember", "Checkpoint": True, "Rest": True})
+	level.trigger("NoticeNorth", "Notice", 0, 41.0, [1.6, 1, 0.8], {"Objective": "Find the winch, and the key to it"})
+	level.trigger("NoticeChapel", "Notice", 11.4, 32.0, [1.6, 1, 0.8], {"After": "Sluice2", "Objective": "Free the drowned ember", "Checkpoint": True, "Rest": True}, y=-4, yaw=90)
+	level.trigger("NoticeEnd", "Notice", 47.6, 32.0, [1, 1, 1.6], {"Event": "LevelDone", "Objective": "The keep lies above"})
+	write_hud()
+	command("scene.save", path="Assets/Scenes/FloodedHalls.bscene")
+
+
+def title():
+	command("scene.new", name="Title", empty=True)
+	entity("Title", Script={"Script": "Assets/Scripts/Title.lua"})
+	write_light(0.6, 0.06)
+	level = Level(["...", "...", "..."], 1)
+	level.build()
+	for piece, x, z, yaw in (("pillar_decorated", -3.4, 8.6, 0), ("pillar_decorated", 3.4, 8.6, 0), ("candle_triple", -1.3, 6.2, 0), ("candle_lit", 1.4, 6.0, 0), ("sword_shield_broken", 0, 9.4, 180)):
+		level.piece(piece, x, z, yaw, 2.4 if piece == "sword_shield_broken" else 0)
+	entity("Ember", Transform=place(0, 0, 7.0), Mesh={"Mesh": f"{DUNGEON}column.glb"})
+	entity("Fire", "Ember", Transform=place(0, 1.5, 0), ParticleEmitter=flame(0.3, 70, 0.7))
+	entity("Glow", "Ember", Transform=place(0, 2.4, 0), PointLight={"Color": [1.0, 0.55, 0.2], "Intensity": 55, "Radius": 16, "CastShadows": True}, Script={"Script": "Assets/Scripts/Torch.lua"})
+	entity("Camera", Transform={"Translation": [0, 2.3, -1.6], "Rotation": [-2, 180, 0]}, Camera={"FOV": 50, "Near": 0.1, "Far": 60, "Primary": True}, AudioListener={})
+	entity("Menu", UIRect={"AnchorMin": [0, 0], "AnchorMax": [1, 1], "Size": [0, 0]})
+	text("TitleText", "Menu", [0.5, 0], [0, 110], [1500, 180], 150, "Center", (1, 0.86, 0.6, 1), "EMBERFALL", "Cinzel")
+	for name, label, y, method in (("ContinueButton", "Continue", -330, "OnContinue"), ("NewButton", "New Game", -230, "OnNew"), ("QuitButton", "Quit", -130, "OnQuit")):
+		entity(name, "Menu", UIRect={"AnchorMin": [0.5, 1], "AnchorMax": [0.5, 1], "Pivot": [0.5, 1], "Position": [0, y], "Size": [420, 80]}, UIImage={"Color": [0.5, 0.2, 0.08, 0.9]},
+			UIButton={"NormalTint": [0.2, 0.3, 0.6, 0.9], "HighlightTint": [1, 1, 1, 1], "PressedTint": [0.7, 0.7, 0.7, 1], "Target": "Title", "OnClick": method},
+			UIText={"Text": label, "Font": "Assets/Fonts/AlegreyaSans-Medium.ttf", "FontSize": 44, "HorizontalAlign": "Center", "VerticalAlign": "Middle", "Color": [0.96, 0.9, 0.8, 1]})
+	command("scene.save", path="Assets/Scenes/Title.bscene")
 
 
 def main():
@@ -414,9 +790,12 @@ def main():
 	write_graphs()
 	write_prefabs()
 	gatehouse()
+	crypt()
+	flooded_halls()
+	title()
 	# A fine step: nothing smooths motion between physics steps, so at 60 the knight stutters on a 120 Hz display.
 	command("project.set", fixedTimestep=1 / 240)
-	command("project.set", startScene="Assets/Scenes/Gatehouse.bscene")
+	command("project.set", startScene="Assets/Scenes/Title.bscene")
 	lines = ",\n".join("\t" + json.dumps(request) for request in requests)
 	(ROOT / "build_scene.json").write_text(f"[\n{lines}\n]\n", encoding="utf-8")
 	print(f"{len(requests)} requests")

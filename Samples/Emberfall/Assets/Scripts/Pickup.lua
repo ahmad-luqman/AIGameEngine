@@ -1,6 +1,7 @@
 -- Something lying around that the knight takes by walking into it: a "Key", or a "Heart" that heals (and waits while the
 -- knight is unhurt).
 local World = require("Assets.Scripts.Lib.World")
+local Save = require("Assets.Scripts.Lib.Save")
 local Pickup = {}
 
 Pickup.Properties = {
@@ -11,6 +12,7 @@ Pickup.Properties = {
 function Pickup:OnCreate()
 	if self.Kind ~= "Key" and self.Kind ~= "Heart" then error("Pickup: unknown Kind '" .. tostring(self.Kind) .. "'") end
 	self.Base = self.Entity.Translation
+	if Save.Get(self.Entity.Name) then self.Entity:Destroy() end
 end
 
 function Pickup:OnUpdate()
@@ -29,6 +31,7 @@ function Pickup:OnUpdate()
 		return
 	end
 	self.Touching = nil
+	Save.Mark(self.Entity.Name)
 	self.Entity:Destroy()
 end
 

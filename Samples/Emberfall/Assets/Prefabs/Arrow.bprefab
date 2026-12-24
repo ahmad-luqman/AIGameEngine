@@ -1,0 +1,81 @@
+{
+	"Entities": [
+		{
+			"Components": {
+				"PointLight": {
+					"CastShadows": false,
+					"Color": [
+						1.0,
+						0.699999988079071,
+						0.4000000059604645
+					],
+					"Intensity": 2.0,
+					"Radius": 3.0,
+					"ShadowSoftness": 1.0
+				},
+				"Script": {
+					"Properties": {},
+					"Script": {
+						"Path": "Assets/Scripts/Arrow.lua",
+						"UUID": "3354470008874208018"
+					}
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 10347623753810490137,
+			"Name": "Arrow",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Weapons/Skeleton_Arrow.glb",
+						"UUID": "9798724708748379837"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						-90.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.2999999523162842,
+						1.2999999523162842,
+						1.2999999523162842
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 10938154000638111396,
+			"Name": "Bolt",
+			"Parent": 10347623753810490137
+		}
+	],
+	"Format": "SuevitePrefab",
+	"Version": 4
+}

@@ -11,6 +11,9 @@ World.MaxAttackers = 2
 World.Interactables = {}
 World.Enemies = {}
 World.Attackers = {}
+World.Arrows = {}
+-- The height of the water's surface, in a level that has any (Water.lua).
+World.Water = nil
 
 function World.Flat(v)
 	return Vec3(v.x, 0, v.z)

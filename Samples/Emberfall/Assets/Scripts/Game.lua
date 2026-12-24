@@ -1,9 +1,12 @@
--- Runs a level: the HUD, what the knight carries, the checkpoint, and dying and coming back.
+-- Runs a level: the HUD, what the knight carries, the checkpoint, dying and coming back, and the way to the Next level.
+local Save = require("Assets.Scripts.Lib.Save")
 local Game = {}
 
 Game.Properties = {
 	Title = "The Gatehouse",
-	Objective = "Find a way through the gatehouse"
+	Objective = "Find a way through the gatehouse",
+	Next = "",
+	Farewell = "TO BE CONTINUED"
 }
 
 local BarWidth = 420
@@ -20,20 +23,23 @@ function Game:OnCreate()
 	self.ObjectiveText, self.PromptText, self.HintText = Need("ObjectiveText"), Need("PromptText"), Need("HintText")
 	self.BannerText, self.KeyIcon, self.Fade, self.Marker = Need("BannerText"), Need("KeyText"), Need("Fade"), Need("LockMarker")
 	self.Checkpoint = { Position = self.Knight.WorldPosition, Yaw = 0 }
-	Events.On("Checkpoint", function(position, yaw) self.Checkpoint = { Position = position, Yaw = yaw } end)
-	-- Read by the gameplay test.
-	self.Keys, self.Deaths, self.Embers = 0, 0, 0
+	Events.On("Checkpoint", function(position, yaw) self:Reach(position, yaw) end)
+	-- Keys, Deaths and Embers are kept in it.
+	self.Run = Save.Current()
 	self.Finished = false
 	self.HintTime, self.BannerTime, self.FadeAlpha = 0, 0, 1
 	self.Shown = {}
 	Events.On("KeyTaken", function()
-		self.Keys = self.Keys + 1
+		self.Run.Keys = self.Run.Keys + 1
 		self:Hint("You found a key.")
 	end)
-	Events.On("Hint", function(text) self:Hint(text) end)
-	Events.On("Objective", function(text) self.Objective = text end)
-	Events.On("BrazierLit", function(position, yaw)
-		self.Embers = self.Embers + 1
+	Events.On("Hint", function(text, seconds) self:Hint(text, seconds) end)
+	Events.On("Objective", function(text)
+		self.Objective = text
+		self.Run.Objective = text
+	end)
+	Events.On("Rekindled", function(position, yaw)
+		self.Run.Embers = self.Run.Embers + 1
 		self:Banner("EMBER REKINDLED")
 		self:Rest(position, yaw)
 	end)
@@ -42,7 +48,8 @@ function Game:OnCreate()
 	Events.On("LevelDone", function()
 		if self.Finished then return end
 		self.Finished = true
-		self:Banner("THE CRYPT LIES BELOW")
+		self:Banner(self.Farewell)
+		if self.Next ~= "" then self:StartCoroutine(self.GoOn, self) end
 	end)
 	self:Banner(string.upper(self.Title))
 	Audio.SetReverb({ RoomSize = 0.75, Damping = 0.45, Width = 1.0 })
@@ -50,13 +57,13 @@ end
 
 -- Uses up a key if there is one.
 function Game:TakeKey()
-	if self.Keys <= 0 then return false end
-	self.Keys = self.Keys - 1
+	if self.Run.Keys <= 0 then return false end
+	self.Run.Keys = self.Run.Keys - 1
 	return true
 end
 
-function Game:Hint(text)
-	self.HintTime = 5
+function Game:Hint(text, seconds)
+	self.HintTime = seconds or 5
 	self:Show(self.HintText, text)
 end
 
@@ -65,14 +72,45 @@ function Game:Banner(text)
 	self:Show(self.BannerText, text)
 end
 
-function Game:Rest(position, yaw)
+-- Where to come back to, now and in a continued game.
+function Game:Reach(position, yaw)
 	self.Checkpoint = { Position = position, Yaw = yaw }
+	self.Run.Place = { position.x, position.y, position.z, yaw }
+	Save.Write()
+end
+
+function Game:Rest(position, yaw)
 	local knight = self.Knight:GetScript()
 	knight.Health, knight.Stamina, knight.Flasks = knight.MaxHealth, knight.MaxStamina, knight.MaxFlasks
+	self:Reach(position, yaw)
+end
+
+-- The first frame, when every script is there: puts the knight where the run left it.
+function Game:Begin(knight)
+	self.Begun = true
+	knight.MaxFlasks = knight.MaxFlasks + self.Run.ExtraFlasks
+	knight.Flasks = knight.MaxFlasks
+	self.Objective = self.Run.Objective or self.Objective
+	local place = self.Run.Place
+	if place then
+		self.Checkpoint = { Position = Vec3(place[1], place[2], place[3]), Yaw = place[4] }
+		knight:Revive(self.Checkpoint.Position, self.Checkpoint.Yaw)
+		Events.Emit("PlayerPlaced")
+	else
+		self:Reach(self.Checkpoint.Position, self.Checkpoint.Yaw)
+	end
+end
+
+function Game:GoOn()
+	Wait(1.6)
+	self.Fading = 1
+	Wait(0.9)
+	self.Run.Objective = nil
+	Save.Enter(self.Next)
 end
 
 function Game:ComeBack()
-	self.Deaths = self.Deaths + 1
+	self.Run.Deaths = self.Run.Deaths + 1
 	self:Banner("YOU FELL")
 	Wait(1.8)
 	self.Fading = 1
@@ -96,10 +134,11 @@ end
 function Game:OnUpdate(dt)
 	local knight = self.Knight:GetScript()
 	if not knight then return end
+	if not self.Begun then self:Begin(knight) end
 	Bar(self.HealthFill, knight.Health / knight.MaxHealth, 22)
 	Bar(self.StaminaFill, knight.Stamina / knight.MaxStamina, 12)
 	self:Show(self.FlaskText, "Flasks " .. math.floor(knight.Flasks))
-	self:Show(self.KeyIcon, self.Keys > 0 and "Key x" .. self.Keys or "")
+	self:Show(self.KeyIcon, self.Run.Keys > 0 and "Key x" .. math.floor(self.Run.Keys) or "")
 	self:Show(self.ObjectiveText, self.Objective)
 	self:Show(self.PromptText, knight.Near and not knight.Action and "[E]  " .. knight.Near:Prompt() or "")
 	if self.HintTime > 0 then
