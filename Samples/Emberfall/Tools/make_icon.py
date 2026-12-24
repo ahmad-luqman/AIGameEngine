@@ -8,6 +8,7 @@
 
 The render differs a little between GPUs, so the icon is committed and made again only to change it."""
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -32,7 +33,9 @@ with tempfile.TemporaryDirectory() as folder:
 		("play.step", {"frames": 40}),
 		("render.screenshot", {"path": str(shot), "width": SIZE, "height": SIZE}),
 	)]))
-	subprocess.run([sys.argv[1], "--project", str(PROJECT), "--no-save", "batch", str(batch)], check=True, stdout=subprocess.DEVNULL)
+	# The ending puts the finished saved game away: not the one of whoever runs this.
+	environment = {**os.environ, "SUEVITE_USER_DATA_DIR": folder}
+	subprocess.run([sys.argv[1], "--project", str(PROJECT), "--no-save", "batch", str(batch)], check=True, stdout=subprocess.DEVNULL, env=environment)
 	picture = Image.open(shot).convert("RGB")
 
 # A rounded plate with a margin, as desktop icons have, drawn large and scaled down for smooth edges.
