@@ -385,7 +385,7 @@ def gatehouse():
 	level.trigger("NoticeMove", "Notice", 0, 4.6, [2, 1, 1], {"Hint": "WASD or left stick to move, mouse or right stick to look. The doorway ahead leads into the gatehouse."})
 	level.trigger("NoticeFight", "Notice", 0, 10.6, [1.6, 1, 0.8], {"Hint": "Left click or RB strikes: three in a row hit hardest. Right click or LB raises the shield. Shift or B dodges."})
 	level.trigger("NoticeHall", "Notice", 0, 19.2, [1.6, 1, 0.8], {"Hint": "Tab or the right stick button locks on to an enemy. R or X drinks from a flask.", "Objective": "Find the key to the ember hall"})
-	level.trigger("NoticeEmber", "Notice", 0, 43.0, [1.6, 1, 0.8], {"Hint": "A dead ember, and those who guard it.", "Objective": "Defeat the guards and rekindle the ember"})
+	level.trigger("NoticeEmber", "Notice", 0, 43.0, [1.6, 1, 0.8], {"Hint": "A dead ember, and those who guard it.", "Objective": "Defeat the guards and rekindle the ember", "Checkpoint": True})
 	level.trigger("NoticeEnd", "Notice", 0, 65.5, [1.6, 1, 1], {"Event": "LevelDone", "Objective": "To be continued below"})
 	write_hud()
 	command("scene.save", path="Assets/Scenes/Gatehouse.bscene")
