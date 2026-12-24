@@ -1,7 +1,9 @@
--- A skeleton: sleeps until someone comes near, then hunts, circles and strikes. Minions and warriors differ in the
--- numbers and blows of Kinds. There is no pathfinding: it steers around what its feelers touch, and gives up beyond
+-- A skeleton: sleeps until someone comes near, then hunts, circles and strikes. What sets the kinds apart
+-- is in Kinds: sentinels hold a shield before them, archers keep away and shoot. There is no pathfinding: it
+-- steers around what its feelers touch, and gives up beyond
 -- its Leash, so a room should not hide the player behind a dead end.
 local World = require("Assets.Scripts.Lib.World")
+local Save = require("Assets.Scripts.Lib.Save")
 local Skeleton = {}
 
 Skeleton.Properties = {
@@ -12,6 +14,8 @@ Skeleton.Properties = {
 	Group = "",
 	Sight = 11.0,
 	WakeRadius = 6.0,
+	-- A flag that wakes it, for those who lie in wait: until then nobody who walks past does.
+	WakesOn = "",
 	Leash = 22.0
 }
 
@@ -32,6 +36,19 @@ local Kinds = {
 			{ State = "HeavyChop", Aim = 0.50, Windup = 0.76, End = 1.60, Damage = 28, Arc = 80 },
 			{ State = "HeavySlice", Aim = 0.22, Windup = 0.50, End = 1.10, Damage = 20, Arc = 150, Rate = 0.8 }
 		}
+	},
+	-- Its shield stops light blows from ahead, except while it strikes; a combo's last blow (Break) gets through.
+	Sentinel = {
+		Health = 84, Poise = 20, Speed = 2.7, Range = 2.3, Rest = 1.0, Weight = 1, Shield = true, Break = 28,
+		Blows = {
+			{ State = "Chop", Aim = 0.35, Windup = 0.59, End = 1.20, Damage = 18, Arc = 80, Rate = 0.9 },
+			{ State = "Slice", Aim = 0.15, Windup = 0.40, End = 1.10, Damage = 14, Arc = 120, Rate = 0.7 }
+		}
+	},
+	-- Steps back when the player is nearer than Near, comes closer when farther than Far, and shoots in between.
+	Archer = {
+		Health = 42, Poise = 0, Speed = 2.8, Range = 13, Rest = 1.7, Weight = 0, Near = 4.5, Far = 11,
+		Shot = { State = "Shoot", Aim = 0.75, Windup = 0.9, End = 1.7, Damage = 14 }
 	}
 }
 local Committed = 20
@@ -45,7 +62,13 @@ function Skeleton:OnCreate()
 	self.Home = self.Entity.WorldPosition
 	self.HomeYaw = World.YawOf(self.Entity.Rotation * Vec3(0, 0, 1))
 	self.HitIndex = 1
+	if Save.Get(self.Entity.Name) then
+		self.Dead = true
+		self.Entity:Destroy()
+		return
+	end
 	World.Enemies[self.Entity.ID] = self
+	Events.On("Flag", function(flag) if flag == self.WakesOn then self:Wake() end end)
 	Events.On("Alert", function(group, except)
 		if group == self.Group and group ~= "" and except ~= self.Entity.ID then self:Wake() end
 	end)
@@ -68,14 +91,23 @@ function Skeleton:ReturnHome()
 	self.Hurt = 0
 	self.Velocity = Vec3(0, 0, 0)
 	self.Rest = 0
+	self:Shield(false)
 	self.Side = Math.Random() < 0.5 and -1 or 1
 	self:SetState(self.Sleep ~= "" and "Dormant" or "Guard")
 	self.Entity:SetAnimationParameter("SleepFloor", self.Sleep == "Floor")
 	self.Entity:SetAnimationParameter("SleepStanding", self.Sleep == "Standing")
 end
 
+-- Raises or lowers the shield of those who have one.
+function Skeleton:Shield(up)
+	if not self.Stats.Shield or self.Shielded == up then return end
+	self.Shielded = up
+	self.Entity:SetAnimationLayerWeight("Shield", up and 1 or 0, 0.15)
+end
+
 function Skeleton:SetState(state, trigger, rate)
 	self.State = state
+	self:Shield(state == "Hunt")
 	self.Time = 0
 	self.Entity:SetAnimationParameter("Busy", state == "Attack" or state == "Stagger")
 	self.Entity:SetComponent("Animator", { Speed = rate or 1.0 })
@@ -104,6 +136,12 @@ end
 function Skeleton:TakeHit(blow)
 	if self.Dead then return nil end
 	if self.State == "Dormant" or self.State == "Guard" then self:Wake() end
+	local from = World.Flat(blow.From - self.Entity.WorldPosition)
+	local ahead = from:Length() > 1e-3 and from:Normalized():Dot(World.Facing(self.Yaw)) > 0.3
+	if self.Shielded and ahead and not blow.Unblockable and blow.Poise < self.Stats.Break then
+		World.Sound("metalPot1", self.Entity.WorldPosition, 0.6)
+		return "Blocked"
+	end
 	self.Health = self.Health - blow.Damage
 	self.Hurt = self.Hurt + blow.Poise
 	local away = World.Flat(self.Entity.WorldPosition - blow.From)
@@ -125,6 +163,7 @@ end
 
 function Skeleton:Die()
 	self.Dead = true
+	Save.Mark(self.Entity.Name)
 	World.DropToken(self.Entity.ID)
 	self:SetState("Dead")
 	self.Entity:SetAnimationParameter("Dead", true)
@@ -133,18 +172,23 @@ function Skeleton:Die()
 	self.Entity:RemoveComponent("CharacterController")
 	self.Entity:RemoveComponent("CapsuleCollider")
 	World.Sound("slam_03", self.Entity.WorldPosition, 0.7)
-	Events.Emit("EnemyDied", self.Group)
+	if self.Group ~= "" and World.CountAlive(self.Group) == 0 then Save.Raise(self.Group .. "Dead") end
 end
 
--- The way to go when `wish` is where the skeleton wants to: the first of the feelers nearest to it that is free.
+-- The way to go when `wish` is where the skeleton wants to: the first of the feelers nearest to it that is free
+-- and has ground, or nil when it would walk off a ledge.
 function Skeleton:Steer(wish)
 	local origin = self.Entity.WorldPosition + Up
 	local heading = World.YawOf(wish)
 	for _, turn in ipairs({ 0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6 }) do
 		local way = World.Facing(heading + turn * self.Side)
-		if not Physics.SphereCast(origin, 0.45, way, 1.4, { Layers = { "Default" } }) then return way end
+		if not Physics.SphereCast(origin, 0.45, way, 1.4, { Layers = { "Default" } }) and self:HasGround(origin, way) then return way end
 	end
-	return wish
+	return self:HasGround(origin, wish) and wish or nil
+end
+
+function Skeleton:HasGround(origin, way)
+	return Physics.Raycast(origin + way * 1.1, Up * -1, 2.6, { Layers = { "Default" } }) ~= nil
 end
 
 -- Skeletons in the way push this one aside, so a pack spreads out.
@@ -162,7 +206,14 @@ function Skeleton:Spread()
 end
 
 function Skeleton:GoTo(direction, speed, face, dt)
-	local way = self:Steer(direction) + self:Spread()
+	local way = self:Steer(direction)
+	if not way then
+		-- At a ledge: stand and watch.
+		self.Velocity = Vec3(0, 0, 0)
+		self.Yaw = self.Yaw + World.Turn(self.Yaw, World.YawOf(face or direction)) * World.Ease(8, dt)
+		return
+	end
+	way = way + self:Spread()
 	way = way:Length() > 1e-3 and way:Normalized() or direction
 	self.Velocity = self.Velocity + (way * speed - self.Velocity) * World.Ease(8, dt)
 	self.Yaw = self.Yaw + World.Turn(self.Yaw, World.YawOf(face or way)) * World.Ease(8, dt)
@@ -173,6 +224,10 @@ function Skeleton:UpdateHunt(player, way, distance, dt)
 	self.Rest = self.Rest - dt
 	if player.Dead or World.Flat(self.Entity.WorldPosition - self.Home):Length() > self.Leash then
 		self:SetState("Return")
+		return
+	end
+	if stats.Shot then
+		self:UpdateArcher(way, distance, dt)
 		return
 	end
 	local ready = self.Rest <= 0
@@ -190,6 +245,33 @@ function Skeleton:UpdateHunt(player, way, distance, dt)
 	end
 end
 
+function Skeleton:UpdateArcher(way, distance, dt)
+	local stats = self.Stats
+	local eye = self.Entity.WorldPosition + Up * 1.3
+	local sees = distance <= stats.Range and not World.Blocked(eye, self.Player.Entity.WorldPosition + Up)
+	if sees and self.Rest <= 0 then
+		self.Blow, self.Struck = stats.Shot, false
+		self:SetState("Attack", stats.Shot.State)
+	elseif not sees or distance > stats.Far then
+		self:GoTo(way, stats.Speed, nil, dt)
+	elseif distance < stats.Near then
+		self:GoTo(way * -1, stats.Speed, way, dt)
+	else
+		self:GoTo(Vec3(way.z, 0, -way.x) * self.Side, stats.Speed * 0.4, way, dt)
+	end
+end
+
+function Skeleton:Shoot()
+	local from = self.Entity.WorldPosition + Up * 1.2 + World.Facing(self.Yaw) * 0.8
+	-- Straight at where the player is now: whoever keeps moving sideways is missed.
+	local way = self.Player.Entity.WorldPosition + Up * 1.0 - from
+	local flat = World.Flat(way):Length()
+	local aim = World.Facing(self.Yaw) * math.max(flat, 0.1) + Vec3(0, way.y, 0)
+	local arrow = Scene.Instantiate("Assets/Prefabs/Arrow.bprefab", from)
+	arrow:GetScript():Fly(aim, self.Blow.Damage)
+	World.Sound("shot_01", from, 0.5)
+end
+
 function Skeleton:UpdateAttack(player, way, dt)
 	local blow = self.Blow
 	local time = self.Time * (blow.Rate or 1)
@@ -197,7 +279,10 @@ function Skeleton:UpdateAttack(player, way, dt)
 	if time < blow.Aim then
 		self.Yaw = self.Yaw + World.Turn(self.Yaw, World.YawOf(way)) * World.Ease(10, dt)
 	elseif time < blow.Windup then
-		self.Velocity = World.Facing(self.Yaw) * 1.8
+		self.Velocity = World.Facing(self.Yaw) * (self.Stats.Shot and 0 or 1.8)
+	elseif not self.Struck and self.Stats.Shot then
+		self.Struck = true
+		self:Shoot()
 	elseif not self.Struck then
 		self.Struck = true
 		World.Sound("knifeSlice2", self.Entity.WorldPosition, 0.5)
@@ -227,6 +312,8 @@ function Skeleton:OnUpdate(dt)
 	if self.State == "Dormant" or self.State == "Guard" then
 		self.Velocity = Vec3(0, 0, 0)
 		local range = self.State == "Dormant" and self.WakeRadius or self.Sight
+		-- After a fall those who lay in wait are up again as soon as the player is back.
+		if self.WakesOn ~= "" then range = Save.Get(self.WakesOn) and 14 or 0 end
 		if not self.Player.Dead and distance <= range and not World.Blocked(position + Up, self.Player.Entity.WorldPosition + Up) then self:Wake() end
 	elseif self.State == "Rise" then
 		self.Velocity = Vec3(0, 0, 0)

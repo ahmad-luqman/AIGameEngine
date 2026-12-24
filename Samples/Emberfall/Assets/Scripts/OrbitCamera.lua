@@ -33,6 +33,8 @@ function OrbitCamera:OnCreate()
 	self.Clock = 0
 	Events.On("Shake", function(amount) self.Shake = math.min(1, self.Shake + amount) end)
 	Events.On("PlayerRevived", function() self:Snap() end)
+	Events.On("PlayerPlaced", function() self:Snap() end)
+	Events.On("PlayerSwept", function() self:Snap() end)
 	Input.SetCursorMode("Locked")
 	self:Snap()
 end

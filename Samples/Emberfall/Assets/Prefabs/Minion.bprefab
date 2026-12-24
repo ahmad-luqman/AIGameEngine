@@ -89,7 +89,7 @@
 					"Layer": "Enemy",
 					"Mass": 70.0,
 					"MaxStrength": 100.0,
-					"SlopeLimit": 45.0,
+					"SlopeLimit": 50.0,
 					"StepHeight": 0.3499999940395355
 				},
 				"Script": {

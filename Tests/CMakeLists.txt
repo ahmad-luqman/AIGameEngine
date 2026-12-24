@@ -482,10 +482,19 @@ add_test(NAME SamplePlatformer
 # tags and scores sent by RPC; see Samples/Arena/README.md.
 add_test(NAME SampleArena
 	COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/Arena" batch "${PROJECT_SOURCE_DIR}/Samples/Arena/test_game.json")
-# Emberfall, the engine's one real game: its controls through real input, then a bot that plays the level by the game's own
+# Emberfall, the engine's one real game: its controls through real input, then a bot that plays the levels by the game's own
 # rules; see Samples/Emberfall/README.md.
+# One test per level, which run side by side; each saves its game in a directory of its own.
+set(sueviteEmberfallTests SampleEmberfall SampleEmberfallCrypt SampleEmberfallFloodedHalls)
 add_test(NAME SampleEmberfall
-	COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/Emberfall" batch "${PROJECT_SOURCE_DIR}/Samples/Emberfall/test_game.json")
+	COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/Emberfall" --no-save batch "${PROJECT_SOURCE_DIR}/Samples/Emberfall/test_game.json")
+add_test(NAME SampleEmberfallCrypt
+	COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/Emberfall" --no-save batch "${PROJECT_SOURCE_DIR}/Samples/Emberfall/test_crypt.json")
+add_test(NAME SampleEmberfallFloodedHalls
+	COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/Emberfall" --no-save batch "${PROJECT_SOURCE_DIR}/Samples/Emberfall/test_flooded_halls.json")
+foreach(emberfallTest IN LISTS sueviteEmberfallTests)
+	set_tests_properties(${emberfallTest} PROPERTIES ENVIRONMENT "SUEVITE_USER_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/${emberfallTest}UserData")
+endforeach()
 # Determinism: a recorded session must replay to the identical state (same machine), and the committed
 # replay must end on the same board on every platform (Samples/Tetris/test_replay.json).
 add_test(NAME SampleTetrisReplay
@@ -498,9 +507,9 @@ add_test(NAME PhysicsDeterminism
 
 # Labels let CI jobs pick test groups (ctest -L gpu, ctest -LE "gpu|format").
 set_tests_properties(${sueviteUnitTests} PROPERTIES LABELS unit)
-set(sueviteIntegrationTests FeatureTest SampleTetris SampleTetrisReplay SampleJoints SampleMarbleRun SampleBreakout SampleFirstPerson SampleMovementDemo SamplePlatformer SampleArena SampleEmberfall PhysicsDeterminism)
+set(sueviteIntegrationTests FeatureTest SampleTetris SampleTetrisReplay SampleJoints SampleMarbleRun SampleBreakout SampleFirstPerson SampleMovementDemo SamplePlatformer SampleArena ${sueviteEmberfallTests} PhysicsDeterminism)
 set_tests_properties(${sueviteIntegrationTests} PROPERTIES LABELS integration)
-set_tests_properties(SampleEmberfall PROPERTIES COST 70)
+set_tests_properties(${sueviteEmberfallTests} PROPERTIES COST 100)
 if(TEST CodeFormat)
 	set_tests_properties(CodeFormat CheckFormatBatches CheckFormatVersion PROPERTIES LABELS format)
 endif()

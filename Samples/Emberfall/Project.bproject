@@ -31,8 +31,8 @@
 	"ScriptInstructionLimit": 2000000000,
 	"ShadowQuality": "High",
 	"StartScene": {
-		"Path": "Assets/Scenes/Gatehouse.bscene",
-		"UUID": "12986545970637605540"
+		"Path": "Assets/Scenes/Title.bscene",
+		"UUID": "15724532481833713047"
 	},
 	"TargetFrameRate": 60.0,
 	"VSync": true,

@@ -7,13 +7,16 @@ The packs are not in the repository. This script takes only what the game uses:
 - characters keep the clips named below (each file ships 76 to 95), without the rig's control bones' channels;
 - every model of a pack shares that pack's one texture as a file, where the originals embed a copy each;
 - weapons and props become .glb files next to the rest.
+It also computes the one texture that is in no pack: the ripples of the water.
 Running it again on the same packs writes the same bytes."""
 
 import json
+import math
 import pathlib
 import shutil
 import struct
 import sys
+import zlib
 
 ASSETS = pathlib.Path(__file__).resolve().parent.parent / "Assets"
 HERO_CLIPS = """Idle Walking_A Walking_Backwards Running_A Running_Strafe_Left Running_Strafe_Right Jump_Start Jump_Idle Jump_Land
@@ -23,22 +26,24 @@ FOE_CLIPS = """Idle Idle_Combat Walking_D_Skeletons Running_A Running_C Running_
 1H_Melee_Attack_Chop 1H_Melee_Attack_Slice_Horizontal 2H_Melee_Attack_Chop 2H_Melee_Attack_Slice Hit_A Hit_B Block_Hit
 Skeletons_Awaken_Floor Skeletons_Inactive_Floor_Pose Skeletons_Awaken_Standing Skeleton_Inactive_Standing_Pose
 Spawn_Ground_Skeletons Death_C_Skeletons Taunt""".split()
+GUARD_CLIPS = [*FOE_CLIPS, "Blocking"]
+ARCHER_CLIPS = [clip for clip in FOE_CLIPS if not clip.startswith(("1H_", "2H_", "Spawn", "Taunt"))] + ["2H_Ranged_Shoot", "2H_Ranged_Aiming"]
 CHARACTERS = {
 	"KayKit-Character-Pack-Adventures-1.0": {"Knight": HERO_CLIPS},
-	"KayKit-Character-Pack-Skeletons-1.0": {"Skeleton_Minion": FOE_CLIPS, "Skeleton_Warrior": FOE_CLIPS},
+	"KayKit-Character-Pack-Skeletons-1.0": {"Skeleton_Minion": FOE_CLIPS, "Skeleton_Warrior": GUARD_CLIPS, "Skeleton_Rogue": ARCHER_CLIPS},
 }
-WEAPONS = {"KayKit-Character-Pack-Skeletons-1.0": ["Skeleton_Blade", "Skeleton_Axe", "Skeleton_Shield_Small_A"]}
+WEAPONS = {"KayKit-Character-Pack-Skeletons-1.0": ["Skeleton_Blade", "Skeleton_Axe", "Skeleton_Shield_Small_A", "Skeleton_Shield_Large_A", "Skeleton_Crossbow", "Skeleton_Arrow"]}
 DUNGEON = """wall wall_arched wall_broken wall_cracked wall_corner wall_doorway wall_gated wall_half wall_pillar wall_shelves
 wall_endcap wall_window_closed wall_archedwindow_gated floor_tile_large floor_tile_large_rocks floor_tile_small_broken_A
-floor_tile_small_weeds_A floor_dirt_large floor_dirt_large_rocky floor_tile_big_grate torch_mounted torch_lit pillar pillar_decorated column
+floor_tile_small_weeds_A floor_dirt_large floor_dirt_large_rocky floor_tile_big_grate floor_tile_big_spikes floor_wood_large_dark stairs_narrow torch_mounted torch_lit pillar pillar_decorated column
 barrel_large barrel_small barrel_small_stack box_large box_small box_stacked crates_stacked keg rubble_half rubble_large
 banner_red banner_patternA_red banner_thin_red banner_shield_red table_long table_long_broken table_long_decorated_A table_medium_broken chair stool
 trunk_large_A chest key keyring_hanging sword_shield sword_shield_broken shelf_small_candles candle_lit candle_triple stairs_wide barrier barrier_column
 bed_floor shelves bottle_A_brown plate_stack coin_stack_small""".split()
 SOUNDS = {
 	"RPGsounds_Kenney": """footstep00 footstep01 footstep02 footstep03 knifeSlice knifeSlice2 drawKnife1 metalClick metalLatch metalPot1
-metalPot2 metalPot3 chop doorOpen_1 creak1 cloth1 cloth2 handleSmallLeather""".split(),
-	"100-CC0-SFX_0": "hit_01 hit_02 slam_01 slam_03 gong_01 key_open_01 wooden_01 bell_01".split(),
+metalPot2 metalPot3 chop doorOpen_1 creak1 cloth1 cloth2 handleSmallLeather bookFlip1""".split(),
+	"100-CC0-SFX_0": "hit_01 hit_02 slam_01 slam_03 gong_01 key_open_01 wooden_01 bell_01 shot_01 splash_01 splash_02 switch_01".split(),
 }
 
 
@@ -130,6 +135,25 @@ def find(root, pattern):
 	return matches[0]
 
 
+def write_ripples(path, size=256):
+	"""A normal map of crossing waves that repeats without a seam: every wave fits the tile a whole number of times."""
+	waves = [(3, 1, 0.9, 0.3), (-2, 3, 0.8, 1.9), (5, -4, 0.45, 4.1), (1, 7, 0.35, 2.2), (-8, 3, 0.25, 5.3), (9, 8, 0.16, 0.8)]
+	rows = bytearray()
+	for y in range(size):
+		rows.append(0)
+		for x in range(size):
+			dx = dy = 0.0
+			for kx, ky, height, phase in waves:
+				slope = height * math.cos(2 * math.pi * (kx * x + ky * y) / size + phase)
+				dx += slope * kx
+				dy += slope * ky
+			dx, dy = dx * -0.045, dy * -0.045
+			length = math.sqrt(dx * dx + dy * dy + 1)
+			rows += bytes(round((c / length * 0.5 + 0.5) * 255) for c in (dx, dy, 1.0))
+	chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+	path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + chunk(b"IEND", b""))
+
+
 def main():
 	if len(sys.argv) != 2:
 		sys.exit(__doc__)
@@ -149,6 +173,7 @@ def main():
 		written.add(target)
 		return f"../../Textures/{name}.png"
 
+	write_ripples(textures / "Ripples.png")
 	written = set()
 	for pack, characters in CHARACTERS.items():
 		for name, clips in characters.items():

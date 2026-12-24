@@ -1,0 +1,345 @@
+{
+	"Entities": [
+		{
+			"Components": {
+				"Animator": {
+					"BlendSpaces": [
+						{
+							"Name": "Locomotion",
+							"Samples": [
+								{
+									"Clip": "Idle_Combat",
+									"Speed": 0.0,
+									"X": 0.0,
+									"Y": 0.0
+								},
+								{
+									"Clip": "Walking_D_Skeletons",
+									"Speed": 0.75,
+									"X": 0.0,
+									"Y": 0.30000001192092896
+								},
+								{
+									"Clip": "Running_A",
+									"Speed": 3.4000000953674316,
+									"X": 0.0,
+									"Y": 1.0
+								},
+								{
+									"Clip": "Running_Strafe_Left",
+									"Speed": 3.4000000953674316,
+									"X": 1.0,
+									"Y": 0.0
+								},
+								{
+									"Clip": "Running_Strafe_Right",
+									"Speed": 3.4000000953674316,
+									"X": -1.0,
+									"Y": 0.0
+								},
+								{
+									"Clip": "Walking_Backwards",
+									"Speed": 1.2999999523162842,
+									"X": 0.0,
+									"Y": -0.6000000238418579
+								}
+							],
+							"Type": "2D"
+						}
+					],
+					"CastShadows": true,
+					"Clip": "",
+					"ClipLibraries": [],
+					"Events": [],
+					"HiddenNodes": [],
+					"LODDistance": 30.0,
+					"LODInterval": 3,
+					"Layers": [
+						{
+							"Blend": "Override",
+							"Clip": "Blocking",
+							"Events": false,
+							"Looping": true,
+							"Mask": [
+								{
+									"Joint": "spine",
+									"Weight": 1.0
+								}
+							],
+							"MaskAsset": "",
+							"Name": "Shield",
+							"OwnParameters": false,
+							"ReferenceClip": "",
+							"ReferenceTime": 0.0,
+							"Speed": 1.0,
+							"StateMachine": "",
+							"Weight": 0.0
+						}
+					],
+					"Looping": true,
+					"MatchVelocity": true,
+					"Mesh": {
+						"Path": "Assets/Models/Characters/Skeleton_Warrior.glb",
+						"UUID": "6609432675086675342"
+					},
+					"PlayOnStart": true,
+					"Preview": false,
+					"RootJoint": "",
+					"RootMotion": false,
+					"Speed": 1.0,
+					"StateMachine": {
+						"Path": "Assets/Animations/Skeleton.banimgraph",
+						"UUID": "6961888864661632463"
+					}
+				},
+				"CapsuleCollider": {
+					"Friction": 0.5,
+					"HalfHeight": 0.6000000238418579,
+					"Offset": [
+						0.0,
+						1.0700000524520874,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Radius": 0.44999998807907104,
+					"Restitution": 0.0
+				},
+				"CharacterController": {
+					"GravityFactor": 1.0,
+					"JumpGrace": 0.0,
+					"Layer": "Enemy",
+					"Mass": 70.0,
+					"MaxStrength": 100.0,
+					"SlopeLimit": 50.0,
+					"StepHeight": 0.3499999940395355
+				},
+				"Script": {
+					"Properties": {
+						"Kind": "Sentinel"
+					},
+					"Script": {
+						"Path": "Assets/Scripts/Skeleton.lua",
+						"UUID": "9266991043054980481"
+					}
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 7268575096570818784,
+			"Name": "Sentinel",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"BoneAttachment": {
+					"Joint": "handslot.r",
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Target": 0,
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Weapons/Skeleton_Blade.glb",
+						"UUID": "11936944466263765331"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 15894866410643150853,
+			"Name": "Weapon",
+			"Parent": 7268575096570818784
+		},
+		{
+			"Components": {
+				"BoneAttachment": {
+					"Joint": "handslot.l",
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Target": 0,
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Weapons/Skeleton_Shield_Large_A.glb",
+						"UUID": "15310845856356348734"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 9624101213468863947,
+			"Name": "Shield",
+			"Parent": 7268575096570818784
+		},
+		{
+			"Components": {
+				"ParticleEmitter": {
+					"AngularVelocityMax": 0.0,
+					"AngularVelocityMin": 0.0,
+					"Blend": "Alpha",
+					"BoxExtents": [
+						0.5,
+						0.5,
+						0.5
+					],
+					"BurstCount": 0,
+					"ColorCurve": [],
+					"ConeAngle": 25.0,
+					"Drag": 1.5,
+					"Duration": 5.0,
+					"EndColor": [
+						0.699999988079071,
+						0.6200000047683716,
+						0.5,
+						0.0
+					],
+					"EndSize": 0.019999999552965164,
+					"GravityScale": 0.800000011920929,
+					"LifetimeMax": 0.6000000238418579,
+					"LifetimeMin": 0.25,
+					"Lit": false,
+					"Looping": false,
+					"MaxParticles": 60,
+					"PlayOnStart": false,
+					"Preview": false,
+					"Rate": 0.0,
+					"RotationMax": 0.0,
+					"RotationMin": 0.0,
+					"Shape": "Sphere",
+					"ShapeRadius": 0.25,
+					"SimulationSpace": "World",
+					"SizeCurve": [],
+					"SoftDistance": 0.0,
+					"SpeedMax": 4.5,
+					"SpeedMin": 1.5,
+					"StartColor": [
+						0.949999988079071,
+						0.8999999761581421,
+						0.7799999713897705,
+						1.0
+					],
+					"StartColorMax": [
+						1.0,
+						1.0,
+						1.0,
+						1.0
+					],
+					"StartColorMin": [
+						1.0,
+						1.0,
+						1.0,
+						1.0
+					],
+					"StartSize": 0.1599999964237213,
+					"StartSizeMax": 1.0,
+					"StartSizeMin": 1.0,
+					"Texture": "",
+					"Velocity": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						1.100000023841858,
+						0.0
+					]
+				}
+			},
+			"ID": 8277125194218981698,
+			"Name": "Dust",
+			"Parent": 7268575096570818784
+		}
+	],
+	"Format": "SuevitePrefab",
+	"Version": 4
+}

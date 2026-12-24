@@ -53,6 +53,7 @@ function Knight:Revive(position, yaw)
 	self.Velocity = Vec3(0, 0, 0)
 	self.Health, self.Stamina, self.Flasks = self.MaxHealth, self.MaxStamina, self.MaxFlasks
 	self.StaminaWait = 0
+	self.LastStand = position
 	self.Dead = false
 	self.Guarding = false
 	self.Target = nil
@@ -188,7 +189,7 @@ function Knight:TakeHit(blow)
 	local way = World.Flat(blow.From - self.Entity.WorldPosition)
 	local ahead = way:Length() < 1e-3 or way:Normalized():Dot(World.Facing(self.Yaw)) >= math.cos(math.rad(GuardArc / 2))
 	local away = way:Length() > 1e-3 and way:Normalized() * -1 or World.Facing(self.Yaw) * -1
-	if self.Guarding and ahead then
+	if self.Guarding and ahead and not blow.Unblockable then
 		local held = self.Stamina > 0
 		self:Spend(blow.Damage * 1.4)
 		if held then
@@ -218,12 +219,22 @@ function Knight:TakeHit(blow)
 	return "Hit"
 end
 
+-- Out of its depth: the water throws the knight back to where it last stood, not without a price.
+function Knight:Sweep()
+	World.Sound("splash_02", self.Entity.WorldPosition, 1)
+	self.Entity.WorldPosition = self.LastStand
+	self.Velocity = Vec3(0, 0, 0)
+	self:TakeHit({ Damage = 15, From = self.LastStand, Unblockable = true })
+	Events.Emit("PlayerSwept")
+end
+
 -- The closest thing that offers to be used, for the prompt and the button.
 function Knight:FindInteractable()
 	local best, bestDistance
 	for _, thing in pairs(World.Interactables) do
-		local distance = World.Flat(thing.Entity.WorldPosition - self.Entity.WorldPosition):Length()
-		if distance <= (thing.Reach or 2.4) and (not best or distance < bestDistance) and thing:Prompt() then
+		local way = thing.Entity.WorldPosition - self.Entity.WorldPosition
+		local distance = World.Flat(way):Length()
+		if math.abs(way.y) < 2.5 and distance <= (thing.Reach or 2.4) and (not best or distance < bestDistance) and thing:Prompt() then
 			best, bestDistance = thing, distance
 		end
 	end
@@ -301,11 +312,23 @@ function Knight:UpdateAction(intent, dt)
 	end
 end
 
+-- Whether there is ground all around the feet.
+function Knight:StandsWell()
+	if not World.Water then return true end
+	local position = self.Entity.WorldPosition + Vec3(0, 0.5, 0)
+	for _, way in ipairs({ Vec3(1, 0, 0), Vec3(-1, 0, 0), Vec3(0, 0, 1), Vec3(0, 0, -1) }) do
+		if not Physics.Raycast(position + way * 0.8, Vec3(0, -1, 0), 1.2, { Layers = { "Default" } }) then return false end
+	end
+	return true
+end
+
 function Knight:OnUpdate(dt)
 	local entity = self.Entity
 	self.Grounded = entity:IsGrounded()
 	self.AirTime = self.Grounded and 0 or self.AirTime + dt
 	self.Time = self.Time + dt
+	-- Well on solid ground above the water: a ledge is left with some way still behind.
+	if self.Grounded and not self.Action and entity.WorldPosition.y > (World.Water or -100) - 0.2 and self:StandsWell() then self.LastStand = entity.WorldPosition end
 	self.StaminaWait = self.StaminaWait - dt
 	if self.StaminaWait <= 0 then
 		self.Stamina = math.min(self.MaxStamina, self.Stamina + self.StaminaRegen * (self.Guarding and 0.4 or 1) * dt)

@@ -1,6 +1,7 @@
 -- A dead brazier. Once the Guards group is beaten the knight can rekindle it: it burns, heals, becomes the place to come
--- back to, and tells the level (the BrazierLit event). A burning one can be rested at again.
+-- back to, and tells the level (the flag BrazierLit and the event Rekindled). A burning one can be rested at again.
 local World = require("Assets.Scripts.Lib.World")
+local Save = require("Assets.Scripts.Lib.Save")
 local Brazier = {}
 
 Brazier.Properties = {
@@ -11,8 +12,9 @@ Brazier.Properties = {
 function Brazier:OnCreate()
 	self.Fire, self.Glow = self.Entity:FindChild("Fire"), self.Entity:FindChild("Glow")
 	if not self.Fire or not self.Glow then error("Brazier: needs the children Fire and Glow") end
-	self.Lit = false
-	self.Heat = 0
+	self.Lit = Save.Get("BrazierLit") == true
+	self.Heat = self.Lit and 1 or 0
+	if self.Lit then self.Fire:PlayParticles() end
 	self.Reach = 2.8
 	self.Glow:SetComponent("PointLight", { Intensity = 0 })
 	World.Interactables[self.Entity.ID] = self
@@ -37,7 +39,8 @@ function Brazier:Interact(knight)
 	self.Lit = true
 	self.Fire:PlayParticles()
 	World.Sound("gong_01", self.Entity.WorldPosition, 0.8)
-	Events.Emit("BrazierLit", place, yaw)
+	Save.Raise("BrazierLit")
+	Events.Emit("Rekindled", place, yaw)
 end
 
 function Brazier:OnUpdate(dt)

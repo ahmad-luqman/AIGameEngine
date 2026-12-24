@@ -16,7 +16,7 @@ local function Threat(knight)
 	for _, enemy in pairs(World.Enemies) do
 		if not enemy.Dead and enemy.State ~= "Dormant" and enemy.State ~= "Guard" then
 			local distance = World.Flat(enemy.Entity.WorldPosition - knight.Entity.WorldPosition):Length()
-			if distance < 9 and (not best or distance < bestDistance) and not World.Blocked(knight.Entity.WorldPosition + Vec3(0, 1, 0), enemy.Entity.WorldPosition + Vec3(0, 1, 0)) then
+			if distance < 9 and math.abs(enemy.Entity.WorldPosition.y - knight.Entity.WorldPosition.y) < 0.6 and (not best or distance < bestDistance) and not World.Blocked(knight.Entity.WorldPosition + Vec3(0, 1, 0), enemy.Entity.WorldPosition + Vec3(0, 1, 0)) then
 				best, bestDistance = enemy, distance
 			end
 		end
@@ -27,9 +27,18 @@ end
 function Bot.Fight(knight, enemy, distance)
 	local intent = Idle()
 	local way = World.Flat(enemy.Entity.WorldPosition - knight.Entity.WorldPosition):Normalized()
+	-- Out of the way of a bolt.
+	for _, arrow in pairs(World.Arrows) do
+		local path = World.Flat(knight.Entity.WorldPosition - arrow.Entity.WorldPosition)
+		if arrow.Direction and path:Length() < 4 and path:Dot(arrow.Direction) > 0 then
+			intent.Move = Vec3(arrow.Direction.z, 0, -arrow.Direction.x):Normalized()
+			intent.Dodge = knight.Stamina > 40
+			return intent
+		end
+	end
 	-- Raise the shield, or step aside, when a blow is about to land; a warrior's is dodged.
 	for _, other in pairs(World.Enemies) do
-		if other.State == "Attack" and not other.Struck then
+		if other.State == "Attack" and not other.Struck and not other.Stats.Shot then
 			local time = other.Time * (other.Blow.Rate or 1)
 			local near = World.Flat(other.Entity.WorldPosition - knight.Entity.WorldPosition):Length() < 3.6
 			if near and time > other.Blow.Windup - 0.24 then
@@ -50,6 +59,7 @@ function Bot.Fight(knight, enemy, distance)
 	end
 	if distance > 2.0 then
 		intent.Move = way
+		Bot.Avoid(knight, intent)
 	else
 		intent.Move = way * 0.2
 		-- A press every few frames, as a thumb would.
@@ -73,7 +83,7 @@ function Bot.Avoid(knight, intent)
 	end
 end
 
--- Walks the route: { x, z } places, and { Use = true } to use what is near.
+-- Walks the route: { x, z } places, { Use = true } to use what is near, and { Until = function } to stand until it is true.
 function Bot.Intent(knight)
 	if knight.Dead then return Idle() end
 	local enemy, distance = Threat(knight)
@@ -87,6 +97,10 @@ function Bot.Intent(knight)
 		else
 			intent.Interact = knight.Near ~= nil
 		end
+		return intent
+	end
+	if step.Until then
+		if step.Until() then Bot.Next = Bot.Next + 1 end
 		return intent
 	end
 	local way = Vec3(step[1], 0, step[2]) - World.Flat(knight.Entity.WorldPosition)
@@ -103,6 +117,34 @@ end
 Bot.Gatehouse = { { 0, 10.5 }, { 0, 13 }, { 0, 19 }, { 0, 23 }, { -1.5, 23 }, { -1.5, 28 }, { -12, 28 }, { -15.6, 25.2 }, { -12, 28 }, { -1.5, 28 }, { 0, 32 },
 	{ Use = true }, { 0, 36 }, { 0, 42 }, { 0, 46 }, { 0, 51.2 }, { Use = true }, { 2.5, 53 }, { 0, 57 }, { 0, 60 }, { 0, 66 } }
 
+-- Before a plate of spikes: until it stays down for as long as crossing takes.
+local function Plate(x, z)
+	return { Until = function()
+		for _, entity in ipairs(Scene.GetEntitiesWith("Script")) do
+			local script = entity:GetScript()
+			if script and script.SafeIn and World.Flat(entity.WorldPosition - Vec3(x, 0, z)):Length() < 1 then return script:SafeIn(1.1) == 0 end
+		end
+		error("no spikes at " .. x .. ", " .. z)
+	end }
+end
+
+local function Water(share)
+	return { Until = function() return Scene.FindEntityByName("Water"):GetScript().Share == share end }
+end
+
+-- The crypt: the lamps (a wrong one first), the gallery with its chest, the ossuary, the ember.
+Bot.Crypt = { { 0, 8 }, { 0, 13 }, { 0, 18 }, { 0, 24 }, { -10, 24 }, { -19, 24.5 }, { -26, 24.5 }, { -29, 22.2 }, { Use = true }, { -27, 26 }, { -29.2, 29.2 }, { Use = true },
+	{ -26, 25 }, { -25, 21.2 }, { Use = true }, { -27.5, 23 }, { -29.2, 22 }, { Use = true }, { -27, 26 }, { -25.6, 30.2 }, { Use = true }, { -20, 24.5 }, { -10, 24 }, { 0, 24 },
+	{ 10, 24 }, Plate(12, 24), { 14, 24 }, Plate(16, 24), { 18, 24 }, Plate(20, 24), { 22, 24 }, Plate(24, 24), { 26, 24 }, { 29.6, 24 }, { 36, 26 }, { 39.7, 28 }, { Use = true },
+	{ 34, 24 }, { 32, 22 }, { 32, 16.4 }, { 36, 16.6 }, { Use = true }, { 32, 16.4 }, { 32, 22 }, { 30, 24 }, { 26, 24 }, Plate(24, 24), { 22, 24 }, Plate(20, 24), { 18, 24 }, Plate(16, 24), { 14, 24 }, Plate(12, 24),
+	{ 10, 24 }, { 0, 24 }, { 0, 30 }, { 0, 37.4 }, { 0, 43 }, { 0, 47 }, { 0, 54 }, { 0, 60 }, { 0, 66 }, { 0, 70.6 }, { Use = true }, { 2.4, 72.4 }, { 0, 75.6 }, { 0, 80 }, { 0, 83 } }
+
+-- The flooded halls: down through the dry canal to the sluice, over on the raft, the key, the winch, the chapel.
+Bot.FloodedHalls = { { 0, 4 }, { 0, 8 }, { 0, 14 }, { 0, 22 }, { 0, 24 }, { 12, 23.5 }, { 12, 31.6 }, { 4, 32 }, { -6, 32 }, { -12, 32 }, { -16, 32 }, { -19, 30 }, { -25, 29.5 }, { -28, 28.5 }, { -28, 20.5 },
+	{ -23, 21.4 }, { -21.6, 23.6 }, { Use = true }, Water(1), { -17, 23.4 }, { -12, 24 }, { 0, 24 }, { 0, 30 }, { 0, 36.6 }, { 0, 42 }, { 0, 46 }, { 0, 52 }, { 9, 49 }, { 13.4, 48 }, Plate(16, 48), { 18.2, 48 },
+	{ 24, 49 }, { 28.4, 49.6 }, { 24, 49 }, { 18.2, 48 }, Plate(16, 48), { 13.4, 48 }, { 0, 48.5 }, { -10, 48.5 }, { -12, 48 }, { Use = true }, { -16, 48 }, { -23.2, 50 }, { Use = true }, Water(0), { -16, 48 }, { -12, 48 },
+	{ 0, 47 }, { 0, 42 }, { 0, 36.6 }, { 6, 36 }, { 6, 31.6 }, { 11.4, 32 }, { 16, 32 }, { 21, 30 }, { 22.8, 30 }, { Use = true }, { 24.4, 32.6 }, { 31, 32 }, { 36, 32 }, { 42, 32 }, { 48, 32 } }
+
 function Bot.Start(route)
 	Bot.Route, Bot.Next = route, 1
 	Bot.Knight().ReadIntent = function(knight) return Bot.Intent(knight) end
@@ -112,12 +154,12 @@ function Bot.Stop()
 	Bot.Knight().ReadIntent = nil
 end
 
--- Fails when the bot has come no further since the last call: no step, no blow landed.
+-- Fails when the bot has come no further since the last call: no step, no blow landed, and no water moving.
 function Bot.Progress()
 	local health = 0
 	for _, enemy in pairs(World.Enemies) do health = health + math.max(enemy.Health, 0) end
 	local p = Bot.Knight().Entity.WorldPosition
-	local mark = string.format("%d %.0f %.0f %.0f", Bot.Next, health, p.x, p.z)
+	local mark = string.format("%d %.0f %.0f %.0f %.1f", Bot.Next, health, p.x, p.z, World.Water or 0)
 	if mark == Bot.Mark and not Bot.Done() then error("the bot is stuck: " .. Bot.Report()) end
 	Bot.Mark = mark
 	return Bot.Report()
@@ -132,7 +174,7 @@ function Bot.Report()
 	for _, e in pairs(World.Enemies) do if e.State ~= "Dormant" and not e.Dead then foes[#foes + 1] = string.format("%s:%s:%.0f", e.Entity.Name, e.State, e.Health) end end
 	table.sort(foes)
 	return string.format("t%.0f %.1f %.1f %.1f step %d/%d hp %.0f st %.0f fl %.0f %s keys %d deaths %d embers %d done %s | %s", Time.GetElapsed(), p.x, p.y, p.z, Bot.Next, #Bot.Route, knight.Health, knight.Stamina,
-		knight.Flasks, knight.Action and knight.Action.Name or "-", game.Keys, game.Deaths, game.Embers, tostring(game.Finished), table.concat(foes, " "))
+		knight.Flasks, knight.Action and knight.Action.Name or "-", game.Run.Keys, game.Run.Deaths, game.Run.Embers, tostring(game.Finished), table.concat(foes, " "))
 end
 
 return Bot

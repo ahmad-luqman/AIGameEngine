@@ -26,8 +26,8 @@ In development.
 - **A limiter after the Master bus** keeps loud mixes from distorting. It delays audio by 2 ms.
 - **`AudioSource.Occlusion`** lowers and muffles a sound while something solid is between it and the listener.
 - **`Animator.HiddenNodes`** hides parts of an animated model, such as the weapons a character does not hold.
-- **A new sample, Emberfall:** the first level of a third-person dungeon adventure with real art, characters and sound
-  ([Samples/Emberfall](Samples/Emberfall/README.md)). More levels follow.
+- **A new sample, Emberfall:** the first three levels of a third-person dungeon adventure with real art, characters, sound
+  and saved games ([Samples/Emberfall](Samples/Emberfall/README.md)). The last one follows.
 - **Ogg Vorbis and Opus clips play**, streamed or not, in projects and exported games.
 - A damaged or crafted `.wav` (RF64, Wave64) that claims an impossible length no longer writes past its buffer when it loads.
 - A script whose `xpcall` message handler never returns no longer hangs the editor or the CLI.
