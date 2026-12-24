@@ -22,8 +22,8 @@ namespace Suevite {
 
 	// Timers (Timer.After/Every) and coroutines (self:StartCoroutine) of one play session.
 	//
-	// Time is game time: BeginFrame advances it once per scene update (a paused scene runs nothing), and
-	// RunDue runs the due tasks in creation order after OnUpdate. A task always waits at least until the next
+	// Time is game time: BeginFrame advances it once per scene update in which game time passes (a paused scene, or a
+	// time scale of 0, runs nothing), and RunDue runs the due tasks in creation order after OnUpdate. A task always waits at least until the next
 	// frame. Every task has an owner (see ScriptContext::GetCurrentOwner): it runs with that owner current, is
 	// dropped once ScriptHost::IsOwnerActive says the owner is gone, and an error in it is reported through
 	// ScriptHost::FailOwner. Callers (the Lua bindings) validate arguments; the asserts here catch engine bugs.

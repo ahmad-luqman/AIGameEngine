@@ -1260,7 +1260,10 @@ namespace Suevite {
 		SV_PROFILE_SCOPE("Scripts");
 		Impl& impl = *m_Impl;
 		impl.Context.DeltaTime = ts.GetSeconds();
-		impl.Tasks.BeginFrame(ts.GetSeconds());
+		// While game time stands still (Scene::SetTimeScale), so do tasks: a wait counted in frames would go on otherwise.
+		const bool timePasses = ts.GetSeconds() > 0.0f;
+		if (timePasses)
+			impl.Tasks.BeginFrame(ts.GetSeconds());
 
 		// Components added or changed since the last frame (outside of the Lua API).
 		if (!impl.Pending.empty())
@@ -1281,7 +1284,8 @@ namespace Suevite {
 		ScriptEngineAccess::CallOnEveryInstance(*this, "OnUpdate", ts.GetSeconds());
 
 		// Timers and coroutines run after every OnUpdate, before physics.
-		impl.Tasks.RunDue();
+		if (timePasses)
+			impl.Tasks.RunDue();
 	}
 
 	void ScriptEngine::DispatchGamepadConnections()

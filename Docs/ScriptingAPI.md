@@ -1357,7 +1357,8 @@ end
 - `Time.GetDelta()`, `Time.GetElapsed()`, `Time.GetFrame()`
 - `Time.SetScale(scale)`, `Time.GetScale()` — how fast game time runs, from the next frame on: 1 is normal, 0.3 slow
   motion, 0 a pause (at most 10). Physics, animation, particles, timers, coroutines and the `dt` of `OnUpdate` and
-  `OnLateUpdate` follow it. Scripts still run while it is 0, with a `dt` of 0, so do not divide by it, and skip reading the
+  `OnLateUpdate` follow it; while it is 0 no timer or coroutine runs, `WaitFrames` and bare yields included, so animate a
+  pause menu in `OnUpdate`. Scripts still run while it is 0, with a `dt` of 0, so do not divide by it, and skip reading the
   player's input there. Widgets, input and sound do not follow it: a pause menu works, and music plays on.
   `Time.GetUnscaledDelta()` is the frame's real length, for what moves in such a menu. The scale goes back to 1 when play
   starts and in every scene that `Scene.Load` loads. During a network session `SetScale` is an error, and starting one

@@ -209,7 +209,8 @@ namespace Suevite {
 		static void SetDefaultCapacity(const PhysicsCapacity& capacity);
 
 		void Start();
-		// Runs as many fixed steps as the accumulated time allows, then dispatches contact events.
+		// Runs as many fixed steps as the accumulated time allows, then dispatches contact events. A frame without any time
+		// (a time scale of 0) runs none, and keeps what a long frame left over for the next.
 		void Step(Timestep ts);
 		// Applies every pending physics change now (what each Step does first) and optimizes the broad phase like
 		// Start: called by Scene::ApplyPendingLoad so the bodies, characters and joints of the entities a scene load
