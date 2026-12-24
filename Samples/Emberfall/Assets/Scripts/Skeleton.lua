@@ -20,17 +20,17 @@ Skeleton.Properties = {
 -- committed and takes Committed more, so whoever only swings trades blows instead of cutting it short.
 local Kinds = {
 	Minion = {
-		Health = 56, Poise = 10, Speed = 3.5, Range = 2.1, Rest = 0.6,
+		Health = 56, Poise = 10, Speed = 3.5, Range = 2.1, Rest = 0.6, Weight = 1,
 		Blows = {
-			{ State = "Chop", Aim = 0.35, Windup = 0.59, End = 1.05, Damage = 17, Arc = 80 },
-			{ State = "Slice", Aim = 0.15, Windup = 0.40, End = 1.05, Damage = 13, Arc = 120, Rate = 0.7 }
+			{ State = "Chop", Aim = 0.35, Windup = 0.59, End = 1.05, Damage = 14, Arc = 80 },
+			{ State = "Slice", Aim = 0.15, Windup = 0.40, End = 1.05, Damage = 11, Arc = 120, Rate = 0.7 }
 		}
 	},
 	Warrior = {
-		Health = 150, Poise = 40, Speed = 3.0, Range = 2.6, Rest = 0.9,
+		Health = 130, Poise = 30, Speed = 2.8, Range = 2.6, Rest = 1.2, Weight = 2,
 		Blows = {
-			{ State = "HeavyChop", Aim = 0.50, Windup = 0.76, End = 1.60, Damage = 34, Arc = 80 },
-			{ State = "HeavySlice", Aim = 0.22, Windup = 0.50, End = 1.10, Damage = 25, Arc = 150, Rate = 0.8 }
+			{ State = "HeavyChop", Aim = 0.50, Windup = 0.76, End = 1.60, Damage = 28, Arc = 80 },
+			{ State = "HeavySlice", Aim = 0.22, Windup = 0.50, End = 1.10, Damage = 20, Arc = 150, Rate = 0.8 }
 		}
 	}
 }
@@ -176,7 +176,7 @@ function Skeleton:UpdateHunt(player, way, distance, dt)
 		return
 	end
 	local ready = self.Rest <= 0
-	if distance <= stats.Range and ready and World.TakeToken(self.Entity.ID) then
+	if distance <= stats.Range and ready and World.TakeToken(self.Entity.ID, stats.Weight) then
 		self.Blow = stats.Blows[Math.RandomInt(1, #stats.Blows)]
 		self.Struck = false
 		self:SetState("Attack", self.Blow.State, self.Blow.Rate)

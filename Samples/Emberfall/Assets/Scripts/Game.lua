@@ -20,6 +20,7 @@ function Game:OnCreate()
 	self.ObjectiveText, self.PromptText, self.HintText = Need("ObjectiveText"), Need("PromptText"), Need("HintText")
 	self.BannerText, self.KeyIcon, self.Fade, self.Marker = Need("BannerText"), Need("KeyText"), Need("Fade"), Need("LockMarker")
 	self.Checkpoint = { Position = self.Knight.WorldPosition, Yaw = 0 }
+	Events.On("Checkpoint", function(position, yaw) self.Checkpoint = { Position = position, Yaw = yaw } end)
 	-- Read by the gameplay test.
 	self.Keys, self.Deaths, self.Embers = 0, 0, 0
 	self.Finished = false

@@ -3,7 +3,8 @@
 -- OnCreate leaves it in OnDestroy.
 local World = {}
 
--- How many enemies may be striking at the same time; the others circle and wait.
+-- How much may be striking at the same time: two minions, or one warrior alone, so that a heavy blow can be read. The
+-- others circle and wait.
 World.MaxAttackers = 2
 
 -- Script instances by entity ID. OnCreate order is not fixed, so nobody looks the others up before the first OnUpdate.
@@ -66,12 +67,12 @@ function World.Strike(attacker, yaw, layer, blow)
 end
 
 -- Attack tokens. An enemy takes one before it winds up and gives it back when the swing is over, or when it is hit.
-function World.TakeToken(id)
+function World.TakeToken(id, weight)
 	if World.Attackers[id] then return true end
 	local count = 0
-	for _ in pairs(World.Attackers) do count = count + 1 end
-	if count >= World.MaxAttackers then return false end
-	World.Attackers[id] = true
+	for _, taken in pairs(World.Attackers) do count = count + taken end
+	if count + weight > World.MaxAttackers then return false end
+	World.Attackers[id] = weight
 	return true
 end
 
