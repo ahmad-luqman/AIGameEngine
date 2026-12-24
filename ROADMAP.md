@@ -56,7 +56,7 @@ ready" is a claim for after P1.
   open with JSON, and `project.validate` refuses clips the engine cannot decode. Their residuals have shipped too.
 - The largest gaps, by the assessment: networking without scene switching, no navigation, no occlusion culling, global illumination, fog,
   decals, terrain or custom shaders, no Lua debugger, a CPU cost that grows linearly with entity count, no GPU memory
-  management, and no real game.
+  management.
 
 ---
 
@@ -99,11 +99,6 @@ agent claim that is Suevite's reason to exist.
   pipeline signs once its secrets are set (`Docs/Shipping.md`); what is missing is a paid Apple Developer account and a
   Windows code signing certificate.
 
-### One real game — L (2–4 weeks)
-About 30 minutes of content with real art and characters, built mostly by an agent, exported and packaged on all three
-operating systems. It is the cheapest way to find what unit tests cannot, and the first real content for the
-animation stack. Log every engine problem it hits as a roadmap item.
-
 ### Real-GPU smoke tests on Windows and Linux — S (manual) / M (automated)
 Lavapipe does not catch driver-specific bugs. The procedure and results table are in `Docs/TestedHardware.md`
 (`--offscreen`, `--gpu`, golden comparison, interactive checklist). Done for an NVIDIA laptop GPU and Intel integrated
@@ -122,7 +117,8 @@ frame and growing linearly. Fix that before adding rendering features.
   budget; frame-time gates on CI next to `Tests/Benchmarks`. Profile it first: the audit's causes are inferred.
 - **Cached transforms and per-entity costs — M.** Cache world transforms with dirty propagation, make mass destruction
   linear (it is O(n²)), sync only physics bodies that moved (it is O(all bodies) per step), and add fixed-step
-  interpolation of rendered transforms.
+  interpolation of rendered transforms. Emberfall runs its physics at 240 Hz only to hide the missing interpolation: 120 Hz
+  steps visibly stuttered against its camera.
 - **GPU memory — M.** A suballocator (one Vulkan allocation per resource today), a budget with reporting in
   `memory.stats`, and eviction; `Scene.Load` should release what the next scene does not use (`AssetManager` keeps all of
   it).
@@ -174,11 +170,15 @@ Custom shaders come first because teams cannot work around their absence.
 ## P5 — Gameplay systems and content
 
 - **Navigation — L.** Recast/Detour behind a component: navmesh baking from static colliders in the editor and through
-  automation, agents with avoidance, path queries from Lua, and debug drawing.
+  automation, agents with avoidance, path queries from Lua, and debug drawing. Emberfall's enemies steer by short casts
+  and cannot find a way around a wall, so its rooms are laid out for that.
 - **Terrain — L.** Heightfield terrain with a Jolt heightfield collider, splat-mapped materials and foliage instancing;
   large coordinates (camera-relative rendering, then origin shifting) with it.
 - **Game UI text — M.** Text shaping (HarfBuzz), fallback fonts, right-to-left text and IME input, then string tables
   for localization.
+- **Shared embedded textures — S.** Kits often ship each model as a `.glb` that embeds its own copy of one atlas, and every
+  copy is loaded (an external image is loaded once). Emberfall's `Tools/prepare_assets.py` moves the atlas out to one file;
+  the engine should share embedded images with equal content.
 - **Asset formats — M.** Per-asset import settings in `.meta` files; FBX through a converter step.
 - **Vehicles and cloth — M each.** Jolt has both; expose them as components.
 

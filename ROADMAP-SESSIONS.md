@@ -5,7 +5,7 @@ sessions retained for reference. The order follows the roadmap's priorities (P0 
 P2 scale, P3 debugging and editor workflow, P4 rendering, P5 gameplay systems, P6 follow-ups), adjusted so that work a
 later session depends on comes first. Sessions 1–24 were planned against the earlier roadmap; sessions 26 onward follow
 the maturity assessment (`Docs/MaturityAssessment.md`) and the scope settled in `ROADMAP.md`.
-Updated on 23 December 2026: sessions 1–32 have shipped, and session 33 is next.
+Updated on 24 December 2026: sessions 1–33 have shipped, and session 34 is next.
 
 Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or more.
 
@@ -43,7 +43,7 @@ Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or mor
 | 30 | **Agent sight and parity** ✅ | Headless `render.*` in the CLI and images over MCP; Simulate, Pause, Debug View and folder create/delete in the API; a token for the editor server (M); a decision on runaway scripts in exported games (S) | Shipped in four PRs from [#90](https://github.com/ahmad-luqman/Suevite/pull/90) on: `play.start {"simulate": true}`, `play.pause/resume`, `render.debug_view`, `asset.create_folder/delete_folder` and `editor.clear_thumbnails`, which the editor's own buttons run; `render.screenshot/compare/stats` in the CLI through an offscreen device started by the first render; pictures as MCP image content; and an access token the editor's server requires (`AutomationToken`), the reason the next release is 0.2.0. Exported games stay without the script limit, as `Docs/ScriptingAPI.md` explains. |
 | 31 | **Agent benchmark** ✅ | A CEGame-Bench-style task set for Suevite and Godot with the same agent; tasks and harness published (M) | Shipped in [PR #95](https://github.com/ahmad-luqman/Suevite/pull/95): six games with reference solutions in both engines, and an evaluator that plays them (`Benchmarks/Agents`). In a pilot, one run each, the agent solved the same game in both engines. That shows it can build a game from Suevite's own documents, not that Suevite is better: the tasks are too easy for that. Unity, harder tasks and measured runs are under Later. |
 | 32 | **Audio formats and voices** ✅ | Ogg Vorbis and Opus through libvorbis and libopus, fuzzed through `FuzzAudio` (M); a voice cap with priorities, a master limiter and raycast occlusion (M) | Shipped in three PRs from [#97](https://github.com/ahmad-luqman/Suevite/pull/97) on: `xpcall` handlers that never return are stopped (left over from session 30); Ogg Vorbis and Opus clips through a decoder of our own, as miniaudio's wrappers trust a chained file's first stream; and `MaxVoices` with `AudioSource.Priority` (silenced sources keep their place), a limiter after `Master`, `AudioSource.Occlusion` by raycast, and `Audio.GetStats`/`audio.stats`. HRTF and sound that bends around corners are left out. |
-| 33 | **One real game** | About 30 minutes of content with real art and characters, built mostly by an agent, packaged on all three OSes (L, 2–4 weeks, several sessions) | P1. Its engine problems become roadmap items, so it comes before the scale and rendering work they may reorder. |
+| 33 | **One real game** ✅ | About 30 minutes of content with real art and characters, built mostly by an agent, packaged on all three OSes (L, 2–4 weeks, several sessions) | Shipped in six PRs from [PR #100](https://github.com/ahmad-luqman/Suevite/pull/100) on: [Emberfall](Samples/Emberfall/README.md), four levels, a boss, menus, music and saves, played through by a bot in CI. It brought `Animator.HiddenNodes` and `Time.SetScale`; what else it missed is in `ROADMAP.md`. |
 | 34 | **Scale I** | A realistic benchmark scene with CI frame-time gates, profiled (S); cached world transforms, linear mass destruction, physics sync of moved bodies only, fixed-step interpolation (M) | P2. The benchmark comes first so there is a baseline to compare against, as in sessions 3–4. |
 | 35 | **Scale II** | A GPU suballocator, memory budget and eviction, `Scene.Load` releasing unused assets (M); importance-based light selection past 256 point lights (S) | P2. Measured on session 34's scene. |
 | 36 | **Occlusion culling** | GPU two-phase HZB culling or CPU culling against baked occluders, chosen from the session 34 profile (L) | P2. Needs the benchmark to show where the cost is. |
@@ -57,7 +57,7 @@ Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or mor
 | 44 | **Navigation** | Recast/Detour behind a component: navmesh baking in the editor and through automation, agents with avoidance, Lua path queries, debug drawing (L) | P5. |
 | 45 | **Character follow-ups** | IK and retargeting follow-ups III (S); spring bone follow-ups III (S); powered ragdoll follow-ups II (M) | P6. The follow-ups of sessions 17–24, which had no session. The real game (session 33) may reorder them. |
 
-## Status (23 December 2026)
+## Status (24 December 2026)
 
 - **Shipped outside the sessions:**
   - The fix for glTF primitives that share index accessors ([PR #64](https://github.com/ahmad-luqman/Suevite/pull/64)).
@@ -66,14 +66,14 @@ Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or mor
     overflow reporting and temporary memory sized from capacity, an instruction limit for scripts in the editor and the
     CLI, non-JSON connections closed by the editor server, and undecodable clips refused by `project.validate`. Its
     residuals were in sessions 30 and 32.
-- **Shipped in sessions:** sessions 1–32, the last fourteen in [PR #68](https://github.com/ahmad-luqman/Suevite/pull/68), [#69](https://github.com/ahmad-luqman/Suevite/pull/69),
+- **Shipped in sessions:** sessions 1–33, the last fifteen in [PR #68](https://github.com/ahmad-luqman/Suevite/pull/68), [#69](https://github.com/ahmad-luqman/Suevite/pull/69),
   [#70](https://github.com/ahmad-luqman/Suevite/pull/70), [#71](https://github.com/ahmad-luqman/Suevite/pull/71),
   [#72](https://github.com/ahmad-luqman/Suevite/pull/72), [#73](https://github.com/ahmad-luqman/Suevite/pull/73),
   [#75](https://github.com/ahmad-luqman/Suevite/pull/75), [#78](https://github.com/ahmad-luqman/Suevite/pull/78), [#79](https://github.com/ahmad-luqman/Suevite/pull/79), [#80](https://github.com/ahmad-luqman/Suevite/pull/80),
-  the [v0.1.0 release](https://github.com/ahmad-luqman/Suevite/releases/tag/v0.1.0), four PRs from [#90](https://github.com/ahmad-luqman/Suevite/pull/90) on, [#95](https://github.com/ahmad-luqman/Suevite/pull/95), and three from [#97](https://github.com/ahmad-luqman/Suevite/pull/97) on.
+  the [v0.1.0 release](https://github.com/ahmad-luqman/Suevite/releases/tag/v0.1.0), four PRs from [#90](https://github.com/ahmad-luqman/Suevite/pull/90) on, [#95](https://github.com/ahmad-luqman/Suevite/pull/95), three from [#97](https://github.com/ahmad-luqman/Suevite/pull/97) on, and six from [#100](https://github.com/ahmad-luqman/Suevite/pull/100) on.
   Session 25's pipeline signs once the certificates are set up (`Docs/Shipping.md`); until then it signs macOS ad hoc and
   leaves Windows unsigned.
-- **Next:** one real game (session 33), or the networking session gaps.
+- **Next:** scale (session 34), or the networking session gaps.
 
 ## Later (one session each)
 

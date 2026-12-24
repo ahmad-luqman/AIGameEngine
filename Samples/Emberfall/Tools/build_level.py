@@ -999,7 +999,7 @@ def main():
 	title()
 	# A fine step: nothing smooths motion between physics steps, so at 60 the knight stutters on a 120 Hz display.
 	command("project.set", fixedTimestep=1 / 240)
-	command("project.set", startScene="Assets/Scenes/Title.bscene")
+	command("project.set", startScene="Assets/Scenes/Title.bscene", icon="Assets/Textures/Icon.png")
 	lines = ",\n".join("\t" + json.dumps(request) for request in requests)
 	(ROOT / "build_scene.json").write_text(f"[\n{lines}\n]\n", encoding="utf-8")
 	print(f"{len(requests)} requests")
