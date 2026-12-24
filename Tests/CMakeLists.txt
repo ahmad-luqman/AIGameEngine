@@ -500,7 +500,7 @@ add_test(NAME PhysicsDeterminism
 set_tests_properties(${sueviteUnitTests} PROPERTIES LABELS unit)
 set(sueviteIntegrationTests FeatureTest SampleTetris SampleTetrisReplay SampleJoints SampleMarbleRun SampleBreakout SampleFirstPerson SampleMovementDemo SamplePlatformer SampleArena SampleEmberfall PhysicsDeterminism)
 set_tests_properties(${sueviteIntegrationTests} PROPERTIES LABELS integration)
-set_tests_properties(SampleEmberfall PROPERTIES COST 30)
+set_tests_properties(SampleEmberfall PROPERTIES COST 70)
 if(TEST CodeFormat)
 	set_tests_properties(CodeFormat CheckFormatBatches CheckFormatVersion PROPERTIES LABELS format)
 endif()

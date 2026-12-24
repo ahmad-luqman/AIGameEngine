@@ -291,7 +291,7 @@ def write_knight(x, z):
 		CapsuleCollider={"Radius": 0.45, "HalfHeight": 0.6, "Offset": [0, 1.07, 0]},
 		CharacterController={"StepHeight": 0.35, "JumpGrace": 0.1, "Layer": "Player"},
 		Script={"Script": "Assets/Scripts/Knight.lua"})
-	entity("Camera", Transform=place(x, 3, z - 6), Camera={"FOV": 58, "Near": 0.1, "Far": 150, "Primary": True}, AudioListener={}, Script={"Script": "Assets/Scripts/OrbitCamera.lua"})
+	entity("Camera", Transform=place(x, 3, z - 6), Camera={"FOV": 55, "Near": 0.1, "Far": 150, "Primary": True}, AudioListener={}, Script={"Script": "Assets/Scripts/OrbitCamera.lua"})
 	entity("LockMarker", Transform=place(0, -50, 0, 0, [0.16, 0.16, 0.16]), Mesh={"Mesh": "builtin://Sphere", "CastShadows": False},
 		Material={"AlbedoColor": [1, 0.5, 0.15, 1], "EmissiveColor": [1, 0.45, 0.1], "EmissiveIntensity": 6})
 
@@ -414,6 +414,8 @@ def main():
 	write_graphs()
 	write_prefabs()
 	gatehouse()
+	# A fine step: nothing smooths motion between physics steps, so at 60 the knight stutters on a 120 Hz display.
+	command("project.set", fixedTimestep=1 / 240)
 	command("project.set", startScene="Assets/Scenes/Gatehouse.bscene")
 	lines = ",\n".join("\t" + json.dumps(request) for request in requests)
 	(ROOT / "build_scene.json").write_text(f"[\n{lines}\n]\n", encoding="utf-8")

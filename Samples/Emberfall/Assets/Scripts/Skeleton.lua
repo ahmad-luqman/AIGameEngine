@@ -16,23 +16,25 @@ Skeleton.Properties = {
 }
 
 -- Windup is until the blow lands, End until the skeleton moves again (seconds into the clip); it can still turn toward
--- the player until Aim. Poise is the damage it takes before a hit interrupts it.
+-- the player until Aim. Poise is the damage it takes before a hit interrupts it; from Aim until the blow lands it is
+-- committed and takes Committed more, so whoever only swings trades blows instead of cutting it short.
 local Kinds = {
 	Minion = {
-		Health = 42, Poise = 0, Speed = 3.0, Range = 2.1, Rest = 1.1,
+		Health = 56, Poise = 10, Speed = 3.5, Range = 2.1, Rest = 0.6,
 		Blows = {
-			{ State = "Chop", Aim = 0.35, Windup = 0.59, End = 1.05, Damage = 12, Arc = 80 },
-			{ State = "Slice", Aim = 0.15, Windup = 0.40, End = 1.05, Damage = 9, Arc = 120, Rate = 0.7 }
+			{ State = "Chop", Aim = 0.35, Windup = 0.59, End = 1.05, Damage = 17, Arc = 80 },
+			{ State = "Slice", Aim = 0.15, Windup = 0.40, End = 1.05, Damage = 13, Arc = 120, Rate = 0.7 }
 		}
 	},
 	Warrior = {
-		Health = 120, Poise = 30, Speed = 2.6, Range = 2.6, Rest = 1.4,
+		Health = 150, Poise = 40, Speed = 3.0, Range = 2.6, Rest = 0.9,
 		Blows = {
-			{ State = "HeavyChop", Aim = 0.50, Windup = 0.76, End = 1.60, Damage = 28, Arc = 80 },
-			{ State = "HeavySlice", Aim = 0.22, Windup = 0.50, End = 1.10, Damage = 20, Arc = 150, Rate = 0.8 }
+			{ State = "HeavyChop", Aim = 0.50, Windup = 0.76, End = 1.60, Damage = 34, Arc = 80 },
+			{ State = "HeavySlice", Aim = 0.22, Windup = 0.50, End = 1.10, Damage = 25, Arc = 150, Rate = 0.8 }
 		}
 	}
 }
+local Committed = 20
 local RiseTime = { Floor = 2.3, Standing = 1.0 }
 local Up = Vec3(0, 1, 0)
 
@@ -94,6 +96,10 @@ function Skeleton:Wake()
 	Events.Emit("Alert", self.Group, self.Entity.ID)
 end
 
+function Skeleton:IsCommitted()
+	return self.State == "Attack" and not self.Struck and self.Time * (self.Blow.Rate or 1) >= self.Blow.Aim
+end
+
 -- Called by World.Strike.
 function Skeleton:TakeHit(blow)
 	if self.Dead then return nil end
@@ -106,7 +112,7 @@ function Skeleton:TakeHit(blow)
 	if dust then dust:EmitParticles(14) end
 	if self.Health <= 0 then
 		self:Die()
-	elseif self.Hurt > self.Stats.Poise and self.State ~= "Rise" then
+	elseif self.Hurt > self.Stats.Poise + (self:IsCommitted() and Committed or 0) and self.State ~= "Rise" then
 		self.Hurt = 0
 		World.DropToken(self.Entity.ID)
 		self.Push = away * 3
