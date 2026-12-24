@@ -1,0 +1,415 @@
+{
+	"InitialState": "Locomotion",
+	"Parameters": [
+		{
+			"Name": "MoveX",
+			"Type": "Float"
+		},
+		{
+			"Name": "MoveY",
+			"Type": "Float"
+		},
+		{
+			"Name": "Busy",
+			"Type": "Bool"
+		},
+		{
+			"Name": "Dead",
+			"Type": "Bool"
+		},
+		{
+			"Name": "Airborne",
+			"Type": "Bool"
+		},
+		{
+			"Name": "Attack1",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "Attack2",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "Attack3",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "Dodge",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "Backstep",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "Hit1",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "Hit2",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "Guarded",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "Use",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "Drink",
+			"Type": "Trigger"
+		}
+	],
+	"States": [
+		{
+			"Name": "Locomotion",
+			"BlendSpace": "Locomotion",
+			"ParameterX": "MoveX",
+			"ParameterY": "MoveY"
+		},
+		{
+			"Name": "Death",
+			"Clip": "Death_A",
+			"Looping": false
+		},
+		{
+			"Name": "Air",
+			"Clip": "Jump_Idle"
+		},
+		{
+			"Name": "Attack1",
+			"Clip": "1H_Melee_Attack_Slice_Diagonal",
+			"Looping": false
+		},
+		{
+			"Name": "Attack2",
+			"Clip": "1H_Melee_Attack_Slice_Horizontal",
+			"Looping": false
+		},
+		{
+			"Name": "Attack3",
+			"Clip": "1H_Melee_Attack_Chop",
+			"Looping": false
+		},
+		{
+			"Name": "Dodge",
+			"Clip": "Dodge_Forward",
+			"Looping": false
+		},
+		{
+			"Name": "Backstep",
+			"Clip": "Dodge_Backward",
+			"Looping": false
+		},
+		{
+			"Name": "Hit1",
+			"Clip": "Hit_A",
+			"Looping": false
+		},
+		{
+			"Name": "Hit2",
+			"Clip": "Hit_B",
+			"Looping": false
+		},
+		{
+			"Name": "Guarded",
+			"Clip": "Block_Hit",
+			"Looping": false
+		},
+		{
+			"Name": "Use",
+			"Clip": "Interact",
+			"Looping": false
+		},
+		{
+			"Name": "Drink",
+			"Clip": "Use_Item",
+			"Looping": false
+		}
+	],
+	"Transitions": [
+		{
+			"To": "Death",
+			"Duration": 0.1,
+			"Conditions": [
+				{
+					"Parameter": "Dead"
+				}
+			]
+		},
+		{
+			"From": "Death",
+			"To": "Locomotion",
+			"Duration": 0,
+			"Conditions": [
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Locomotion",
+			"To": "Air",
+			"Duration": 0.12,
+			"Conditions": [
+				{
+					"Parameter": "Airborne"
+				}
+			]
+		},
+		{
+			"From": "Air",
+			"To": "Locomotion",
+			"Duration": 0.12,
+			"Conditions": [
+				{
+					"Parameter": "Airborne",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Attack1",
+			"Duration": 0.06,
+			"Conditions": [
+				{
+					"Parameter": "Attack1"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Attack2",
+			"Duration": 0.08,
+			"Conditions": [
+				{
+					"Parameter": "Attack2"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Attack3",
+			"Duration": 0.1,
+			"Conditions": [
+				{
+					"Parameter": "Attack3"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Dodge",
+			"Duration": 0.05,
+			"Conditions": [
+				{
+					"Parameter": "Dodge"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Backstep",
+			"Duration": 0.05,
+			"Conditions": [
+				{
+					"Parameter": "Backstep"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Hit1",
+			"Duration": 0.05,
+			"Conditions": [
+				{
+					"Parameter": "Hit1"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Hit2",
+			"Duration": 0.05,
+			"Conditions": [
+				{
+					"Parameter": "Hit2"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Guarded",
+			"Duration": 0.04,
+			"Conditions": [
+				{
+					"Parameter": "Guarded"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Use",
+			"Duration": 0.12,
+			"Conditions": [
+				{
+					"Parameter": "Use"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Drink",
+			"Duration": 0.12,
+			"Conditions": [
+				{
+					"Parameter": "Drink"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Attack1",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Attack2",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Attack3",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Dodge",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Backstep",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Hit1",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Hit2",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Guarded",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Use",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Drink",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		}
+	]
+}

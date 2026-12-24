@@ -1,0 +1,42 @@
+{
+	"Company": "",
+	"DynamicResolution": false,
+	"FixedTimestep": 0.01666666753590107,
+	"Format": "SueviteProject",
+	"Fullscreen": false,
+	"Icon": "",
+	"MaxVoices": 64,
+	"MinRenderScale": 0.5,
+	"Name": "Emberfall",
+	"Network": {
+		"InterpolationDelay": 0.10000000149011612,
+		"MaxBytesPerSecond": 65536,
+		"MaxClients": 8,
+		"MaxMessagesPerSecond": 120,
+		"Port": 7777,
+		"TickRate": 30.0,
+		"TimeoutSeconds": 10.0
+	},
+	"PhysicsLayers": {
+		"IgnoredPairs": [],
+		"Names": [
+			"Default",
+			"Player",
+			"Enemy"
+		]
+	},
+	"RandomSeed": 9067031,
+	"RenderScale": 1.0,
+	"SSAOQuality": "High",
+	"ScriptInstructionLimit": 2000000000,
+	"ShadowQuality": "High",
+	"StartScene": {
+		"Path": "Assets/Scenes/Gatehouse.bscene",
+		"UUID": "12986545970637605540"
+	},
+	"TargetFrameRate": 60.0,
+	"VSync": true,
+	"Version": "1.0.0",
+	"WindowHeight": 900,
+	"WindowWidth": 1600
+}

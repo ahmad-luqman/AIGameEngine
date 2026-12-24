@@ -1,0 +1,354 @@
+{
+	"InitialState": "Locomotion",
+	"Parameters": [
+		{
+			"Name": "MoveX",
+			"Type": "Float"
+		},
+		{
+			"Name": "MoveY",
+			"Type": "Float"
+		},
+		{
+			"Name": "Busy",
+			"Type": "Bool"
+		},
+		{
+			"Name": "Dead",
+			"Type": "Bool"
+		},
+		{
+			"Name": "SleepFloor",
+			"Type": "Bool"
+		},
+		{
+			"Name": "SleepStanding",
+			"Type": "Bool"
+		},
+		{
+			"Name": "Chop",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "Slice",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "HeavyChop",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "HeavySlice",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "Hit1",
+			"Type": "Trigger"
+		},
+		{
+			"Name": "Hit2",
+			"Type": "Trigger"
+		}
+	],
+	"States": [
+		{
+			"Name": "Locomotion",
+			"BlendSpace": "Locomotion",
+			"ParameterX": "MoveX",
+			"ParameterY": "MoveY"
+		},
+		{
+			"Name": "Death",
+			"Clip": "Death_C_Skeletons",
+			"Looping": false
+		},
+		{
+			"Name": "AsleepFloor",
+			"Clip": "Skeletons_Inactive_Floor_Pose"
+		},
+		{
+			"Name": "RiseFloor",
+			"Clip": "Skeletons_Awaken_Floor",
+			"Looping": false
+		},
+		{
+			"Name": "AsleepStanding",
+			"Clip": "Skeleton_Inactive_Standing_Pose"
+		},
+		{
+			"Name": "RiseStanding",
+			"Clip": "Skeletons_Awaken_Standing",
+			"Looping": false
+		},
+		{
+			"Name": "Chop",
+			"Clip": "1H_Melee_Attack_Chop",
+			"Looping": false
+		},
+		{
+			"Name": "Slice",
+			"Clip": "1H_Melee_Attack_Slice_Horizontal",
+			"Looping": false
+		},
+		{
+			"Name": "HeavyChop",
+			"Clip": "2H_Melee_Attack_Chop",
+			"Looping": false
+		},
+		{
+			"Name": "HeavySlice",
+			"Clip": "2H_Melee_Attack_Slice",
+			"Looping": false
+		},
+		{
+			"Name": "Hit1",
+			"Clip": "Hit_A",
+			"Looping": false
+		},
+		{
+			"Name": "Hit2",
+			"Clip": "Hit_B",
+			"Looping": false
+		}
+	],
+	"Transitions": [
+		{
+			"To": "Death",
+			"Duration": 0.1,
+			"Conditions": [
+				{
+					"Parameter": "Dead"
+				}
+			]
+		},
+		{
+			"From": "Death",
+			"To": "Locomotion",
+			"Duration": 0,
+			"Conditions": [
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Locomotion",
+			"To": "AsleepFloor",
+			"Duration": 0,
+			"Conditions": [
+				{
+					"Parameter": "SleepFloor"
+				}
+			]
+		},
+		{
+			"From": "AsleepFloor",
+			"To": "RiseFloor",
+			"Duration": 0.1,
+			"Conditions": [
+				{
+					"Parameter": "SleepFloor",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "RiseFloor",
+			"To": "AsleepFloor",
+			"Duration": 0,
+			"Conditions": [
+				{
+					"Parameter": "SleepFloor"
+				}
+			]
+		},
+		{
+			"From": "RiseFloor",
+			"To": "Locomotion",
+			"Duration": 0.2,
+			"ExitTime": 0.95
+		},
+		{
+			"From": "Locomotion",
+			"To": "AsleepStanding",
+			"Duration": 0,
+			"Conditions": [
+				{
+					"Parameter": "SleepStanding"
+				}
+			]
+		},
+		{
+			"From": "AsleepStanding",
+			"To": "RiseStanding",
+			"Duration": 0.1,
+			"Conditions": [
+				{
+					"Parameter": "SleepStanding",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "RiseStanding",
+			"To": "AsleepStanding",
+			"Duration": 0,
+			"Conditions": [
+				{
+					"Parameter": "SleepStanding"
+				}
+			]
+		},
+		{
+			"From": "RiseStanding",
+			"To": "Locomotion",
+			"Duration": 0.2,
+			"ExitTime": 0.95
+		},
+		{
+			"To": "Chop",
+			"Duration": 0.12,
+			"Conditions": [
+				{
+					"Parameter": "Chop"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Slice",
+			"Duration": 0.12,
+			"Conditions": [
+				{
+					"Parameter": "Slice"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "HeavyChop",
+			"Duration": 0.15,
+			"Conditions": [
+				{
+					"Parameter": "HeavyChop"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "HeavySlice",
+			"Duration": 0.15,
+			"Conditions": [
+				{
+					"Parameter": "HeavySlice"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Hit1",
+			"Duration": 0.05,
+			"Conditions": [
+				{
+					"Parameter": "Hit1"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"To": "Hit2",
+			"Duration": 0.05,
+			"Conditions": [
+				{
+					"Parameter": "Hit2"
+				},
+				{
+					"Parameter": "Dead",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Chop",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Slice",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "HeavyChop",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "HeavySlice",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Hit1",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		},
+		{
+			"From": "Hit2",
+			"To": "Locomotion",
+			"Duration": 0.16,
+			"Conditions": [
+				{
+					"Parameter": "Busy",
+					"Value": false
+				}
+			]
+		}
+	]
+}
