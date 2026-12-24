@@ -2620,5 +2620,5 @@
 	{"command": "entity.create", "params": {"name": "Music", "components": {"AudioSource": {"Loop": true, "PlayOnStart": true, "Spatial": false, "Bus": "Music", "Stream": true, "Volume": 0, "Priority": 255, "Clip": "Assets/Music/Title.opus"}, "Script": {"Script": "Assets/Scripts/Music.lua", "Properties": {"Volume": 0.7}}}}},
 	{"command": "scene.save", "params": {"path": "Assets/Scenes/Title.bscene"}},
 	{"command": "project.set", "params": {"fixedTimestep": 0.004166666666666667}},
-	{"command": "project.set", "params": {"startScene": "Assets/Scenes/Title.bscene"}}
+	{"command": "project.set", "params": {"startScene": "Assets/Scenes/Title.bscene", "icon": "Assets/Textures/Icon.png"}}
 ]

@@ -494,6 +494,12 @@ add_test(NAME SampleEmberfallFloodedHalls
 	COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/Emberfall" --no-save batch "${PROJECT_SOURCE_DIR}/Samples/Emberfall/test_flooded_halls.json")
 add_test(NAME SampleEmberfallKeep
 	COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/Emberfall" --no-save batch "${PROJECT_SOURCE_DIR}/Samples/Emberfall/test_keep.json")
+# All four levels in one session, eleven minutes of play, which takes an unoptimized or sanitized build too long.
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+	add_test(NAME SampleEmberfallPlaythrough
+		COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/Emberfall" --no-save batch "${PROJECT_SOURCE_DIR}/Samples/Emberfall/test_playthrough.json")
+	list(APPEND sueviteEmberfallTests SampleEmberfallPlaythrough)
+endif()
 foreach(emberfallTest IN LISTS sueviteEmberfallTests)
 	set_tests_properties(${emberfallTest} PROPERTIES ENVIRONMENT "SUEVITE_USER_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/${emberfallTest}UserData")
 endforeach()

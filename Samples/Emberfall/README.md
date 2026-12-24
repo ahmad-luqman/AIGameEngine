@@ -23,6 +23,13 @@ continues from there.
 ./build/bin/SueviteRuntime --project Samples/Emberfall
 ```
 
+To package it for the system you are on, as the releases do for macOS, Windows and Linux
+([Shipping](../../Docs/Shipping.md)):
+
+```bash
+./build/bin/suevite --project Samples/Emberfall project.export '{"output": "Dist/Emberfall", "package": true, "archive": true}'
+```
+
 ## How it is made
 
 - **`Tools/prepare_assets.py`** takes what the game uses out of the asset packs ([CREDITS.md](CREDITS.md)): it keeps the
@@ -34,6 +41,7 @@ continues from there.
   ```bash
   python3 Tools/build_level.py && suevite --project . batch build_scene.json
   ```
+- **`Tools/make_icon.py`** renders the icon from the ending's scene.
 - **`Assets/Scripts/Knight.lua`** decides what the knight does and for how long; `Knight.banimgraph` only shows it. An action
   sets the graph's `Busy` parameter and a trigger, and clears `Busy` when it ends. `Animator.HiddenNodes` hides the weapons
   that the model ships and the knight does not carry.
@@ -65,6 +73,8 @@ end.
   water throws it back to the bank.
 - `test_keep.json` (`SampleEmberfallKeep`) opens the pause menu and keeps a setting, then takes the Necromancer through its
   ward, a fall of the knight and the reset after it. The bot's run goes on to the ending, which must clear the saved game.
+- `test_playthrough.json` (`SampleEmberfallPlaythrough`, Release builds only) plays the whole game in one session, from New Game
+  to the ending and back to the title, with the physics steps the game ships with.
 
 They start new games and save, so run them through ctest, or with `SUEVITE_USER_DATA_DIR` set to a scratch directory: run
 directly, they overwrite your own saved game.
