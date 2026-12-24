@@ -25,6 +25,7 @@ In development.
   the quietest, fall silent; sources keep their place and come back. `Audio.GetStats()` and `audio.stats` report it.
 - **A limiter after the Master bus** keeps loud mixes from distorting. It delays audio by 2 ms.
 - **`AudioSource.Occlusion`** lowers and muffles a sound while something solid is between it and the listener.
+- **`Time.SetScale`** pauses the game from Lua while its menus go on, and slows it down or speeds it up.
 - **`Animator.HiddenNodes`** hides parts of an animated model, such as the weapons a character does not hold.
 - **A new sample, Emberfall:** the first three levels of a third-person dungeon adventure with real art, characters, sound
   and saved games ([Samples/Emberfall](Samples/Emberfall/README.md)). The last one follows.

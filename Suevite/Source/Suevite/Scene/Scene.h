@@ -175,6 +175,15 @@ namespace Suevite {
 		void Step(uint32_t frames = 1) { m_StepFrames += frames; }
 		// Whether the next OnUpdate runs a frame: not paused, or a Step is waiting.
 		bool WillRunNextUpdate() const { return IsRunning() && (!m_Paused || m_StepFrames > 0); }
+		// How fast game time runs against real time, from the next update on: 0 freezes the game while scripts and the UI
+		// go on (unlike SetPaused, which stops both), below 1 is slow motion. Resets to 1 when a session starts, a scene
+		// loads or a network session starts. Refuses (false) anything outside 0..MaxTimeScale, and any change during a
+		// network session, whose clocks follow real time.
+		bool SetTimeScale(float scale);
+		float GetTimeScale() const { return m_TimeScale; }
+		static constexpr float MaxTimeScale = 10.0f;
+		// The real length of the current (or last) update, whatever the time scale.
+		float GetUnscaledDelta() const { return m_UnscaledDelta; }
 		// Total simulated time since OnRuntimeStart/OnSimulationStart.
 		float GetTime() const { return m_Time; }
 		// Number of OnUpdate calls that advanced the simulation since the runtime started.
@@ -362,6 +371,8 @@ namespace Suevite {
 		bool m_Paused = false;
 		uint32_t m_StepFrames = 0;
 		float m_Time = 0.0f;
+		float m_TimeScale = 1.0f;
+		float m_UnscaledDelta = 0.0f;
 		uint64_t m_FrameCount = 0;
 		uint32_t m_RandomSeed = Random::DefaultSeed;
 		// The project's FixedTimestep when the session started (0 outside a session).

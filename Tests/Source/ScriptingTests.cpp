@@ -212,6 +212,81 @@ TEST_SUITE("Scripting")
 		scene.OnRuntimeStop();
 	}
 
+	TEST_CASE("Time.SetScale slows and freezes game time, while scripts go on")
+	{
+		SueviteTest::TempProject project("TimeScale");
+		const std::string script = project.WriteFile("Assets/Scripts/Clock.lua", R"(
+			local Clock = { Updates = 0, Game = 0, Real = 0, Ticks = 0 }
+			function Clock:OnCreate() Timer.Every(0.15, function() self.Ticks = self.Ticks + 1 end) end
+			function Clock:OnUpdate(dt)
+				self.Updates, self.Game, self.Real = self.Updates + 1, self.Game + dt, self.Real + Time.GetUnscaledDelta()
+			end
+			return Clock
+		)");
+		Scene scene;
+		Entity clock = AddScripted(scene, "Clock", script);
+		Entity ball = scene.CreateEntity("Ball");
+		ball.AddComponent<RigidBodyComponent>().Type = RigidBodyType::Dynamic;
+		ball.AddComponent<SphereColliderComponent>();
+		const auto run = [&](int frames) {
+			for (int i = 0; i < frames; i++)
+				scene.OnUpdate(Step);
+		};
+		scene.OnRuntimeStart();
+		run(30);
+		const float falling = ball.GetComponent<TransformComponent>().Translation.y;
+		CHECK(falling < -0.5f);
+		CHECK(Field(scene, clock, "Ticks") == 3);
+
+		// Frozen: nothing falls and no timer fires, but OnUpdate runs, with the real length at hand.
+		Evaluate(scene, "Time.SetScale(0)");
+		run(60);
+		CHECK(ball.GetComponent<TransformComponent>().Translation.y == falling);
+		CHECK(scene.GetTime() == doctest::Approx(0.5f));
+		CHECK(Field(scene, clock, "Updates") == 90);
+		CHECK(Field(scene, clock, "Ticks") == 3);
+		CHECK(Field(scene, clock, "Game").get<float>() == doctest::Approx(0.5f));
+		CHECK(Field(scene, clock, "Real").get<float>() == doctest::Approx(1.5f));
+
+		// Half speed, and the fall goes on from where it was.
+		Evaluate(scene, "Time.SetScale(0.5)");
+		run(60);
+		CHECK(scene.GetTime() == doctest::Approx(1.0f));
+		CHECK(ball.GetComponent<TransformComponent>().Translation.y < falling - 1.0f);
+
+		for (const char* bad : { "-0.1", "10.5", "0/0", "1/0" })
+		{
+			CAPTURE(bad);
+			CHECK(Evaluate(scene, std::string("local ok, err = pcall(Time.SetScale, ") + bad + ") return tostring(ok) .. err").starts_with("falseTime.SetScale: the scale must be"));
+			CHECK(scene.GetTimeScale() == 0.5f);
+		}
+		scene.OnRuntimeStop();
+
+		// The scale belongs to the session.
+		scene.OnRuntimeStart();
+		CHECK(scene.GetTimeScale() == 1.0f);
+		scene.OnRuntimeStop();
+	}
+
+	TEST_CASE("A scene loaded by a paused game runs")
+	{
+		SueviteTest::TempProject project("TimeScaleLoad");
+		Scene next("Next");
+		next.CreateEntity("Arrived");
+		std::string error;
+		REQUIRE(SceneSerializer::SaveScene(next, Project::ResolvePath("Assets/Next.bscene"), error));
+		Scene scene;
+		scene.OnRuntimeStart();
+		Evaluate(scene, "Time.SetScale(0) Scene.Load('Assets/Next.bscene')");
+		scene.OnUpdate(Step);
+		REQUIRE(scene.FindEntityByName("Arrived"));
+		CHECK(scene.GetTimeScale() == 1.0f);
+		const float before = scene.GetTime();
+		scene.OnUpdate(Step);
+		CHECK(scene.GetTime() > before);
+		scene.OnRuntimeStop();
+	}
+
 	TEST_CASE("Script lifecycle, properties and per-entity overrides")
 	{
 		SueviteTest::TempProject project("ScriptLifecycle");

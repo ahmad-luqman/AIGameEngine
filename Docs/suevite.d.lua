@@ -1060,9 +1060,22 @@ function print(...) end
 ---@class Time
 Time = {}
 
----This frame's delta time in seconds.
+---This frame's delta time in seconds of game time (0 while the scale is 0).
 ---@return number
 function Time.GetDelta() end
+
+---This frame's delta time in real seconds, whatever the scale: for menus over a paused game.
+---@return number
+function Time.GetUnscaledDelta() end
+
+---How fast game time runs (see Time.SetScale).
+---@return number
+function Time.GetScale() end
+
+---Sets how fast game time runs from the next frame on: 1 is normal, 0 pauses the game, at most 10. Back to 1 in every
+---loaded scene. An error during a network session.
+---@param scale number
+function Time.SetScale(scale) end
 
 ---Elapsed scene time in seconds.
 ---@return number
