@@ -49,7 +49,8 @@ ready" is a claim for after P1.
   with zero validation errors on an Apple M4 Max (MoltenVK), an NVIDIA RTX 4060 Laptop and Intel UHD 770 graphics on
   Windows (`Docs/TestedHardware.md`).
 - Over 1,600 unit test cases, 16 fuzz targets, a feature test with 412 `Check` calls, and Tetris, Joints, Marble Run,
-  Breakout, First Person, Movement Demo, Platformer and Arena (multiplayer) samples with scripted gameplay tests.
+  Breakout, First Person, Movement Demo, Platformer, Arena (multiplayer) and Emberfall samples with scripted gameplay
+  tests.
 - The assessment's five verified defects were fixed in PR #74: physics reports overflows and sizes its temporary memory
   from its capacity, the editor and CLI stop scripts that never return, the editor server closes connections that do not
   open with JSON, and `project.validate` refuses clips the engine cannot decode. Their residuals have shipped too.

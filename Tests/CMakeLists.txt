@@ -482,6 +482,10 @@ add_test(NAME SamplePlatformer
 # tags and scores sent by RPC; see Samples/Arena/README.md.
 add_test(NAME SampleArena
 	COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/Arena" batch "${PROJECT_SOURCE_DIR}/Samples/Arena/test_game.json")
+# Emberfall, the engine's one real game: its controls through real input, then a bot that plays the level by the game's own
+# rules; see Samples/Emberfall/README.md.
+add_test(NAME SampleEmberfall
+	COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/Emberfall" batch "${PROJECT_SOURCE_DIR}/Samples/Emberfall/test_game.json")
 # Determinism: a recorded session must replay to the identical state (same machine), and the committed
 # replay must end on the same board on every platform (Samples/Tetris/test_replay.json).
 add_test(NAME SampleTetrisReplay
@@ -494,8 +498,9 @@ add_test(NAME PhysicsDeterminism
 
 # Labels let CI jobs pick test groups (ctest -L gpu, ctest -LE "gpu|format").
 set_tests_properties(${sueviteUnitTests} PROPERTIES LABELS unit)
-set(sueviteIntegrationTests FeatureTest SampleTetris SampleTetrisReplay SampleJoints SampleMarbleRun SampleBreakout SampleFirstPerson SampleMovementDemo SamplePlatformer SampleArena PhysicsDeterminism)
+set(sueviteIntegrationTests FeatureTest SampleTetris SampleTetrisReplay SampleJoints SampleMarbleRun SampleBreakout SampleFirstPerson SampleMovementDemo SamplePlatformer SampleArena SampleEmberfall PhysicsDeterminism)
 set_tests_properties(${sueviteIntegrationTests} PROPERTIES LABELS integration)
+set_tests_properties(SampleEmberfall PROPERTIES COST 30)
 if(TEST CodeFormat)
 	set_tests_properties(CodeFormat CheckFormatBatches CheckFormatVersion PROPERTIES LABELS format)
 endif()

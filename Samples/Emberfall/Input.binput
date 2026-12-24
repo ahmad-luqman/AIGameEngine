@@ -1,0 +1,158 @@
+{
+	"Actions": [
+		{
+			"Bindings": [
+				{
+					"Key": "D"
+				},
+				{
+					"Key": "A",
+					"Scale": -1.0
+				},
+				{
+					"GamepadAxis": "LeftX"
+				}
+			],
+			"Name": "MoveX",
+			"Type": "Axis"
+		},
+		{
+			"Bindings": [
+				{
+					"Key": "W"
+				},
+				{
+					"Key": "S",
+					"Scale": -1.0
+				},
+				{
+					"GamepadAxis": "LeftY",
+					"Scale": -1.0
+				}
+			],
+			"Name": "MoveY",
+			"Type": "Axis"
+		},
+		{
+			"Bindings": [
+				{
+					"GamepadAxis": "RightX"
+				},
+				{
+					"Key": "Right"
+				},
+				{
+					"Key": "Left",
+					"Scale": -1.0
+				}
+			],
+			"Name": "LookX",
+			"Type": "Axis"
+		},
+		{
+			"Bindings": [
+				{
+					"GamepadAxis": "RightY"
+				},
+				{
+					"Key": "Up",
+					"Scale": -1.0
+				},
+				{
+					"Key": "Down"
+				}
+			],
+			"Name": "LookY",
+			"Type": "Axis"
+		},
+		{
+			"Bindings": [
+				{
+					"MouseButton": "Left"
+				},
+				{
+					"GamepadButton": "RightBumper"
+				}
+			],
+			"Name": "Attack",
+			"Type": "Button"
+		},
+		{
+			"Bindings": [
+				{
+					"MouseButton": "Right"
+				},
+				{
+					"GamepadButton": "LeftBumper"
+				}
+			],
+			"Name": "Guard",
+			"Type": "Button"
+		},
+		{
+			"Bindings": [
+				{
+					"Key": "LeftShift"
+				},
+				{
+					"GamepadButton": "B"
+				}
+			],
+			"Name": "Dodge",
+			"Type": "Button"
+		},
+		{
+			"Bindings": [
+				{
+					"Key": "Space"
+				},
+				{
+					"GamepadButton": "A"
+				}
+			],
+			"Name": "Jump",
+			"Type": "Button"
+		},
+		{
+			"Bindings": [
+				{
+					"Key": "R"
+				},
+				{
+					"GamepadButton": "X"
+				}
+			],
+			"Name": "Drink",
+			"Type": "Button"
+		},
+		{
+			"Bindings": [
+				{
+					"Key": "E"
+				},
+				{
+					"GamepadButton": "Y"
+				}
+			],
+			"Name": "Interact",
+			"Type": "Button"
+		},
+		{
+			"Bindings": [
+				{
+					"Key": "Tab"
+				},
+				{
+					"MouseButton": "Middle"
+				},
+				{
+					"GamepadButton": "RightThumb"
+				}
+			],
+			"Name": "LockOn",
+			"Type": "Button"
+		}
+	],
+	"Format": "SueviteInput",
+	"Version": 1
+}
