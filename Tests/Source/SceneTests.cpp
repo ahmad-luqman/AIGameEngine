@@ -894,9 +894,9 @@ TEST_SUITE("Serialization")
 					CHECK_FALSE(ComponentRegistry::AddOrPatch(entity, info.Name, { { field, nlohmann::json::array({ type.Element->Default, type.Element->Default }) } }, error));
 			}
 		}
-		// Animator Events, BlendSpaces (Samples), Layers (Mask), ClipLibraries (Joints); InverseKinematics Chains; SpringBone
-		// Chains (Colliders), Colliders; Ragdoll Bones; PropertyAnimation Tracks (Keys); ParticleEmitter SizeCurve, ColorCurve.
-		CHECK(lists == 17);
+		// Animator Events, BlendSpaces (Samples), Layers (Mask), ClipLibraries (Joints), HiddenNodes; InverseKinematics Chains;
+		// SpringBone Chains (Colliders), Colliders; Ragdoll Bones; PropertyAnimation Tracks (Keys); ParticleEmitter SizeCurve, ColorCurve.
+		CHECK(lists == 18);
 	}
 
 	TEST_CASE("Entity reference fields are collected from the component definitions")

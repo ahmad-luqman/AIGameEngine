@@ -1092,6 +1092,54 @@ TEST_SUITE("Animation")
 		scene.OnRuntimeStop();
 	}
 
+	TEST_CASE("Hidden nodes are not visited, with the nodes below them, and hiding keeps playback going")
+	{
+		const auto drawn = [](Entity entity) {
+			Names names;
+			ForEachAnimatedMesh(entity, [&](const Ref<MeshSource>&, const MeshNode& node, const glm::mat4&, const std::vector<glm::mat4>&, std::span<const float>) { names.push_back(node.Name); });
+			return names;
+		};
+		Scene scene;
+		auto entity = scene.CreateEntity("Rig");
+		entity.AddComponent<AnimatorComponent>().Mesh = (std::filesystem::path(SUEVITE_TEST_DATA_DIR) / "FeatureTest/Assets/Models/UnrealRig.gltf").string();
+		const auto hide = [&](std::vector<AnimatorHiddenNode> nodes) { entity.GetComponent<AnimatorComponent>().HiddenNodes = std::move(nodes); };
+		REQUIRE(drawn(entity) == Names{ "ForearmMarker", "ShinMarker", "ChestMarker" });
+		const AABB whole = AnimatedModelBounds(entity);
+
+		// By its own node, and by a joint several levels above it.
+		hide({ { "ShinMarker" } });
+		CHECK(drawn(entity) == Names{ "ForearmMarker", "ChestMarker" });
+		CHECK(AnimatedModelBounds(entity).Min.y > whole.Min.y);
+		hide({ { "clavicle_l" } });
+		CHECK(drawn(entity) == Names{ "ShinMarker", "ChestMarker" });
+		hide({ { "root" } });
+		CHECK(drawn(entity).empty());
+		CHECK_FALSE(AnimatedModelBounds(entity).IsValid());
+
+		// Unnamed entries (the inspector's Add) and unknown names hide nothing; only the unknown name is a warning.
+		hide({ { "" }, { "Sword" } });
+		CHECK(drawn(entity).size() == 3);
+		const auto warnings = GetAnimationWarnings(entity);
+		REQUIRE(warnings.size() == 1);
+		CHECK(warnings[0] == "Animator hidden node 'Sword' not found");
+
+		// Changing the list while the scene plays applies at once and leaves the clip where it is.
+		hide({});
+		scene.OnRuntimeStart();
+		scene.OnUpdate(.25f);
+		const float time = scene.GetAnimationSystem()->GetTime(entity);
+		CHECK(time > 0);
+		const auto* info = ComponentRegistry::Find("Animator");
+		std::string error;
+		REQUIRE_MESSAGE(info->Deserialize(entity, { { "HiddenNodes", { { { "Node", "ChestMarker" } } } } }, error), error);
+		CHECK(drawn(entity) == Names{ "ForearmMarker", "ShinMarker" });
+		scene.OnUpdate(.25f);
+		CHECK(scene.GetAnimationSystem()->GetTime(entity) == doctest::Approx(time + .25f));
+		CHECK_FALSE(info->Deserialize(entity, { { "HiddenNodes", { { { "Node", "a" } }, { { "Node", "a" } } } } }, error));
+		CHECK(error.find("HiddenNodes[1].Node 'a' is already used by HiddenNodes[0]") != std::string::npos);
+		scene.OnRuntimeStop();
+	}
+
 	TEST_CASE("Unskinned animated mesh nodes import as an Animator and move their world bounds")
 	{
 		TempDirectory directory("RigidAnimation");

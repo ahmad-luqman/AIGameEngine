@@ -1689,6 +1689,7 @@ function SueviteScript:StopAllCoroutines() end
 ---@field LODDistance number
 ---@field LODInterval integer
 ---@field ClipLibraries AnimationClipLibrary[]
+---@field HiddenNodes AnimatorHiddenNode[]
 ---@field Preview boolean
 
 ---PropertyAnimation data as Entity:GetComponent returns it and SetComponent/AddComponent accept it.
@@ -2190,6 +2191,10 @@ function SueviteScript:StopAllCoroutines() end
 ---@field Source string
 ---@field Target string
 ---@field Offset number[]
+
+---An element of a component list field.
+---@class AnimatorHiddenNode
+---@field Node string
 
 ---An element of a component list field.
 ---@class PropertyAnimationTrack

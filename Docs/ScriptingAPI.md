@@ -1555,6 +1555,20 @@ Persistent entities retain playback across `Scene.Load`. Clips authored on other
 is relative to the entity; physics uses the entity's colliders, not
 deformed triangles.
 
+### Hiding parts of a model
+
+Character files often carry every weapon and helmet at once. `Animator.HiddenNodes` lists the nodes that are not drawn and
+cast no shadow, each with the nodes below it:
+
+```lua
+-- Sheathe the sword: the shield and the body stay.
+knight:SetComponent("Animator", { HiddenNodes = { { Node = "1H_Sword" }, { Node = "2H_Sword" } } })
+```
+
+The list is replaced as a whole, applies at once and does not restart the clip. Joints keep animating, so bone attachments and
+colliders on a hidden part stay. A skinned mesh hides by its own node, not by the joints that bend it. A name the model does not
+have hides nothing and is an animation warning (`scene.info`).
+
 ### Clip libraries and retargeting
 
 `Animator.ClipLibraries` lists models whose clips the Animator also plays, such as a shared library of Mixamo clips
