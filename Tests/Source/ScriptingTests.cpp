@@ -268,6 +268,76 @@ TEST_SUITE("Scripting")
 		scene.OnRuntimeStop();
 	}
 
+	TEST_CASE("A time scale of 0 holds waits that count frames, and timers without a delay")
+	{
+		SueviteTest::TempProject project("TimeScaleTasks");
+		const std::string script = project.WriteFile("Assets/Scripts/Waits.lua", R"(
+			local Waits = { Bare = 0, Frames = 0, Zero = 0, Fired = 0 }
+			function Waits:OnCreate()
+				self:StartCoroutine(function() while true do coroutine.yield() self.Bare = self.Bare + 1 end end)
+				self:StartCoroutine(function() while true do WaitFrames(2) self.Frames = self.Frames + 1 end end)
+				self:StartCoroutine(function() while true do Wait(0) self.Zero = self.Zero + 1 end end)
+			end
+			return Waits
+		)");
+		Scene scene;
+		Entity waits = AddScripted(scene, "Waits", script);
+		const auto run = [&](int frames) {
+			for (int i = 0; i < frames; i++)
+				scene.OnUpdate(Step);
+		};
+		scene.OnRuntimeStart();
+		run(10);
+		const int bare = Field(scene, waits, "Bare"), counted = Field(scene, waits, "Frames"), zero = Field(scene, waits, "Zero");
+		REQUIRE(bare > 5);
+		REQUIRE(counted > 2);
+		REQUIRE(zero > 5);
+
+		Evaluate(scene, "Time.SetScale(0) local waits = Scene.FindEntityByName('Waits'):GetScript() Timer.After(0, function() waits.Fired = 1 end)");
+		run(20);
+		CHECK(Field(scene, waits, "Bare") == bare);
+		CHECK(Field(scene, waits, "Frames") == counted);
+		CHECK(Field(scene, waits, "Zero") == zero);
+		CHECK(Field(scene, waits, "Fired") == 0);
+
+		// They go on where they were: the pause counts as no frames at all.
+		Evaluate(scene, "Time.SetScale(1)");
+		run(4);
+		CHECK(Field(scene, waits, "Bare") == bare + 4);
+		CHECK(Field(scene, waits, "Frames") == counted + 2);
+		CHECK(Field(scene, waits, "Zero") == zero + 4);
+		CHECK(Field(scene, waits, "Fired") == 1);
+		CHECK(scene.GetScriptEngine()->GetErrors().empty());
+		scene.OnRuntimeStop();
+	}
+
+	TEST_CASE("A time scale of 0 holds the physics steps that a long frame left over")
+	{
+		Scene scene;
+		Entity ball = scene.CreateEntity("Ball");
+		ball.AddComponent<RigidBodyComponent>().Type = RigidBodyType::Dynamic;
+		ball.AddComponent<SphereColliderComponent>();
+		scene.OnRuntimeStart();
+		// Ten steps' worth of time in one frame, of which it may take eight: one is kept for the next frame.
+		REQUIRE(scene.GetPhysicsSettings().MaxStepsPerFrame == 8);
+		REQUIRE(scene.SetTimeScale(10.0f));
+		scene.OnUpdate(Step);
+		const uint64_t steps = scene.GetPhysicsWorld()->GetStepCount();
+		const float height = ball.GetComponent<TransformComponent>().Translation.y;
+		REQUIRE(steps == 8);
+
+		REQUIRE(scene.SetTimeScale(0.0f));
+		scene.OnUpdate(Step);
+		CHECK(scene.GetPhysicsWorld()->GetStepCount() == steps);
+		CHECK(ball.GetComponent<TransformComponent>().Translation.y == height);
+
+		// Kept, not lost: the first frame after the pause takes it along with its own.
+		REQUIRE(scene.SetTimeScale(1.0f));
+		scene.OnUpdate(Step);
+		CHECK(scene.GetPhysicsWorld()->GetStepCount() == steps + 2);
+		scene.OnRuntimeStop();
+	}
+
 	TEST_CASE("A scene loaded by a paused game runs")
 	{
 		SueviteTest::TempProject project("TimeScaleLoad");

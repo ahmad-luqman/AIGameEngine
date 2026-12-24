@@ -752,6 +752,7 @@ namespace Suevite {
 			impl.ApplyPendingChanges();
 
 		m_Accumulator += ts.GetSeconds();
+		const uint32_t maxSteps = ts.GetSeconds() > 0.0f ? settings.MaxStepsPerFrame : 0;
 		// A frame that queued no root motion while earlier displacement waits for a step owns its part of that step for
 		// gameplay movement (share 0), whatever kept the animation from queuing (a fade that ended, a stopped clip).
 		if (const float seconds = ts.GetSeconds(); std::isfinite(seconds) && seconds > 0)
@@ -762,7 +763,7 @@ namespace Suevite {
 		// frame's substeps. Finishing or removing an Animator must not drop its last queued displacement.
 		uint32_t plannedSteps = 0;
 		float remaining = m_Accumulator;
-		while (remaining >= fixedStep && plannedSteps < settings.MaxStepsPerFrame)
+		while (remaining >= fixedStep && plannedSteps < maxSteps)
 		{
 			remaining -= fixedStep;
 			plannedSteps++;
@@ -807,7 +808,7 @@ namespace Suevite {
 				++it;
 		}
 		uint32_t steps = 0;
-		while (m_Accumulator >= fixedStep && steps < settings.MaxStepsPerFrame)
+		while (m_Accumulator >= fixedStep && steps < maxSteps)
 		{
 			auto bodyView = impl.BodyView();
 			// Push entity-side transform changes into the simulation, in registry order: activating bodies
@@ -885,7 +886,7 @@ namespace Suevite {
 		}
 
 		// Never let a long stall build an unbounded backlog of steps.
-		if (steps == settings.MaxStepsPerFrame)
+		if (steps == maxSteps)
 			m_Accumulator = std::min(m_Accumulator, fixedStep);
 	}
 
