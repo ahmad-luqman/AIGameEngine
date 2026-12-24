@@ -46,7 +46,7 @@ function Game:OnCreate()
 		self.Run.Embers = self.Run.Embers + 1
 		self:Banner("EMBER REKINDLED")
 		self:Rest(position, yaw)
-		if self.EndsAtEmber then Timer.After(4, function() Events.Emit("LevelDone") end) end
+		self:EndAtEmber()
 	end)
 	Events.On("Rested", function(position, yaw) self:Rest(position, yaw) end)
 	Events.On("PlayerDied", function() self:StartCoroutine(self.ComeBack, self) end)
@@ -90,6 +90,12 @@ function Game:Rest(position, yaw)
 	self:Reach(position, yaw)
 end
 
+-- Where the ember is the end, on to it a little later. Also in a game continued from there: the ember has been saved, and
+-- it is rekindled only once.
+function Game:EndAtEmber()
+	if self.EndsAtEmber and Save.Get("BrazierLit") then Timer.After(4, function() Events.Emit("LevelDone") end) end
+end
+
 -- The first frame, when every script is there: puts the knight where the run left it.
 function Game:Begin(knight)
 	self.Begun = true
@@ -101,6 +107,7 @@ function Game:Begin(knight)
 		self.Checkpoint = { Position = Vec3(place[1], place[2], place[3]), Yaw = place[4] }
 		knight:Revive(self.Checkpoint.Position, self.Checkpoint.Yaw)
 		Events.Emit("PlayerPlaced")
+		self:EndAtEmber()
 	else
 		self:Reach(self.Checkpoint.Position, self.Checkpoint.Yaw)
 	end
