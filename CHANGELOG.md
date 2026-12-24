@@ -27,8 +27,8 @@ In development.
 - **`AudioSource.Occlusion`** lowers and muffles a sound while something solid is between it and the listener.
 - **`Time.SetScale`** pauses the game from Lua while its menus go on, and slows it down or speeds it up.
 - **`Animator.HiddenNodes`** hides parts of an animated model, such as the weapons a character does not hold.
-- **A new sample, Emberfall:** the first three levels of a third-person dungeon adventure with real art, characters, sound
-  and saved games ([Samples/Emberfall](Samples/Emberfall/README.md)). The last one follows.
+- **A new sample, Emberfall:** a third-person dungeon adventure in four levels with real art, characters, music, saved
+  games and a boss at the end ([Samples/Emberfall](Samples/Emberfall/README.md)).
 - **Ogg Vorbis and Opus clips play**, streamed or not, in projects and exported games.
 - A damaged or crafted `.wav` (RF64, Wave64) that claims an impossible length no longer writes past its buffer when it loads.
 - A script whose `xpcall` message handler never returns no longer hangs the editor or the CLI.

@@ -72,13 +72,21 @@ function Skeleton:OnCreate()
 	Events.On("Alert", function(group, except)
 		if group == self.Group and group ~= "" and except ~= self.Entity.ID then self:Wake() end
 	end)
-	Events.On("PlayerRevived", function() self:ReturnHome() end)
+	Events.On("PlayerRevived", function() if self.Summoned then self.Entity:Destroy() else self:ReturnHome() end end)
 	self:ReturnHome()
 end
 
 function Skeleton:OnDestroy()
 	World.Enemies[self.Entity.ID] = nil
 	World.DropToken(self.Entity.ID)
+end
+
+-- Raised by the Necromancer: gets up at once, and is gone for good after a fall, its own or the player's.
+function Skeleton:RiseFrom(place, yaw)
+	self.Summoned = true
+	self.Home, self.HomeYaw = place, yaw
+	self.Group, self.Sleep, self.WakesOn, self.Leash = "", "Floor", "", 60
+	self:ReturnHome()
 end
 
 -- As placed in the level. The dead stay dead.
@@ -163,7 +171,7 @@ end
 
 function Skeleton:Die()
 	self.Dead = true
-	Save.Mark(self.Entity.Name)
+	if self.Summoned then Timer.After(5, function() self.Entity:Destroy() end) else Save.Mark(self.Entity.Name) end
 	World.DropToken(self.Entity.ID)
 	self:SetState("Dead")
 	self.Entity:SetAnimationParameter("Dead", true)
@@ -309,7 +317,11 @@ function Skeleton:OnUpdate(dt)
 	local distance = way:Length()
 	way = distance > 1e-3 and way / distance or World.Facing(self.Yaw)
 
-	if self.State == "Dormant" or self.State == "Guard" then
+	if self.Summoned and self.State == "Dormant" then
+		-- Not in the first frame: the graph has to lie down before it can get up.
+		self.Velocity = Vec3(0, 0, 0)
+		if self.Time > 0.1 then self:Wake() end
+	elseif self.State == "Dormant" or self.State == "Guard" then
 		self.Velocity = Vec3(0, 0, 0)
 		local range = self.State == "Dormant" and self.WakeRadius or self.Sight
 		-- After a fall those who lay in wait are up again as soon as the player is back.

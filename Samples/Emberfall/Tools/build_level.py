@@ -117,6 +117,13 @@ def write_graphs():
 			"Hit1": ("Hit_A", 0.05),
 			"Hit2": ("Hit_B", 0.05),
 		}, *asleep()))
+	poses = {"Seated": "Sit_Chair_Idle", "Channel": "Spellcasting", "Slumped": "Skeleton_Inactive_Standing_Pose"}
+	command("asset.write", path="Assets/Animations/Necromancer.banimgraph", content=action_graph(
+		{"Death": "Death_C_Skeletons", "Stand": ("Sit_Chair_StandUp", 0.1), "Shoot": ("Spellcast_Shoot", 0.1), "Raise": ("Spellcast_Raise", 0.12), "Swipe": ("2H_Melee_Attack_Slice", 0.12)},
+		list(poses), [{"Name": name, "Clip": clip} for name, clip in poses.items()],
+		[transition for name in poses for transition in (
+			{"From": "Locomotion", "To": name, "Duration": 0.2, "Conditions": [{"Parameter": name}]},
+			{"From": name, "To": "Locomotion", "Duration": 0.25, "Conditions": [{"Parameter": name, "Value": False}]})]))
 	# Archers carry no blade, and every clip that a graph names must be in the model.
 	command("asset.write", path="Assets/Animations/Archer.banimgraph", content=action_graph(
 		{"Death": "Death_C_Skeletons", "Shoot": ("2H_Ranged_Shoot", 0.12), "Hit1": ("Hit_A", 0.05), "Hit2": ("Hit_B", 0.05)}, *asleep()))
@@ -153,6 +160,16 @@ def write_prefabs():
 	entity("Bolt", "Arrow", Transform={"Translation": [0, 0, 0], "Rotation": [-90, 0, 0], "Scale": [1.3, 1.3, 1.3]}, Mesh={"Mesh": "Assets/Models/Weapons/Skeleton_Arrow.glb"})
 	command("prefab.create", entity="Arrow", path="Assets/Prefabs/Arrow.bprefab")
 	command("entity.destroy", entity="Arrow")
+	# The Necromancer's spells.
+	entity("Soulbolt", Transform=place(0, 0, 0), Script={"Script": "Assets/Scripts/Arrow.lua", "Properties": {"Thud": "glass_01"}}, PointLight={"Color": list(SOUL[0]), "Intensity": 6, "Radius": 5},
+		ParticleEmitter=flame(0.12, 40, 0.3, colors=SOUL))
+	entity("Core", "Soulbolt", Transform=place(0, 0, 0, 0, [0.3] * 3), Mesh={"Mesh": "builtin://Sphere", "CastShadows": False}, Material=SOULFIRE)
+	entity("Eruption", Transform=place(0, 0, 0), Script={"Script": "Assets/Scripts/Eruption.lua"}, PointLight={"Color": list(SOUL[0]), "Intensity": 5, "Radius": 5})
+	entity("Disc", "Eruption", Transform=place(0, 0.1, 0, 0, [0.01, 0.03, 0.01]), Mesh={"Mesh": "builtin://Cylinder", "CastShadows": False}, Material={**SOULFIRE, "AlbedoColor": [0.5, 0.2, 0.9, 0.55], "EmissiveIntensity": 1.6})
+	entity("Burst", "Eruption", Transform=place(0, 0.2, 0), ParticleEmitter={**burst(1.4), "Velocity": [0, 6, 0]})
+	for name in ("Soulbolt", "Eruption"):
+		command("prefab.create", entity=name, path=f"Assets/Prefabs/{name}.bprefab")
+		command("entity.destroy", entity=name)
 
 
 # --- Levels ------------------------------------------------------------------------------------------------------------
@@ -389,6 +406,9 @@ class Level:
 
 # The two colors of a warm fire: young, and as it dies.
 EMBER = ((1.0, 0.62, 0.18), (0.9, 0.12, 0.02))
+# Those of the Necromancer's.
+SOUL = ((0.7, 0.4, 1.0), (0.25, 0.05, 0.6))
+SOULFIRE = {"AlbedoColor": [0.5, 0.2, 0.9, 1], "EmissiveColor": [0.62, 0.25, 1.0], "EmissiveIntensity": 5}
 
 
 def flame(radius, rate, size, play=True, colors=EMBER):
@@ -396,12 +416,55 @@ def flame(radius, rate, size, play=True, colors=EMBER):
 		"SpeedMin": 0.1, "SpeedMax": 0.4, "Velocity": [0, 1.3, 0], "GravityScale": 0, "StartSize": size, "EndSize": 0.04, "StartColor": [*colors[0], 0.9], "EndColor": [*colors[1], 0], "Blend": "Additive"}
 
 
+def burst(radius):
+	"""Soulfire that waits for EmitParticles."""
+	return {"PlayOnStart": False, "Looping": False, "Rate": 0, "MaxParticles": 160, "Shape": "Sphere", "ShapeRadius": radius, "LifetimeMin": 0.3, "LifetimeMax": 0.8, "SpeedMin": 0.5, "SpeedMax": 3.0,
+		"GravityScale": 0, "Drag": 2, "StartSize": 0.34, "EndSize": 0.03, "StartColor": [*SOUL[0], 0.9], "EndColor": [*SOUL[1], 0], "Blend": "Additive"}
+
+
 def text(name, parent, anchor, position, size, font, align="Left", color=(0.94, 0.9, 0.82, 1), content="", face="AlegreyaSans-Medium"):
 	entity(name, parent, UIRect={"AnchorMin": anchor, "AnchorMax": anchor, "Pivot": anchor, "Position": position, "Size": size},
 		UIText={"Text": content, "Font": f"Assets/Fonts/{face}.ttf", "FontSize": font, "HorizontalAlign": align, "VerticalAlign": "Middle", "Color": list(color), "Shadow": True, "Wrap": True})
 
 
-def write_hud():
+def button(name, parent, label, y, target, method, anchor=(0.5, 1)):
+	entity(name, parent, UIRect={"AnchorMin": list(anchor), "AnchorMax": list(anchor), "Pivot": list(anchor), "Position": [0, y], "Size": [420, 80]}, UIImage={"Color": [0.5, 0.2, 0.08, 0.9]},
+		UIButton={"NormalTint": [0.2, 0.3, 0.6, 0.9], "HighlightTint": [1, 1, 1, 1], "PressedTint": [0.7, 0.7, 0.7, 1], "Target": target, "OnClick": method},
+		UIText={"Text": label, "Font": "Assets/Fonts/AlegreyaSans-Medium.ttf", "FontSize": 44, "HorizontalAlign": "Center", "VerticalAlign": "Middle", "Color": [0.96, 0.9, 0.8, 1]})
+
+
+def write_menus(root, first, pauses):
+	"""The settings panel and the script of all menus (Menu.lua); in a level the pause menu too."""
+	screen = {"AnchorMin": [0, 0], "AnchorMax": [1, 1], "Size": [0, 0]}
+	dark = {"UIImage": {"Color": [0.02, 0.02, 0.04, 0.82]}, "UIPanel": {"BlockInput": True}}
+	entity("Menus", UIRect=screen, Script={"Script": "Assets/Scripts/Menu.lua", "Properties": {"Root": root, "First": first, "Pauses": pauses}})
+	if pauses:
+		entity("PausePanel", "Menus", UIRect={**screen, "Visible": False}, **dark)
+		text("PauseTitle", "PausePanel", [0.5, 0.5], [0, -270], [900, 120], 92, "Center", (1, 0.86, 0.6, 1), "PAUSED", "Cinzel")
+		for name, label, y, method in (("ResumeButton", "Resume", -110, "OnResume"), ("SettingsButton", "Settings", -10, "OnSettings"), ("LeaveButton", "Quit to Title", 90, "OnLeave")):
+			button(name, "PausePanel", label, y, "Menus", method, (0.5, 0.5))
+		text("PauseNote", "PausePanel", [0.5, 0.5], [0, 200], [900, 50], 30, "Center", (0.7, 0.68, 0.64, 1), "The game is saved at checkpoints and embers.")
+	entity("SettingsPanel", "Menus", UIRect={**screen, "Visible": False}, **dark)
+	text("SettingsTitle", "SettingsPanel", [0.5, 0.5], [0, -290], [900, 120], 80, "Center", (1, 0.86, 0.6, 1), "SETTINGS", "Cinzel")
+	for name, label, y, low, high, method in (("MusicSlider", "Music", -160, 0, 1, "OnMusic"), ("SoundSlider", "Sound", -80, 0, 1, "OnSound"), ("LookSlider", "Camera speed", 0, 0.2, 2, "OnLook")):
+		text(f"{name}Label", "SettingsPanel", [0.5, 0.5], [-250, y], [340, 50], 38, "Right", content=label)
+		entity(name, "SettingsPanel", UIRect={"AnchorMin": [0.5, 0.5], "AnchorMax": [0.5, 0.5], "Pivot": [0.5, 0.5], "Position": [180, y], "Size": [420, 36]},
+			UISlider={"Min": low, "Max": high, "Value": 1, "Step": 0.05, "TrackColor": [0.12, 0.11, 0.14, 1], "FillColor": [0.75, 0.36, 0.12, 1], "HandleColor": [1, 0.86, 0.6, 1], "HandleWidth": 16, "Target": "Menus", "OnValueChanged": method})
+	text("InvertBoxLabel", "SettingsPanel", [0.5, 0.5], [-250, 80], [340, 50], 38, "Right", content="Invert camera")
+	entity("InvertBox", "SettingsPanel", UIRect={"AnchorMin": [0.5, 0.5], "AnchorMax": [0.5, 0.5], "Pivot": [0.5, 0.5], "Position": [-8, 80], "Size": [44, 44]},
+		UICheckbox={"BoxColor": [0.12, 0.11, 0.14, 1], "CheckColor": [1, 0.7, 0.3, 1], "Target": "Menus", "OnValueChanged": "OnInvert"})
+	button("BackButton", "SettingsPanel", "Back", 200, "Menus", "OnBack", (0.5, 0.5))
+
+
+def write_music(track, fight=None, volume=0.6):
+	source = {"Loop": True, "PlayOnStart": True, "Spatial": False, "Bus": "Music", "Stream": True, "Volume": 0, "Priority": 255}
+	entity("Music", AudioSource={**source, "Clip": f"Assets/Music/{track}.opus"}, Script={"Script": "Assets/Scripts/Music.lua", "Properties": {"Volume": volume}})
+	if fight:
+		entity("Fight", "Music", AudioSource={**source, "Clip": f"Assets/Music/{fight}.opus", "PlayOnStart": False})
+
+
+def write_hud(track, fight=None):
+	write_music(track, fight)
 	entity("HUD", UIRect={"AnchorMin": [0, 0], "AnchorMax": [1, 1], "Size": [0, 0]})
 	for name, y, height, color in (("Health", 40, 22, [0.75, 0.13, 0.1, 1]), ("Stamina", 70, 12, [0.36, 0.62, 0.25, 1])):
 		corner = {"AnchorMin": [0, 0], "AnchorMax": [0, 0], "Pivot": [0, 0]}
@@ -413,7 +476,12 @@ def write_hud():
 	text("HintText", "HUD", [0.5, 1], [0, -70], [1300, 90], 36, "Center")
 	text("PromptText", "HUD", [0.5, 1], [0, -190], [800, 50], 38, "Center", (1, 0.86, 0.6, 1))
 	text("BannerText", "HUD", [0.5, 0.5], [0, -140], [1500, 130], 92, "Center", (1, 0.86, 0.6, 1), face="Cinzel")
+	entity("BossPanel", "HUD", UIRect={"Visible": False, "AnchorMin": [0.5, 0], "AnchorMax": [0.5, 0], "Pivot": [0.5, 0], "Position": [0, 34], "Size": [900, 70]})
+	text("BossName", "BossPanel", [0.5, 0], [0, 0], [900, 44], 34, "Center", (0.86, 0.74, 1, 1), face="Cinzel")
+	for name, color in (("BossBack", [0.05, 0.04, 0.05, 0.75]), ("BossFill", [0.55, 0.22, 0.85, 1])):
+		entity(name, "BossPanel", UIRect={"AnchorMin": [0, 1], "AnchorMax": [0, 1], "Pivot": [0, 1], "Position": [0, 0], "Size": [900, 18]}, UIImage={"Color": color})
 	entity("Fade", "HUD", UIRect={"AnchorMin": [0, 0], "AnchorMax": [1, 1], "Size": [0, 0]}, UIImage={"Color": [0, 0, 0, 1]})
+	write_menus("PausePanel", "ResumeButton", True)
 
 
 def write_knight(x, z):
@@ -521,7 +589,7 @@ def gatehouse():
 	level.trigger("NoticeHall", "Notice", 0, 19.2, [1.6, 1, 0.8], {"Hint": "Tab or the right stick button locks on to an enemy. R or X drinks from a flask.", "Objective": "Find the key to the ember hall"})
 	level.trigger("NoticeEmber", "Notice", 0, 43.0, [1.6, 1, 0.8], {"Hint": "A dead ember, and those who guard it.", "Objective": "Defeat the guards and rekindle the ember", "Checkpoint": True})
 	level.trigger("NoticeEnd", "Notice", 0, 65.5, [1.6, 1, 1], {"Event": "LevelDone", "Objective": "Go down into the crypt"})
-	write_hud()
+	write_hud("Dungeon")
 	command("scene.save", path="Assets/Scenes/Gatehouse.bscene")
 
 
@@ -635,13 +703,14 @@ def crypt():
 	level.trigger("OssuaryTrap", "Notice", 0, 46.0, [6, 1, 1.0], {"Event": "Sprung", "Flag": "OssuaryEntered", "Again": True})
 	level.trigger("NoticeEmber", "Notice", 0, 67.0, [1.6, 1, 0.8], {"Objective": "Rekindle the second ember"})
 	level.trigger("NoticeEnd", "Notice", 0, 82.0, [1.6, 1, 1], {"Event": "LevelDone", "Objective": "Follow the sound of water"})
-	write_hud()
+	write_hud("Shrine")
 	command("scene.save", path="Assets/Scenes/Crypt.bscene")
 
 
 def flooded_halls():
 	command("scene.new", name="FloodedHalls", empty=True)
-	entity("Game", Script={"Script": "Assets/Scripts/Game.lua", "Properties": {"Title": "The Flooded Halls", "Objective": "Find the drowned ember", "Farewell": "THE KEEP AWAITS"}})
+	entity("Game", Script={"Script": "Assets/Scripts/Game.lua", "Properties": {"Title": "The Flooded Halls", "Objective": "Find the drowned ember",
+		"Next": "Assets/Scenes/Keep.bscene", "Farewell": "THE KEEP AWAITS"}})
 	write_light(1.0, 0.11)
 	level = Level([
 		"     .......          ",  # 14
@@ -742,8 +811,140 @@ def flooded_halls():
 	level.trigger("NoticeNorth", "Notice", 0, 41.0, [1.6, 1, 0.8], {"Objective": "Find the winch, and the key to it"})
 	level.trigger("NoticeChapel", "Notice", 11.4, 32.0, [1.6, 1, 0.8], {"After": "Sluice2", "Objective": "Free the drowned ember", "Checkpoint": True, "Rest": True}, y=-4, yaw=90)
 	level.trigger("NoticeEnd", "Notice", 47.6, 32.0, [1, 1, 1.6], {"Event": "LevelDone", "Objective": "The keep lies above"})
-	write_hud()
+	write_hud("Cavern")
 	command("scene.save", path="Assets/Scenes/FloodedHalls.bscene")
+
+
+def keep():
+	command("scene.new", name="Keep", empty=True)
+	entity("Game", Script={"Script": "Assets/Scripts/Game.lua", "Properties": {"Title": "The Keep", "Objective": "Find the throne room",
+		"Next": "Assets/Scenes/Ending.bscene", "Farewell": "THE KEEP IS WARM AGAIN", "EndsAtEmber": True}})
+	write_light(1.0, 0.12)
+	level = Level([
+		"      .......        ",  # 19  the throne room
+		"      .......        ",
+		"      .......        ",
+		"      .......        ",  # 16
+		"      .......        ",
+		"      .......        ",
+		"      .......        ",  # 13
+		"         .           ",
+		"        ...          ",  # 11  the last rest
+		"        ...          ",
+		"         .           ",  # 9
+		"      .......    ....",  # 8
+		"..... .......    ....",  # 7
+		"..... .......xxxx....",  # 6   the barracks, the great hall, the gallery
+		".............    ....",  # 5
+		"..... .......    ....",  # 4
+		"      .......        ",  # 3
+		"         .           ",
+		"        ...          ",
+		"        ...          ",  # 0   the stairs' head
+	], 9, ((0.72, 0.42, 1.0), SOUL[0], SOUL[1]), (38, 13))
+	level.door(0, 1, "N")
+	level.door(0, 2, "N")
+	level.door(-4, 5, "E", "GuardDead", "Barred, while the guard still stands.")
+	level.door(-5, 5, "E")
+	level.door(3, 6, "E", "Key", "Locked. The captain keeps the key, in the barracks.")
+	level.door(7, 6, "E")
+	level.door(0, 8, "N", "ThroneUnbarred", "A bar holds it from within. Its chain runs off to the east.")
+	level.door(0, 9, "N")
+	level.door(0, 12, "N", "ThroneDead", "", "Sprung")
+	level.build()
+	level.spikes([0.0, 1.6, 0.0, 1.6])
+
+	for column, row, side, shadows in ((-1, 0, "W", False), (1, 1, "E", False), (0, 2, "E", False), (-3, 3, "W", True), (3, 4, "E", True), (-3, 7, "W", False), (3, 8, "E", False), (-2, 8, "N", False), (2, 8, "N", False),
+			(-9, 6, "W", True), (-7, 7, "N", False), (-6, 4, "S", False), (5, 6, "N", False), (7, 6, "S", False), (9, 8, "N", False), (11, 6, "E", True), (9, 4, "S", False),
+			(-1, 10, "W", False), (1, 11, "E", True), (0, 12, "W", False),
+			(-3, 14, "W", False), (3, 14, "E", False), (-3, 17, "W", True), (3, 17, "E", True), (-2, 13, "S", False), (2, 13, "S", False), (-1, 19, "N", False), (1, 19, "N", False)):
+		level.torch(column, row, side, shadows)
+
+	for piece, x, z, yaw in (
+		# The great hall and its tables.
+		("pillar_decorated", -6, 16, 0), ("pillar_decorated", 6, 16, 0), ("pillar_decorated", -6, 28, 0), ("pillar_decorated", 6, 28, 0),
+		("table_long_decorated_A", -10, 16, 0), ("table_long_broken", 10.4, 16, 10), ("stool", -8.4, 15.2, 0), ("stool", -11.7, 17.0, 0), ("rubble_half", 12.6, 32.6, 180),
+		# The barracks.
+		("bed_floor", -36.6, 16.4, 0), ("bed_floor", -33.6, 16.4, 0), ("bed_floor", -30.6, 16.4, 0), ("trunk_large_A", -36.4, 28.8, 180), ("shelves", -28, 29.2, 180), ("table_medium_broken", -22, 27.0, 20),
+		# The gallery.
+		("crates_stacked", 34, 20.4, 10), ("box_stacked", 38.4, 29.6, 0), ("barrel_large", 44.4, 15.6, 0), ("barrel_small_stack", 44.6, 32.4, 0),
+		# The throne room: something to stand behind when the bolts fly.
+		("pillar_decorated", -6, 57, 0), ("pillar_decorated", 6, 57, 0), ("pillar_decorated", -6, 68, 0), ("pillar_decorated", 6, 68, 0),
+	):
+		level.piece(piece, x, z, yaw, solid=True)
+	for piece, x, y, z, yaw in (("banner_red", -4, 0, 33.4, 180), ("banner_red", 4, 0, 33.4, 180), ("banner_shield_red", -13.4, 0, 28, 90), ("banner_shield_red", 13.4, 0, 28, 270), ("sword_shield", -38.0, 2.2, 20, 90),
+			("banner_patternA_red", -2.6, 0, 77.4, 180), ("banner_patternA_red", 2.6, 0, 77.4, 180), ("banner_thin_red", -8, 0, 77.4, 180), ("banner_thin_red", 8, 0, 77.4, 180),
+			("candle_triple", -3.4, 0, 74.6, 0), ("candle_triple", 3.4, 0, 74.6, 60), ("candle_lit", -4.2, 0, 73.6, 0), ("candle_lit", 4.1, 0, 73.8, 0), ("candle_triple", -2.6, 0, 44.6, 0), ("candle_lit", 2.8, 0, 44.4, 0)):
+		level.piece(piece, x, z, yaw, y)
+
+	write_knight(0, 0)
+	# The great hall: the guard, and those who lie under its tables.
+	level.enemy("Sentinel", -3.0, 23.0, 180, "Watch")
+	level.enemy("Sentinel", 3.0, 23.0, 180, "Watch")
+	level.enemy("Archer", 0, 31.6, 180, "Watch")
+	level.enemy("Warrior", 0, 29.0, 180, "Guard", "Standing", WakesOn="WatchDead")
+	level.enemy("Minion", -10.6, 24.0, 90, "Guard", "Floor", WakesOn="WatchDead")
+	level.enemy("Minion", 10.6, 24.0, 270, "Guard", "Floor", WakesOn="WatchDead")
+	level.heart(-12.4, 32.4)
+	# The barracks.
+	level.enemy("Warrior", -31.0, 22.4, 90, "Barracks", "Standing")
+	level.enemy("Minion", -25.0, 26.0, 120, "Barracks", "Floor")
+	level.enemy("Minion", -27.0, 17.0, 60, "Barracks", "Floor")
+	level.key(-35.4, 22.4)
+	level.chest(-22.0, 15.0, 0)
+	# The gallery.
+	level.enemy("Archer", 42.4, 20.0, 270, "Gallery")
+	level.enemy("Archer", 42.4, 28.0, 270, "Gallery")
+	level.enemy("Sentinel", 36.6, 24.6, 270, "Gallery")
+	level.lever("ThroneLever", 44.4, 24.0, 270, {"Flag": "ThroneUnbarred", "Action": "Draw the bar", "Hint": "A chain rattles through the walls. The throne room's door gives way."})
+	level.heart(32.0, 32.4)
+	level.heart(-3.0, 38.4)
+
+	# The throne, and who sits on it.
+	entity("Throne", Transform=place(0, 0, 75.2, 180, [1.9, 1.5, 1.5]), Mesh={"Mesh": f"{DUNGEON}chair.glb"})
+	entity("Necromancer", Transform=place(0, 0, 74.4, 180, [1.3] * 3),
+		Animator={"Mesh": "Assets/Models/Characters/Skeleton_Mage.glb", "StateMachine": "Assets/Animations/Necromancer.banimgraph", "MatchVelocity": True,
+			"BlendSpaces": [locomotion("Walking_D_Skeletons", "Walking_Backwards", "Running_Strafe_Left", "Running_Strafe_Right", "Running_A", "Idle_Combat")]},
+		CapsuleCollider={"Radius": 0.45, "HalfHeight": 0.6, "Offset": [0, 1.07, 0]}, CharacterController={"StepHeight": 0.35, "SlopeLimit": 50, "Layer": "Enemy"},
+		PointLight={"Color": list(SOUL[0]), "Intensity": 9, "Radius": 7}, Script={"Script": "Assets/Scripts/Necromancer.lua"})
+	entity("Staff", "Necromancer", Mesh={"Mesh": "Assets/Models/Weapons/Skeleton_Staff.glb"}, BoneAttachment={"Joint": "handslot.r"})
+	entity("Ward", "Necromancer", Transform=place(0, 1.1, 0, 0, [3.0, 3.0, 3.0]), Mesh={"Mesh": "builtin://Sphere", "CastShadows": False}, Material={**SOULFIRE, "AlbedoColor": [0.5, 0.25, 0.95, 0.28], "EmissiveIntensity": 0.7, "Roughness": 0.2})
+	entity("Burst", "Necromancer", Transform=place(0, 1.0, 0), ParticleEmitter=burst(0.5))
+	write_brazier(0, 64, "Throne")
+
+	level.trigger("NoticeHall", "Notice", 0, 8.0, [1.6, 1, 0.8], {"Hint": "The great hall. They are awake, and they are waiting.", "Checkpoint": True, "Rest": True})
+	level.trigger("NoticeBarracks", "Notice", -16, 20, [0.8, 1, 1.6], {"After": "GuardDead", "Objective": "Find the captain's key", "Checkpoint": True, "Rest": True}, yaw=270)
+	level.trigger("NoticeSpikes", "Notice", 13.0, 24, [0.6, 1, 1.4], {"After": "BarracksDead", "Objective": "Unbar the throne room", "Checkpoint": True, "Rest": True}, yaw=90)
+	level.trigger("NoticeThrone", "Notice", 0, 42.0, [3, 1, 0.8], {"Hint": "It is cold here. Something waits beyond that door.", "Objective": "Face the Necromancer", "Checkpoint": True, "Rest": True})
+	level.trigger("ThroneTrap", "Notice", 0, 53.5, [6, 1, 1.0], {"Event": "Sprung", "Again": True})
+	write_hud("Dungeon", "Boss")
+	command("scene.save", path="Assets/Scenes/Keep.bscene")
+
+
+def ending():
+	command("scene.new", name="Ending", empty=True)
+	entity("Ending", Script={"Script": "Assets/Scripts/Ending.lua"})
+	entity("Sun", Transform={"Rotation": [-24, 40, 0]}, DirectionalLight={"Color": [1.0, 0.78, 0.52], "Intensity": 3.2, "CastShadows": True, "ShadowSoftness": 1.5})
+	entity("Sky", SkyLight={"Intensity": 0.45, "ShowBackground": True})
+	entity("PostProcessing", PostProcess={"Tonemapper": "ACES", "Exposure": 1.2, "SSAOEnabled": True, "BloomEnabled": True, "BloomThreshold": 1.2, "BloomIntensity": 0.12, "FXAAEnabled": True})
+	level = Level([".....", ".....", "....."], 2)
+	level.build()
+	for piece, x, z, yaw in (("pillar_decorated", -5.4, 8.4, 0), ("pillar_decorated", 5.4, 8.4, 0), ("banner_red", -3, 9.4, 180), ("banner_red", 3, 9.4, 180), ("rubble_half", 8.4, 8.6, 180), ("sword_shield", 0, 9.4, 180)):
+		level.piece(piece, x, z, yaw, 2.2 if piece == "sword_shield" else 0)
+	entity("Hero", Transform=place(-1.5, 0, 5.4, 160), Animator={"Mesh": "Assets/Models/Characters/Knight.glb", "Clip": "Cheer",
+		"HiddenNodes": [{"Node": node} for node in ("1H_Sword_Offhand", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "2H_Sword")]})
+	entity("Ember", Transform=place(1.2, 0, 6.4), Mesh={"Mesh": f"{DUNGEON}column.glb"})
+	entity("Fire", "Ember", Transform=place(0, 1.5, 0), ParticleEmitter=flame(0.3, 70, 0.7))
+	entity("Glow", "Ember", Transform=place(0, 2.4, 0), PointLight={"Color": [1.0, 0.55, 0.2], "Intensity": 40, "Radius": 14, "CastShadows": True}, Script={"Script": "Assets/Scripts/Torch.lua"})
+	entity("Camera", Transform={"Translation": [0, 2.3, -1.2], "Rotation": [-4, 180, 0]}, Camera={"FOV": 52, "Near": 0.1, "Far": 60, "Primary": True}, AudioListener={})
+	entity("Credits", UIRect={"AnchorMin": [0, 0], "AnchorMax": [1, 1], "Size": [0, 0]})
+	text("EndTitle", "Credits", [0.5, 0], [0, 60], [1500, 120], 92, "Center", (1, 0.86, 0.6, 1), "THE EMBERS BURN", "Cinzel")
+	text("FiguresText", "Credits", [0.5, 0], [0, 180], [1500, 50], 38, "Center")
+	text("ThanksText", "Credits", [0.5, 1], [0, -150], [1800, 130], 32, "Center", (1, 0.97, 0.9, 1),
+		"Models: Kay Lousberg     Sounds: Kenney, rubberduck     Music: Juhani Junkala, yd, qubodup, Paul Wortmann, Joth\nMade with Suevite. Thank you for playing.")
+	button("LeaveButton", "Credits", "To the Title", -40, "Ending", "OnLeave")
+	write_music("Title", volume=0.7)
+	command("scene.save", path="Assets/Scenes/Ending.bscene")
 
 
 def title():
@@ -758,12 +959,13 @@ def title():
 	entity("Fire", "Ember", Transform=place(0, 1.5, 0), ParticleEmitter=flame(0.3, 70, 0.7))
 	entity("Glow", "Ember", Transform=place(0, 2.4, 0), PointLight={"Color": [1.0, 0.55, 0.2], "Intensity": 55, "Radius": 16, "CastShadows": True}, Script={"Script": "Assets/Scripts/Torch.lua"})
 	entity("Camera", Transform={"Translation": [0, 2.3, -1.6], "Rotation": [-2, 180, 0]}, Camera={"FOV": 50, "Near": 0.1, "Far": 60, "Primary": True}, AudioListener={})
+	write_menus("Menu", "NewButton", False)
 	entity("Menu", UIRect={"AnchorMin": [0, 0], "AnchorMax": [1, 1], "Size": [0, 0]})
 	text("TitleText", "Menu", [0.5, 0], [0, 110], [1500, 180], 150, "Center", (1, 0.86, 0.6, 1), "EMBERFALL", "Cinzel")
-	for name, label, y, method in (("ContinueButton", "Continue", -330, "OnContinue"), ("NewButton", "New Game", -230, "OnNew"), ("QuitButton", "Quit", -130, "OnQuit")):
-		entity(name, "Menu", UIRect={"AnchorMin": [0.5, 1], "AnchorMax": [0.5, 1], "Pivot": [0.5, 1], "Position": [0, y], "Size": [420, 80]}, UIImage={"Color": [0.5, 0.2, 0.08, 0.9]},
-			UIButton={"NormalTint": [0.2, 0.3, 0.6, 0.9], "HighlightTint": [1, 1, 1, 1], "PressedTint": [0.7, 0.7, 0.7, 1], "Target": "Title", "OnClick": method},
-			UIText={"Text": label, "Font": "Assets/Fonts/AlegreyaSans-Medium.ttf", "FontSize": 44, "HorizontalAlign": "Center", "VerticalAlign": "Middle", "Color": [0.96, 0.9, 0.8, 1]})
+	for name, label, y, target, method in (("ContinueButton", "Continue", -390, "Title", "OnContinue"), ("NewButton", "New Game", -290, "Title", "OnNew"), ("SettingsButton", "Settings", -190, "Menus", "OnSettings"),
+			("QuitButton", "Quit", -90, "Title", "OnQuit")):
+		button(name, "Menu", label, y, target, method)
+	write_music("Title", volume=0.7)
 	command("scene.save", path="Assets/Scenes/Title.bscene")
 
 
@@ -792,6 +994,8 @@ def main():
 	gatehouse()
 	crypt()
 	flooded_halls()
+	keep()
+	ending()
 	title()
 	# A fine step: nothing smooths motion between physics steps, so at 60 the knight stutters on a 120 Hz display.
 	command("project.set", fixedTimestep=1 / 240)

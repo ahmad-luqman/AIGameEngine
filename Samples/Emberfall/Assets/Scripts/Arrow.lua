@@ -5,7 +5,9 @@ local Arrow = {}
 Arrow.Properties = {
 	Speed = 15.0,
 	Damage = 14.0,
-	Range = 30.0
+	Range = 30.0,
+	-- What it sounds like against a wall.
+	Thud = "chop"
 }
 
 function Arrow:OnCreate()
@@ -32,7 +34,7 @@ function Arrow:OnUpdate(dt)
 		local result = hit.Entity.Name == "Knight" and target and target:TakeHit({ Damage = self.Damage, Poise = self.Damage, From = from - self.Direction * 2 })
 		-- One that was dodged flies on.
 		if hit.Entity.Name ~= "Knight" or result then
-			if not result then World.Sound("chop", from, 0.35) end
+			if not result then World.Sound(self.Thud, from, 0.35) end
 			self.Entity:Destroy()
 			return
 		end

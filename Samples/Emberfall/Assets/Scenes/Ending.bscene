@@ -1,0 +1,2739 @@
+{
+	"Entities": [
+		{
+			"Components": {
+				"Script": {
+					"Properties": {},
+					"Script": {
+						"Path": "Assets/Scripts/Ending.lua",
+						"UUID": "9940198004842707168"
+					}
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 13684218501312316412,
+			"Name": "Ending",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"DirectionalLight": {
+					"CastShadows": true,
+					"Color": [
+						1.0,
+						0.7799999713897705,
+						0.5199999809265137
+					],
+					"Intensity": 3.200000047683716,
+					"ShadowSoftness": 1.5
+				},
+				"Transform": {
+					"Rotation": [
+						-24.0,
+						40.0,
+						1.9770655512729718e-07
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 652797989495598359,
+			"Name": "Sun",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"SkyLight": {
+					"EnvironmentMap": "",
+					"Intensity": 0.44999998807907104,
+					"Rotation": 0.0,
+					"ShowBackground": true
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 1503998654035735180,
+			"Name": "Sky",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"PostProcess": {
+					"AdaptationSpeed": 3.0,
+					"AutoExposure": false,
+					"BloomEnabled": true,
+					"BloomIntensity": 0.11999999731779099,
+					"BloomScatter": 0.699999988079071,
+					"BloomThreshold": 1.2000000476837158,
+					"Enabled": true,
+					"Exposure": 1.2000000476837158,
+					"ExposureCompensation": 0.0,
+					"FXAAEnabled": true,
+					"MaxExposure": 16.0,
+					"MinExposure": 0.0625,
+					"Priority": 0,
+					"SSAOBias": 0.02500000037252903,
+					"SSAOEnabled": true,
+					"SSAOIntensity": 1.0,
+					"SSAORadius": 0.5,
+					"TAAEnabled": false,
+					"Tonemapper": "ACES"
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 7300844026558680616,
+			"Name": "PostProcessing",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 17292796272605126378,
+			"Name": "Floor",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/floor_tile_large.glb",
+						"UUID": "6408309238782221819"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-8.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 3176684354260948201,
+			"Name": "floor_tile_large_1",
+			"Parent": 17292796272605126378
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/floor_tile_large.glb",
+						"UUID": "6408309238782221819"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						-180.0,
+						-5.008956122765085e-06,
+						180.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-8.0,
+						0.0,
+						4.0
+					]
+				}
+			},
+			"ID": 4022789633265701423,
+			"Name": "floor_tile_large_2",
+			"Parent": 17292796272605126378
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/floor_tile_large.glb",
+						"UUID": "6408309238782221819"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						90.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-8.0,
+						0.0,
+						8.0
+					]
+				}
+			},
+			"ID": 13727812670413099065,
+			"Name": "floor_tile_large_3",
+			"Parent": 17292796272605126378
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/floor_dirt_large_rocky.glb",
+						"UUID": "4639140631820974072"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-4.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 10965303079198993899,
+			"Name": "floor_dirt_large_rocky_4",
+			"Parent": 17292796272605126378
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/floor_tile_large.glb",
+						"UUID": "6408309238782221819"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						-180.0,
+						-5.008956122765085e-06,
+						180.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-4.0,
+						0.0,
+						4.0
+					]
+				}
+			},
+			"ID": 14042360031014649159,
+			"Name": "floor_tile_large_5",
+			"Parent": 17292796272605126378
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/floor_tile_large.glb",
+						"UUID": "6408309238782221819"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-4.0,
+						0.0,
+						8.0
+					]
+				}
+			},
+			"ID": 11769834391896380028,
+			"Name": "floor_tile_large_6",
+			"Parent": 17292796272605126378
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/floor_tile_large.glb",
+						"UUID": "6408309238782221819"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 8924736731372446785,
+			"Name": "floor_tile_large_7",
+			"Parent": 17292796272605126378
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/floor_tile_large.glb",
+						"UUID": "6408309238782221819"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						-180.0,
+						-5.008956122765085e-06,
+						180.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						4.0
+					]
+				}
+			},
+			"ID": 6405475247891632908,
+			"Name": "floor_tile_large_8",
+			"Parent": 17292796272605126378
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/floor_dirt_large_rocky.glb",
+						"UUID": "4639140631820974072"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						8.0
+					]
+				}
+			},
+			"ID": 7185895566521866850,
+			"Name": "floor_dirt_large_rocky_9",
+			"Parent": 17292796272605126378
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/floor_dirt_large.glb",
+						"UUID": "6407133650821926322"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						-90.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						4.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 412023546050401742,
+			"Name": "floor_dirt_large_10",
+			"Parent": 17292796272605126378
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/floor_tile_large.glb",
+						"UUID": "6408309238782221819"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						90.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						4.0,
+						0.0,
+						4.0
+					]
+				}
+			},
+			"ID": 1702104245568621606,
+			"Name": "floor_tile_large_11",
+			"Parent": 17292796272605126378
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/floor_tile_large.glb",
+						"UUID": "6408309238782221819"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						4.0,
+						0.0,
+						8.0
+					]
+				}
+			},
+			"ID": 15089379817964242396,
+			"Name": "floor_tile_large_12",
+			"Parent": 17292796272605126378
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/floor_tile_large.glb",
+						"UUID": "6408309238782221819"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						-90.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						8.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 11515148663823888789,
+			"Name": "floor_tile_large_13",
+			"Parent": 17292796272605126378
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/floor_tile_large.glb",
+						"UUID": "6408309238782221819"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						90.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						8.0,
+						0.0,
+						4.0
+					]
+				}
+			},
+			"ID": 10004206680395976807,
+			"Name": "floor_tile_large_14",
+			"Parent": 17292796272605126378
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/floor_dirt_large.glb",
+						"UUID": "6407133650821926322"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						-90.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						8.0,
+						0.0,
+						8.0
+					]
+				}
+			},
+			"ID": 2464086659863006157,
+			"Name": "floor_dirt_large_15",
+			"Parent": 17292796272605126378
+		},
+		{
+			"Components": {
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 8494508680414025550,
+			"Name": "Walls",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall.glb",
+						"UUID": "8492675723683503801"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						90.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-10.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 15866450894924435108,
+			"Name": "wall_16",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall.glb",
+						"UUID": "8492675723683503801"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						90.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-10.0,
+						0.0,
+						4.0
+					]
+				}
+			},
+			"ID": 1783542584332332289,
+			"Name": "wall_17",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall.glb",
+						"UUID": "8492675723683503801"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						90.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-10.0,
+						0.0,
+						8.0
+					]
+				}
+			},
+			"ID": 12147481109011913619,
+			"Name": "wall_18",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall.glb",
+						"UUID": "8492675723683503801"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-8.0,
+						0.0,
+						-2.0
+					]
+				}
+			},
+			"ID": 717410895690988221,
+			"Name": "wall_19",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall.glb",
+						"UUID": "8492675723683503801"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-8.0,
+						0.0,
+						10.0
+					]
+				}
+			},
+			"ID": 8471480745047353126,
+			"Name": "wall_20",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall_arched.glb",
+						"UUID": "18058685272498656461"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-4.0,
+						0.0,
+						-2.0
+					]
+				}
+			},
+			"ID": 15732266901253312209,
+			"Name": "wall_arched_21",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall_arched.glb",
+						"UUID": "18058685272498656461"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-4.0,
+						0.0,
+						10.0
+					]
+				}
+			},
+			"ID": 15596395860947326001,
+			"Name": "wall_arched_22",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall_arched.glb",
+						"UUID": "18058685272498656461"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						-2.0
+					]
+				}
+			},
+			"ID": 840657198638273675,
+			"Name": "wall_arched_23",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall_arched.glb",
+						"UUID": "18058685272498656461"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						10.0
+					]
+				}
+			},
+			"ID": 6477094143937247215,
+			"Name": "wall_arched_24",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall.glb",
+						"UUID": "8492675723683503801"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						4.0,
+						0.0,
+						-2.0
+					]
+				}
+			},
+			"ID": 15000875143519335639,
+			"Name": "wall_25",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall.glb",
+						"UUID": "8492675723683503801"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						4.0,
+						0.0,
+						10.0
+					]
+				}
+			},
+			"ID": 18187551037819927329,
+			"Name": "wall_26",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall.glb",
+						"UUID": "8492675723683503801"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						8.0,
+						0.0,
+						-2.0
+					]
+				}
+			},
+			"ID": 3913736543941222250,
+			"Name": "wall_27",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall.glb",
+						"UUID": "8492675723683503801"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						90.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						10.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 397981890083173859,
+			"Name": "wall_28",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall_arched.glb",
+						"UUID": "18058685272498656461"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						90.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						10.0,
+						0.0,
+						4.0
+					]
+				}
+			},
+			"ID": 8653452920102494377,
+			"Name": "wall_arched_29",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall.glb",
+						"UUID": "8492675723683503801"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						90.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						10.0,
+						0.0,
+						8.0
+					]
+				}
+			},
+			"ID": 5763458468710862846,
+			"Name": "wall_30",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/wall.glb",
+						"UUID": "8492675723683503801"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						8.0,
+						0.0,
+						10.0
+					]
+				}
+			},
+			"ID": 191540117956117087,
+			"Name": "wall_31",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"BoxCollider": {
+					"Friction": 0.5,
+					"HalfExtents": [
+						0.75,
+						2.0,
+						0.75
+					],
+					"Offset": [
+						-0.0,
+						2.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Restitution": 0.0
+				},
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/pillar.glb",
+						"UUID": "2647889583105339055"
+					},
+					"MeshIndex": 0
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": false,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Static"
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-10.0,
+						0.0,
+						-2.0
+					]
+				}
+			},
+			"ID": 9980549344732140515,
+			"Name": "pillar_32",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"BoxCollider": {
+					"Friction": 0.5,
+					"HalfExtents": [
+						0.75,
+						2.0,
+						0.75
+					],
+					"Offset": [
+						-0.0,
+						2.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Restitution": 0.0
+				},
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/pillar.glb",
+						"UUID": "2647889583105339055"
+					},
+					"MeshIndex": 0
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": false,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Static"
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-10.0,
+						0.0,
+						10.0
+					]
+				}
+			},
+			"ID": 940195088382176135,
+			"Name": "pillar_33",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"BoxCollider": {
+					"Friction": 0.5,
+					"HalfExtents": [
+						0.75,
+						2.0,
+						0.75
+					],
+					"Offset": [
+						-0.0,
+						2.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Restitution": 0.0
+				},
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/pillar.glb",
+						"UUID": "2647889583105339055"
+					},
+					"MeshIndex": 0
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": false,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Static"
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						10.0,
+						0.0,
+						-2.0
+					]
+				}
+			},
+			"ID": 14224778708508006405,
+			"Name": "pillar_34",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"BoxCollider": {
+					"Friction": 0.5,
+					"HalfExtents": [
+						0.75,
+						2.0,
+						0.75
+					],
+					"Offset": [
+						-0.0,
+						2.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Restitution": 0.0
+				},
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/pillar.glb",
+						"UUID": "2647889583105339055"
+					},
+					"MeshIndex": 0
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": false,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Static"
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						10.0,
+						0.0,
+						10.0
+					]
+				}
+			},
+			"ID": 15205175529268484759,
+			"Name": "pillar_35",
+			"Parent": 8494508680414025550
+		},
+		{
+			"Components": {
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 15259037421895223458,
+			"Name": "Decor",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/pillar_decorated.glb",
+						"UUID": "997704116543578067"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-5.400000095367432,
+						0.0,
+						8.399999618530273
+					]
+				}
+			},
+			"ID": 14803877363322452003,
+			"Name": "pillar_decorated_40",
+			"Parent": 15259037421895223458
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/pillar_decorated.glb",
+						"UUID": "997704116543578067"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						5.400000095367432,
+						0.0,
+						8.399999618530273
+					]
+				}
+			},
+			"ID": 16244806953788918235,
+			"Name": "pillar_decorated_41",
+			"Parent": 15259037421895223458
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/banner_red.glb",
+						"UUID": "3095779834475920048"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						-180.0,
+						-5.008956122765085e-06,
+						180.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-3.0,
+						0.0,
+						9.399999618530273
+					]
+				}
+			},
+			"ID": 15891693169495178365,
+			"Name": "banner_red_42",
+			"Parent": 15259037421895223458
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/banner_red.glb",
+						"UUID": "3095779834475920048"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						-180.0,
+						-5.008956122765085e-06,
+						180.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						3.0,
+						0.0,
+						9.399999618530273
+					]
+				}
+			},
+			"ID": 11658935255053699329,
+			"Name": "banner_red_43",
+			"Parent": 15259037421895223458
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/rubble_half.glb",
+						"UUID": "2112397858979288308"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						-180.0,
+						-5.008956122765085e-06,
+						180.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						8.399999618530273,
+						0.0,
+						8.600000381469727
+					]
+				}
+			},
+			"ID": 12909895726239048141,
+			"Name": "rubble_half_44",
+			"Parent": 15259037421895223458
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/sword_shield.glb",
+						"UUID": "14264099163825815299"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						-180.0,
+						-5.008956122765085e-06,
+						180.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						2.200000047683716,
+						9.399999618530273
+					]
+				}
+			},
+			"ID": 2053819098032224094,
+			"Name": "sword_shield_45",
+			"Parent": 15259037421895223458
+		},
+		{
+			"Components": {
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 8888047512692506649,
+			"Name": "Colliders",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"BoxCollider": {
+					"Friction": 0.5,
+					"HalfExtents": [
+						10.0,
+						0.5,
+						6.0
+					],
+					"Offset": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Restitution": 0.0
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": false,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Static"
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						-0.5,
+						4.0
+					]
+				}
+			},
+			"ID": 4366891193466600263,
+			"Name": "Ground",
+			"Parent": 8888047512692506649
+		},
+		{
+			"Components": {
+				"BoxCollider": {
+					"Friction": 0.5,
+					"HalfExtents": [
+						0.5,
+						2.0,
+						6.0
+					],
+					"Offset": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Restitution": 0.0
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": false,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Static"
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-10.0,
+						2.0,
+						4.0
+					]
+				}
+			},
+			"ID": 7717560569156705089,
+			"Name": "Wall_36",
+			"Parent": 8888047512692506649
+		},
+		{
+			"Components": {
+				"BoxCollider": {
+					"Friction": 0.5,
+					"HalfExtents": [
+						0.5,
+						2.0,
+						6.0
+					],
+					"Offset": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Restitution": 0.0
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": false,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Static"
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						10.0,
+						2.0,
+						4.0
+					]
+				}
+			},
+			"ID": 500592432108738278,
+			"Name": "Wall_37",
+			"Parent": 8888047512692506649
+		},
+		{
+			"Components": {
+				"BoxCollider": {
+					"Friction": 0.5,
+					"HalfExtents": [
+						10.0,
+						2.0,
+						0.5
+					],
+					"Offset": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Restitution": 0.0
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": false,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Static"
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						2.0,
+						-2.0
+					]
+				}
+			},
+			"ID": 16379803349791496344,
+			"Name": "Wall_38",
+			"Parent": 8888047512692506649
+		},
+		{
+			"Components": {
+				"BoxCollider": {
+					"Friction": 0.5,
+					"HalfExtents": [
+						10.0,
+						2.0,
+						0.5
+					],
+					"Offset": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"OverrideMaterial": false,
+					"Restitution": 0.0
+				},
+				"RigidBody": {
+					"AllowSleeping": true,
+					"AngularDamping": 0.05000000074505806,
+					"Continuous": false,
+					"FixedRotation": false,
+					"Friction": 0.5,
+					"FrictionCombine": "Default",
+					"GravityFactor": 1.0,
+					"IsTrigger": false,
+					"Layer": "Default",
+					"LinearDamping": 0.05000000074505806,
+					"Mass": 1.0,
+					"Restitution": 0.0,
+					"RestitutionCombine": "Default",
+					"Type": "Static"
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						2.0,
+						10.0
+					]
+				}
+			},
+			"ID": 9767339946223738253,
+			"Name": "Wall_39",
+			"Parent": 8888047512692506649
+		},
+		{
+			"Components": {
+				"Animator": {
+					"BlendSpaces": [],
+					"CastShadows": true,
+					"Clip": "Cheer",
+					"ClipLibraries": [],
+					"Events": [],
+					"HiddenNodes": [
+						{
+							"Node": "1H_Sword_Offhand"
+						},
+						{
+							"Node": "Rectangle_Shield"
+						},
+						{
+							"Node": "Round_Shield"
+						},
+						{
+							"Node": "Spike_Shield"
+						},
+						{
+							"Node": "2H_Sword"
+						}
+					],
+					"LODDistance": 0.0,
+					"LODInterval": 1,
+					"Layers": [],
+					"Looping": true,
+					"MatchVelocity": false,
+					"Mesh": {
+						"Path": "Assets/Models/Characters/Knight.glb",
+						"UUID": "6089369497268836949"
+					},
+					"PlayOnStart": true,
+					"Preview": false,
+					"RootJoint": "",
+					"RootMotion": false,
+					"Speed": 1.0,
+					"StateMachine": ""
+				},
+				"Transform": {
+					"Rotation": [
+						180.0,
+						20.0000057220459,
+						180.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						-1.5,
+						0.0,
+						5.400000095367432
+					]
+				}
+			},
+			"ID": 8168674813948829867,
+			"Name": "Hero",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Mesh": {
+					"CastShadows": true,
+					"LODDistance": 0.0,
+					"Mesh": {
+						"Path": "Assets/Models/Dungeon/column.glb",
+						"UUID": "13620702054378142547"
+					},
+					"MeshIndex": 0
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						1.2000000476837158,
+						0.0,
+						6.400000095367432
+					]
+				}
+			},
+			"ID": 15015946628593892252,
+			"Name": "Ember",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"ParticleEmitter": {
+					"AngularVelocityMax": 0.0,
+					"AngularVelocityMin": 0.0,
+					"Blend": "Additive",
+					"BoxExtents": [
+						0.5,
+						0.5,
+						0.5
+					],
+					"BurstCount": 0,
+					"ColorCurve": [],
+					"ConeAngle": 25.0,
+					"Drag": 0.0,
+					"Duration": 5.0,
+					"EndColor": [
+						0.8999999761581421,
+						0.11999999731779099,
+						0.019999999552965164,
+						0.0
+					],
+					"EndSize": 0.03999999910593033,
+					"GravityScale": 0.0,
+					"LifetimeMax": 0.800000011920929,
+					"LifetimeMin": 0.3499999940395355,
+					"Lit": false,
+					"Looping": true,
+					"MaxParticles": 80,
+					"PlayOnStart": true,
+					"Preview": false,
+					"Rate": 70.0,
+					"RotationMax": 0.0,
+					"RotationMin": 0.0,
+					"Shape": "Sphere",
+					"ShapeRadius": 0.30000001192092896,
+					"SimulationSpace": "World",
+					"SizeCurve": [],
+					"SoftDistance": 0.0,
+					"SpeedMax": 0.4000000059604645,
+					"SpeedMin": 0.10000000149011612,
+					"StartColor": [
+						1.0,
+						0.6200000047683716,
+						0.18000000715255737,
+						0.8999999761581421
+					],
+					"StartColorMax": [
+						1.0,
+						1.0,
+						1.0,
+						1.0
+					],
+					"StartColorMin": [
+						1.0,
+						1.0,
+						1.0,
+						1.0
+					],
+					"StartSize": 0.699999988079071,
+					"StartSizeMax": 1.0,
+					"StartSizeMin": 1.0,
+					"Texture": "",
+					"Velocity": [
+						0.0,
+						1.2999999523162842,
+						0.0
+					]
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						1.5,
+						0.0
+					]
+				}
+			},
+			"ID": 7834540977710649058,
+			"Name": "Fire",
+			"Parent": 15015946628593892252
+		},
+		{
+			"Components": {
+				"PointLight": {
+					"CastShadows": true,
+					"Color": [
+						1.0,
+						0.550000011920929,
+						0.20000000298023224
+					],
+					"Intensity": 40.0,
+					"Radius": 14.0,
+					"ShadowSoftness": 1.0
+				},
+				"Script": {
+					"Properties": {},
+					"Script": {
+						"Path": "Assets/Scripts/Torch.lua",
+						"UUID": "16096002200582538430"
+					}
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						2.4000000953674316,
+						0.0
+					]
+				}
+			},
+			"ID": 5486740314388718564,
+			"Name": "Glow",
+			"Parent": 15015946628593892252
+		},
+		{
+			"Components": {
+				"AudioListener": {
+					"Active": true
+				},
+				"Camera": {
+					"FOV": 52.0,
+					"Far": 60.0,
+					"FixedAspectRatio": false,
+					"Near": 0.10000000149011612,
+					"OrthoFar": 100.0,
+					"OrthoNear": -100.0,
+					"OrthoSize": 10.0,
+					"Primary": true,
+					"Projection": "Perspective"
+				},
+				"Transform": {
+					"Rotation": [
+						176.0,
+						-5.008956122765085e-06,
+						180.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						2.299999952316284,
+						-1.2000000476837158
+					]
+				}
+			},
+			"ID": 17687700977579331013,
+			"Name": "Camera",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				"UIRect": {
+					"AnchorMax": [
+						1.0,
+						1.0
+					],
+					"AnchorMin": [
+						0.0,
+						0.0
+					],
+					"ClipChildren": false,
+					"Pivot": [
+						0.5,
+						0.5
+					],
+					"Position": [
+						0.0,
+						0.0
+					],
+					"Rotation": 0.0,
+					"Scale": [
+						1.0,
+						1.0
+					],
+					"Size": [
+						0.0,
+						0.0
+					],
+					"Visible": true
+				}
+			},
+			"ID": 16424478208006376892,
+			"Name": "Credits",
+			"Parent": 0
+		},
+		{
+			"Components": {
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				"UIRect": {
+					"AnchorMax": [
+						0.5,
+						0.0
+					],
+					"AnchorMin": [
+						0.5,
+						0.0
+					],
+					"ClipChildren": false,
+					"Pivot": [
+						0.5,
+						0.0
+					],
+					"Position": [
+						0.0,
+						60.0
+					],
+					"Rotation": 0.0,
+					"Scale": [
+						1.0,
+						1.0
+					],
+					"Size": [
+						1500.0,
+						120.0
+					],
+					"Visible": true
+				},
+				"UIText": {
+					"Color": [
+						1.0,
+						0.8600000143051147,
+						0.6000000238418579,
+						1.0
+					],
+					"Font": {
+						"Path": "Assets/Fonts/Cinzel.ttf",
+						"UUID": "1336490670312016194"
+					},
+					"FontSize": 92.0,
+					"HorizontalAlign": "Center",
+					"Shadow": true,
+					"Text": "THE EMBERS BURN",
+					"VerticalAlign": "Middle",
+					"Wrap": true
+				}
+			},
+			"ID": 15833777841997241016,
+			"Name": "EndTitle",
+			"Parent": 16424478208006376892
+		},
+		{
+			"Components": {
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				"UIRect": {
+					"AnchorMax": [
+						0.5,
+						0.0
+					],
+					"AnchorMin": [
+						0.5,
+						0.0
+					],
+					"ClipChildren": false,
+					"Pivot": [
+						0.5,
+						0.0
+					],
+					"Position": [
+						0.0,
+						180.0
+					],
+					"Rotation": 0.0,
+					"Scale": [
+						1.0,
+						1.0
+					],
+					"Size": [
+						1500.0,
+						50.0
+					],
+					"Visible": true
+				},
+				"UIText": {
+					"Color": [
+						0.9399999976158142,
+						0.8999999761581421,
+						0.8199999928474426,
+						1.0
+					],
+					"Font": {
+						"Path": "Assets/Fonts/AlegreyaSans-Medium.ttf",
+						"UUID": "7117951634156437962"
+					},
+					"FontSize": 38.0,
+					"HorizontalAlign": "Center",
+					"Shadow": true,
+					"Text": "",
+					"VerticalAlign": "Middle",
+					"Wrap": true
+				}
+			},
+			"ID": 7666776123398426261,
+			"Name": "FiguresText",
+			"Parent": 16424478208006376892
+		},
+		{
+			"Components": {
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				"UIRect": {
+					"AnchorMax": [
+						0.5,
+						1.0
+					],
+					"AnchorMin": [
+						0.5,
+						1.0
+					],
+					"ClipChildren": false,
+					"Pivot": [
+						0.5,
+						1.0
+					],
+					"Position": [
+						0.0,
+						-150.0
+					],
+					"Rotation": 0.0,
+					"Scale": [
+						1.0,
+						1.0
+					],
+					"Size": [
+						1800.0,
+						130.0
+					],
+					"Visible": true
+				},
+				"UIText": {
+					"Color": [
+						1.0,
+						0.9700000286102295,
+						0.8999999761581421,
+						1.0
+					],
+					"Font": {
+						"Path": "Assets/Fonts/AlegreyaSans-Medium.ttf",
+						"UUID": "7117951634156437962"
+					},
+					"FontSize": 32.0,
+					"HorizontalAlign": "Center",
+					"Shadow": true,
+					"Text": "Models: Kay Lousberg     Sounds: Kenney, rubberduck     Music: Juhani Junkala, yd, qubodup, Paul Wortmann, Joth\nMade with Suevite. Thank you for playing.",
+					"VerticalAlign": "Middle",
+					"Wrap": true
+				}
+			},
+			"ID": 4221372841161569544,
+			"Name": "ThanksText",
+			"Parent": 16424478208006376892
+		},
+		{
+			"Components": {
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				"UIButton": {
+					"DisabledTint": [
+						0.5,
+						0.5,
+						0.5,
+						0.5
+					],
+					"HighlightTint": [
+						1.0,
+						1.0,
+						1.0,
+						1.0
+					],
+					"Interactable": true,
+					"NormalTint": [
+						0.20000000298023224,
+						0.30000001192092896,
+						0.6000000238418579,
+						0.8999999761581421
+					],
+					"OnClick": "OnLeave",
+					"PressedTint": [
+						0.699999988079071,
+						0.699999988079071,
+						0.699999988079071,
+						1.0
+					],
+					"Target": 13684218501312316412
+				},
+				"UIImage": {
+					"Color": [
+						0.5,
+						0.20000000298023224,
+						0.07999999821186066,
+						0.8999999761581421
+					],
+					"Slice": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
+					"SliceScale": 1.0,
+					"SpriteColumns": 1,
+					"SpriteFrame": 0,
+					"SpriteRows": 1,
+					"Texture": "",
+					"UVMax": [
+						1.0,
+						1.0
+					],
+					"UVMin": [
+						0.0,
+						0.0
+					]
+				},
+				"UIRect": {
+					"AnchorMax": [
+						0.5,
+						1.0
+					],
+					"AnchorMin": [
+						0.5,
+						1.0
+					],
+					"ClipChildren": false,
+					"Pivot": [
+						0.5,
+						1.0
+					],
+					"Position": [
+						0.0,
+						-40.0
+					],
+					"Rotation": 0.0,
+					"Scale": [
+						1.0,
+						1.0
+					],
+					"Size": [
+						420.0,
+						80.0
+					],
+					"Visible": true
+				},
+				"UIText": {
+					"Color": [
+						0.9599999785423279,
+						0.8999999761581421,
+						0.800000011920929,
+						1.0
+					],
+					"Font": {
+						"Path": "Assets/Fonts/AlegreyaSans-Medium.ttf",
+						"UUID": "7117951634156437962"
+					},
+					"FontSize": 44.0,
+					"HorizontalAlign": "Center",
+					"Shadow": true,
+					"Text": "To the Title",
+					"VerticalAlign": "Middle",
+					"Wrap": true
+				}
+			},
+			"ID": 11534139516115293786,
+			"Name": "LeaveButton",
+			"Parent": 16424478208006376892
+		},
+		{
+			"Components": {
+				"AudioSource": {
+					"Bus": "Music",
+					"Clip": {
+						"Path": "Assets/Music/Title.opus",
+						"UUID": "2139589440141113667"
+					},
+					"Distortion": 0.0,
+					"Doppler": 0.0,
+					"Echo": 0.0,
+					"HighPass": 0.0,
+					"Loop": true,
+					"LowPass": 0.0,
+					"MaxDistance": 50.0,
+					"MinDistance": 1.0,
+					"Occlusion": 0.0,
+					"Pitch": 1.0,
+					"PlayOnStart": true,
+					"Priority": 255,
+					"ReverbSend": 0.0,
+					"Spatial": false,
+					"Stream": true,
+					"Volume": 0.0
+				},
+				"Script": {
+					"Properties": {
+						"Volume": 0.7
+					},
+					"Script": {
+						"Path": "Assets/Scripts/Music.lua",
+						"UUID": "3384916070012868232"
+					}
+				},
+				"Transform": {
+					"Rotation": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"Scale": [
+						1.0,
+						1.0,
+						1.0
+					],
+					"Translation": [
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			},
+			"ID": 17270573283365999907,
+			"Name": "Music",
+			"Parent": 0
+		}
+	],
+	"Format": "SueviteScene",
+	"Name": "Ending",
+	"Physics": {
+		"Gravity": [
+			0.0,
+			-9.8100004196167,
+			0.0
+		],
+		"MaxStepsPerFrame": 8
+	},
+	"Renderer": {
+		"AmbientColor": [
+			0.029999999329447746,
+			0.029999999329447746,
+			0.03500000014901161
+		],
+		"CascadeSplitLambda": 0.8500000238418579,
+		"Exposure": 1.0,
+		"FSR1Enabled": false,
+		"FSR1Sharpness": 0.20000000298023224,
+		"SSAOBias": 0.02500000037252903,
+		"SSAOEnabled": true,
+		"SSAOIntensity": 1.0,
+		"SSAORadius": 0.5,
+		"ShadowBias": 0.001500000013038516,
+		"ShadowDistance": 60.0,
+		"ShadowNormalBias": 0.019999999552965164,
+		"ShadowsEnabled": true,
+		"Tonemapper": "ACES"
+	},
+	"Version": 4
+}

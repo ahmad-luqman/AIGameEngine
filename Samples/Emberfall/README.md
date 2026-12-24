@@ -1,8 +1,8 @@
-# Emberfall (Suevite sample, in progress)
+# Emberfall (Suevite sample)
 
-A third-person dungeon adventure with real art: a knight fights through a ruined keep to rekindle its embers. Three levels
-are there, the Gatehouse, the Crypt and the Flooded Halls; the necromancer's keep is to follow (`ROADMAP-SESSIONS.md`,
-session 33). Like the other samples it is built only through the automation API.
+A third-person dungeon adventure with real art: a knight fights through a ruined keep to rekindle its embers. Four
+levels lead to the end: the Gatehouse, the Crypt, the Flooded Halls and the Keep, where the Necromancer waits. Like the
+other samples it is built only through the automation API.
 
 | | Keyboard and mouse | Gamepad |
 |---|---|---|
@@ -14,8 +14,9 @@ session 33). Like the other samples it is built only through the automation API.
 | Drink from a flask | R | X |
 | Use | E | Y |
 | Lock on to an enemy | Tab, middle button | Right stick button |
+| Pause, settings | Escape | Start |
 
-Escape gives the mouse back; a click takes it again. The game saves at checkpoints and at embers, and the title screen
+The game saves at checkpoints and at embers, and the title screen
 continues from there.
 
 ```bash
@@ -26,7 +27,7 @@ continues from there.
 
 - **`Tools/prepare_assets.py`** takes what the game uses out of the asset packs ([CREDITS.md](CREDITS.md)): it keeps the
   animation clips that are played, drops the rig's control bones' channels and lets all models of a pack share one
-  texture. It is only needed to add models or sounds; its output is in `Assets/`.
+  texture. It encodes the music with ffmpeg. It is only needed to add models or sounds; its output is in `Assets/`.
 - **`Tools/build_level.py`** writes `build_scene.json`: the input actions, the animation graphs, the prefabs and the
   levels, each drawn as a plan of 4 m cells on two storeys from which floors, stairs, walls, colliders and pillars follow. Change it, not the scene:
 
@@ -39,6 +40,12 @@ continues from there.
 - **`Assets/Scripts/Skeleton.lua`** runs all four kinds of enemies, whose differences are the numbers in its `Kinds`. Two
   minions or one warrior strike at a time (`World.TakeToken`); the others circle. They steer by short casts, as the engine
   has no navigation yet.
+- **`Assets/Scripts/Necromancer.lua`** is the boss. It answers to the same calls as a skeleton, so the lock, the blows and the
+  tests' bot need not know it apart. Its three phases are the table `Phases`: how long it rests, what it casts and whom it
+  raises. Its marks on the floor (`Eruption.lua`) and its bolts (`Arrow.lua`) are prefabs.
+- **`Assets/Scripts/Menu.lua`** is the pause menu and the settings, on the title screen too. It pauses with
+  `Time.SetScale(0)`: every script still runs, with a delta of 0, and what must not go on then checks for that.
+- **`Assets/Scripts/Music.lua`** fades between a level's music and the boss', in real time.
 - **`Assets/Scripts/Lib/Save.lua`** holds the run: what the knight carries and the *marks* of a level, by entity name (who has
   fallen, which door is open). A mark that others wait for is a *flag*: a lever, a set of lamps or a beaten group raises it,
   and gates, water, seals and sleepers name the flags they answer to, so the puzzles are wired in the generator alone.
@@ -46,7 +53,7 @@ continues from there.
 
 ## The tests
 
-One ctest per level, each a batch for the automation API. In all three `TestBot.lua` takes the place of
+One ctest per level, each a batch for the automation API. In all of them `TestBot.lua` takes the place of
 `Knight:ReadIntent` and plays the whole level by the game's own rules; a test fails if it gets stuck or does not reach the
 end.
 
@@ -56,6 +63,8 @@ end.
   continuing. It also falls in the ossuary, whose door must let the knight back in.
 - `test_flooded_halls.json` (`SampleEmberfallFloodedHalls`) raises and lowers the water: the raft carries the knight, and deep
   water throws it back to the bank.
+- `test_keep.json` (`SampleEmberfallKeep`) opens the pause menu and keeps a setting, then takes the Necromancer through its
+  ward, a fall of the knight and the reset after it. The bot's run goes on to the ending, which must clear the saved game.
 
 They start new games and save, so run them through ctest, or with `SUEVITE_USER_DATA_DIR` set to a scratch directory: run
 directly, they overwrite your own saved game.

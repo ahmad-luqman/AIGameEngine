@@ -12,6 +12,9 @@ World.Interactables = {}
 World.Enemies = {}
 World.Attackers = {}
 World.Arrows = {}
+World.Hazards = {}
+-- The boss, while it fights.
+World.Boss = nil
 -- The height of the water's surface, in a level that has any (Water.lua).
 World.Water = nil
 

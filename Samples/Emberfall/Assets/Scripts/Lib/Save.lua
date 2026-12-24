@@ -71,6 +71,13 @@ function Save.Continue()
 	return true
 end
 
+-- The game is won: there is nothing left to continue.
+function Save.Finish()
+	Storage.Delete("Run")
+	local ok, reason = Storage.Save()
+	if not ok then Log.Warn("Emberfall: the finished game was not put away: " .. tostring(reason)) end
+end
+
 -- On to the next level: embers, falls and flasks go along, keys and marks stay behind.
 function Save.Enter(level)
 	local run = Current()

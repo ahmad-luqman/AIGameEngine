@@ -485,13 +485,15 @@ add_test(NAME SampleArena
 # Emberfall, the engine's one real game: its controls through real input, then a bot that plays the levels by the game's own
 # rules; see Samples/Emberfall/README.md.
 # One test per level, which run side by side; each saves its game in a directory of its own.
-set(sueviteEmberfallTests SampleEmberfall SampleEmberfallCrypt SampleEmberfallFloodedHalls)
+set(sueviteEmberfallTests SampleEmberfall SampleEmberfallCrypt SampleEmberfallFloodedHalls SampleEmberfallKeep)
 add_test(NAME SampleEmberfall
 	COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/Emberfall" --no-save batch "${PROJECT_SOURCE_DIR}/Samples/Emberfall/test_game.json")
 add_test(NAME SampleEmberfallCrypt
 	COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/Emberfall" --no-save batch "${PROJECT_SOURCE_DIR}/Samples/Emberfall/test_crypt.json")
 add_test(NAME SampleEmberfallFloodedHalls
 	COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/Emberfall" --no-save batch "${PROJECT_SOURCE_DIR}/Samples/Emberfall/test_flooded_halls.json")
+add_test(NAME SampleEmberfallKeep
+	COMMAND SueviteCLI --project "${PROJECT_SOURCE_DIR}/Samples/Emberfall" --no-save batch "${PROJECT_SOURCE_DIR}/Samples/Emberfall/test_keep.json")
 foreach(emberfallTest IN LISTS sueviteEmberfallTests)
 	set_tests_properties(${emberfallTest} PROPERTIES ENVIRONMENT "SUEVITE_USER_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/${emberfallTest}UserData")
 endforeach()
