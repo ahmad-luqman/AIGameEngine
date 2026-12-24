@@ -909,11 +909,14 @@ TEST_SUITE("Network")
 				network.Advance(Step);
 			}
 		};
-		CHECK(SueviteTest::Eval(*host, "return Network.Host(0)") == "true");
+		CHECK(SueviteTest::Eval(*host, "Time.SetScale(0) return Network.Host(0)") == "true");
 		// The session starts at the end of the frame.
 		CHECK(SueviteTest::Eval(*host, "return Network.IsActive()") == "false");
 		run(1);
 		CHECK(SueviteTest::Eval(*host, "return Network.IsHost()") == "true");
+		// A session runs in real time: it ended the pause, and none can begin during it.
+		CHECK(host->GetTimeScale() == 1.0f);
+		CHECK(SueviteTest::Eval(*host, "local ok, err = pcall(Time.SetScale, 0) return err").find("network session") != std::string::npos);
 		const std::string port = SueviteTest::Eval(*host, "return Network.GetPort()");
 		CHECK(port != "nil");
 		CHECK(SueviteTest::Eval(*host, "local ok, err = Network.Host(0) return err").find("active") != std::string::npos);

@@ -162,6 +162,8 @@ namespace Suevite {
 
 	void Scene::StartSession()
 	{
+		m_TimeScale = 1.0f;
+		m_UnscaledDelta = 0.0f;
 		m_RandomSeed = Project::GetActiveRandomSeed();
 		m_SessionFixedTimestep = Project::GetActiveFixedTimestep();
 		m_SessionIdentity.emplace(IdentitySeed());
@@ -183,6 +185,8 @@ namespace Suevite {
 	{
 		const uint32_t previousSeed = IdentitySeed();
 		m_NetworkSystem = std::move(network);
+		if (m_NetworkSystem)
+			m_TimeScale = 1.0f;
 		const uint32_t seed = IdentitySeed();
 		// A client attached mid-session: IDs already given out stay, later ones come from the client's stream. Seeding a
 		// host's stream again would replay it and could hand out the ID of an entity destroyed meanwhile, so a host (also one
@@ -806,6 +810,15 @@ namespace Suevite {
 		m_SessionFixedTimestep = 0.0f;
 	}
 
+	bool Scene::SetTimeScale(float scale)
+	{
+		// Written so that NaN fails too.
+		if (!(scale >= 0.0f && scale <= MaxTimeScale) || m_NetworkSystem)
+			return false;
+		m_TimeScale = scale;
+		return true;
+	}
+
 	void Scene::OnUpdate(Timestep ts)
 	{
 		SV_PROFILE_SCOPE("Scene update");
@@ -819,6 +832,11 @@ namespace Suevite {
 			m_StepFrames--;
 		}
 
+		// The network, the UI and sound follow real time; everything else gets ts, which is game time from here on.
+		const Timestep unscaled = ts;
+		m_UnscaledDelta = unscaled.GetSeconds();
+		ts = Timestep(unscaled.GetSeconds() * m_TimeScale);
+
 		// Debug lines and game UI describe the current frame only.
 		DebugDraw::Clear();
 		GameUI::BeginFrame();
@@ -828,7 +846,7 @@ namespace Suevite {
 		std::vector<NetworkEvent> networkEvents;
 		if (m_NetworkSystem && m_State == SceneState::Play)
 		{
-			m_NetworkSystem->Receive(ts.GetSeconds());
+			m_NetworkSystem->Receive(unscaled.GetSeconds());
 			networkEvents = m_NetworkSystem->TakeEvents();
 		}
 
@@ -837,7 +855,7 @@ namespace Suevite {
 		{
 			// Before the scripts: widget callbacks run before OnUpdate, and immediate-mode widgets drawn in
 			// OnUpdate read this frame's input.
-			m_UIInteraction->Update(*this, ts.GetSeconds());
+			m_UIInteraction->Update(*this, unscaled.GetSeconds());
 			m_ScriptEngine->Update(ts, m_UIInteraction->TakeEvents(), networkEvents);
 		}
 		// Property tracks can write Transform, BoneAttachment and Animator playback fields such as Speed.
@@ -854,13 +872,13 @@ namespace Suevite {
 		// After every system that moves entities, so particles leave from where the emitter is this frame.
 		m_ParticleSystem->Update(ts);
 		if (m_State == SceneState::Play)
-			m_AudioSystem->Update(ts);
+			m_AudioSystem->Update(unscaled);
 		m_DeferDestruction--;
 
 		FlushPendingDestruction();
 		// After every system and destruction, so the snapshot is this frame's final state.
 		if (m_NetworkSystem && m_State == SceneState::Play)
-			m_NetworkSystem->Send(ts.GetSeconds());
+			m_NetworkSystem->Send(unscaled.GetSeconds());
 		if (HasPendingNetworkChange() && m_State == SceneState::Play)
 		{
 			// The old session's peers hear of its end before the new one starts.
@@ -973,6 +991,9 @@ namespace Suevite {
 	void Scene::ApplyPendingLoad()
 	{
 		const Scope<PendingLoad> load = std::move(m_PendingLoad);
+
+		// A game paused by its menu must not enter the next scene frozen.
+		m_TimeScale = 1.0f;
 
 		// Unload: OnDestroy may spawn entities, which a further pass destroys too.
 		const std::unordered_set<UUID> persistentBefore = m_PersistentEntities;

@@ -1356,6 +1356,16 @@ namespace Suevite {
 			sol::table time = lua.create_named_table("Time");
 			time["GetDelta"] = [&context]() { return context.DeltaTime; };
 			time["GetElapsed"] = [&context]() { return RequireScene(context).GetTime(); };
+			time["GetUnscaledDelta"] = [&context]() { return RequireScene(context).GetUnscaledDelta(); };
+			time["GetScale"] = [&context]() { return RequireScene(context).GetTimeScale(); };
+			time["SetScale"] = [&context](float scale) {
+				Scene& scene = RequireScene(context);
+				if (scene.SetTimeScale(scale))
+					return;
+				if (scene.GetNetworkSystem())
+					throw std::runtime_error("Time.SetScale: time cannot be scaled during a network session");
+				throw std::runtime_error(fmt::format("Time.SetScale: the scale must be a number from 0 to {}", Scene::MaxTimeScale));
+			};
 			time["GetFrame"] = [&context]() { return RequireScene(context).GetFrameCount(); };
 
 			sol::table debug = lua.create_named_table("Debug");

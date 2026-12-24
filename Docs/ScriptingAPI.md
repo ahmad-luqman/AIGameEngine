@@ -1355,6 +1355,24 @@ end
   `Debug.DrawBox(center, halfExtents [, color])`, `Debug.DrawSphere(center, radius [, color])` — drawn
   this frame only
 - `Time.GetDelta()`, `Time.GetElapsed()`, `Time.GetFrame()`
+- `Time.SetScale(scale)`, `Time.GetScale()` — how fast game time runs, from the next frame on: 1 is normal, 0.3 slow
+  motion, 0 a pause (at most 10). Physics, animation, particles, timers, coroutines and the `dt` of `OnUpdate` and
+  `OnLateUpdate` follow it. Scripts still run while it is 0, with a `dt` of 0, so do not divide by it, and skip reading the
+  player's input there. Widgets, input and sound do not follow it: a pause menu works, and music plays on.
+  `Time.GetUnscaledDelta()` is the frame's real length, for what moves in such a menu. The scale goes back to 1 when play
+  starts and in every scene that `Scene.Load` loads. During a network session `SetScale` is an error, and starting one
+  sets it to 1.
+
+```lua
+function PauseMenu:OnUpdate()
+	if Input.IsKeyPressed("Escape") then
+		local paused = Time.GetScale() > 0
+		Time.SetScale(paused and 0 or 1)
+		self.Panel:SetComponent("UIRect", { Visible = paused })
+	end
+end
+```
+
 - `Log.Trace/Info/Warn/Error(...)`, `print(...)` (to the engine log / editor console)
 - Lua `warn(...)` sends enabled warnings to the same log. `warn("@on")` enables them and
   `warn("@off")` disables them (the Lua default); fragments in a multi-argument warning are joined.

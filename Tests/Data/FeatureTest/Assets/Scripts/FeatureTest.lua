@@ -456,6 +456,10 @@ local function TestSystems(self)
 
 	-- Time.
 	Check("Time at start", Time.GetFrame() == 0 and Near(Time.GetElapsed(), 0))
+	Time.SetScale(0.5)
+	Check("Time.SetScale", Near(Time.GetScale(), 0.5))
+	Time.SetScale(1)
+	ExpectError("Time.SetScale range", function() Time.SetScale(-1) end, "Time.SetScale: the scale must be a number from 0 to 10")
 
 	-- Physics settings.
 	local gravity = Physics.GetGravity()
@@ -846,6 +850,7 @@ function Driver:OnUpdate(dt)
 	self.Frame = self.Frame + 1
 	local frame = self.Frame
 	Check("Time.GetDelta", Near(Time.GetDelta(), dt))
+	Check("Time.GetUnscaledDelta", Near(Time.GetUnscaledDelta(), dt))
 
 	-- Immediate-mode UI every frame (the GPU goldens show it): an anchored nine-slice panel with TTF text.
 	UI.Image("Assets/Textures/UIPanel.png", 24, -112, 300, 96, { Anchor = "BottomLeft", Pivot = Vec2(0, 1), Slice = Vec4(10, 10, 10, 10), SliceScale = 2 })
