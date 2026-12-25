@@ -427,8 +427,8 @@ def text(name, parent, anchor, position, size, font, align="Left", color=(0.94, 
 		UIText={"Text": content, "Font": f"Assets/Fonts/{face}.ttf", "FontSize": font, "HorizontalAlign": align, "VerticalAlign": "Middle", "Color": list(color), "Shadow": True, "Wrap": True})
 
 
-def button(name, parent, label, y, target, method, anchor=(0.5, 1)):
-	entity(name, parent, UIRect={"AnchorMin": list(anchor), "AnchorMax": list(anchor), "Pivot": list(anchor), "Position": [0, y], "Size": [420, 80]}, UIImage={"Color": [0.5, 0.2, 0.08, 0.9]},
+def button(name, parent, label, y, target, method, anchor=(0.5, 1), x=0, height=80):
+	entity(name, parent, UIRect={"AnchorMin": list(anchor), "AnchorMax": list(anchor), "Pivot": list(anchor), "Position": [x, y], "Size": [420, height]}, UIImage={"Color": [0.5, 0.2, 0.08, 0.9]},
 		UIButton={"NormalTint": [0.2, 0.3, 0.6, 0.9], "HighlightTint": [1, 1, 1, 1], "PressedTint": [0.7, 0.7, 0.7, 1], "Target": target, "OnClick": method},
 		UIText={"Text": label, "Font": "Assets/Fonts/AlegreyaSans-Medium.ttf", "FontSize": 44, "HorizontalAlign": "Center", "VerticalAlign": "Middle", "Color": [0.96, 0.9, 0.8, 1]})
 
@@ -446,14 +446,16 @@ def write_menus(root, first, pauses):
 		text("PauseNote", "PausePanel", [0.5, 0.5], [0, 200], [900, 50], 30, "Center", (0.7, 0.68, 0.64, 1), "The game is saved at checkpoints and embers.")
 	entity("SettingsPanel", "Menus", UIRect={**screen, "Visible": False}, **dark)
 	text("SettingsTitle", "SettingsPanel", [0.5, 0.5], [0, -290], [900, 120], 80, "Center", (1, 0.86, 0.6, 1), "SETTINGS", "Cinzel")
-	for name, label, y, low, high, method in (("MusicSlider", "Music", -160, 0, 1, "OnMusic"), ("SoundSlider", "Sound", -80, 0, 1, "OnSound"), ("LookSlider", "Camera speed", 0, 0.2, 2, "OnLook")):
+	text("DifficultyLabel", "SettingsPanel", [0.5, 0.5], [-250, -180], [340, 50], 38, "Right", content="Difficulty")
+	button("DifficultyButton", "SettingsPanel", "Normal", -180, "Menus", "OnDifficulty", (0.5, 0.5), 180, 56)
+	for name, label, y, low, high, method in (("MusicSlider", "Music", -100, 0, 1, "OnMusic"), ("SoundSlider", "Sound", -20, 0, 1, "OnSound"), ("LookSlider", "Camera speed", 60, 0.2, 2, "OnLook")):
 		text(f"{name}Label", "SettingsPanel", [0.5, 0.5], [-250, y], [340, 50], 38, "Right", content=label)
 		entity(name, "SettingsPanel", UIRect={"AnchorMin": [0.5, 0.5], "AnchorMax": [0.5, 0.5], "Pivot": [0.5, 0.5], "Position": [180, y], "Size": [420, 36]},
 			UISlider={"Min": low, "Max": high, "Value": 1, "Step": 0.05, "TrackColor": [0.12, 0.11, 0.14, 1], "FillColor": [0.75, 0.36, 0.12, 1], "HandleColor": [1, 0.86, 0.6, 1], "HandleWidth": 16, "Target": "Menus", "OnValueChanged": method})
-	text("InvertBoxLabel", "SettingsPanel", [0.5, 0.5], [-250, 80], [340, 50], 38, "Right", content="Invert camera")
-	entity("InvertBox", "SettingsPanel", UIRect={"AnchorMin": [0.5, 0.5], "AnchorMax": [0.5, 0.5], "Pivot": [0.5, 0.5], "Position": [-8, 80], "Size": [44, 44]},
+	text("InvertBoxLabel", "SettingsPanel", [0.5, 0.5], [-250, 140], [340, 50], 38, "Right", content="Invert camera")
+	entity("InvertBox", "SettingsPanel", UIRect={"AnchorMin": [0.5, 0.5], "AnchorMax": [0.5, 0.5], "Pivot": [0.5, 0.5], "Position": [-8, 140], "Size": [44, 44]},
 		UICheckbox={"BoxColor": [0.12, 0.11, 0.14, 1], "CheckColor": [1, 0.7, 0.3, 1], "Target": "Menus", "OnValueChanged": "OnInvert"})
-	button("BackButton", "SettingsPanel", "Back", 200, "Menus", "OnBack", (0.5, 0.5))
+	button("BackButton", "SettingsPanel", "Back", 250, "Menus", "OnBack", (0.5, 0.5))
 
 
 def write_music(track, fight=None, volume=0.6):
@@ -806,7 +808,7 @@ def flooded_halls():
 	write_brazier(24.4, 30, "Chapel", -4)
 
 	level.trigger("NoticeEntry", "Notice", 0, 3.6, [1.6, 1, 0.8], {"Hint": "A sentinel's shield turns light blows. The third of a combo breaks through, and so does striking as it strikes."})
-	level.trigger("NoticeBank", "Notice", 0, 23.0, [1.6, 1, 0.8], {"Hint": "The canal lies dry. Stairs lead down on the right.", "Objective": "Find a way across the canal", "Checkpoint": True, "Rest": True})
+	level.trigger("NoticeBank", "Notice", 0, 23.0, [1.6, 1, 0.8], {"Hint": "The canal lies dry. Stairs lead down on the left.", "Objective": "Find a way across the canal", "Checkpoint": True, "Rest": True})
 	level.trigger("NoticeCross", "Notice", 0, 36.6, [2.0, 1, 0.8], {"Objective": "Find what drowned the ember", "Checkpoint": True, "Rest": True})
 	level.trigger("NoticeNorth", "Notice", 0, 41.0, [1.6, 1, 0.8], {"Objective": "Find the winch, and the key to it"})
 	level.trigger("NoticeChapel", "Notice", 11.4, 32.0, [1.6, 1, 0.8], {"After": "Sluice2", "Objective": "Free the drowned ember", "Checkpoint": True, "Rest": True}, y=-4, yaw=90)

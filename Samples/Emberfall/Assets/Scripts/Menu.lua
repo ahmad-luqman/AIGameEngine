@@ -27,6 +27,7 @@ function Menu:OnCreate()
 	Need("SoundSlider"):SetComponent("UISlider", { Value = Settings.Sound })
 	Need("LookSlider"):SetComponent("UISlider", { Value = Settings.Look })
 	Need("InvertBox"):SetComponent("UICheckbox", { Checked = Settings.Invert })
+	self:ShowDifficulty()
 	Show(self.SettingsPanel, false)
 	if self.Pauses then Show(self.RootPanel, false) end
 end
@@ -67,7 +68,7 @@ function Menu:OnSettings()
 	self.InSettings = true
 	Show(self.RootPanel, false)
 	Show(self.SettingsPanel, true)
-	UI.SetFocus(Need("MusicSlider"))
+	UI.SetFocus(Need("DifficultyButton"))
 end
 
 function Menu:OnBack()
@@ -96,5 +97,14 @@ end
 function Menu:OnLook(_, value) Settings.Look = value end
 
 function Menu:OnInvert(_, checked) Settings.Invert = checked end
+
+function Menu:ShowDifficulty()
+	Need("DifficultyButton"):SetComponent("UIText", { Text = Settings.Difficulty })
+end
+
+function Menu:OnDifficulty()
+	Settings.NextDifficulty()
+	self:ShowDifficulty()
+end
 
 return Menu

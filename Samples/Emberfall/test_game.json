@@ -33,7 +33,7 @@
 	{"id": "guard", "command": "play.step", "params": {"frames": 10, "assertNoErrors": true}},
 	{"id": "shield-blocks-ahead", "command": "lua.exec", "params": {"code": "local k = Scene.FindEntityByName('Knight') local s = k:GetScript() assert(s.Guarding, 'the right button did not raise the shield') local ahead = k.Rotation * Vec3(0, 0, 1) assert(s:TakeHit({ Damage = 20, From = k.WorldPosition + ahead }) == 'Blocked' and s.Health == 100, 'the shield did not block')"}},
 	{"id": "guard-again", "command": "play.step", "params": {"frames": 40, "assertNoErrors": true}},
-	{"id": "shield-not-behind", "command": "lua.exec", "params": {"code": "local k = Scene.FindEntityByName('Knight') local s = k:GetScript() local ahead = k.Rotation * Vec3(0, 0, 1) assert(s:TakeHit({ Damage = 20, From = k.WorldPosition - ahead }) == 'Hit' and s.Health == 80, 'the shield covers the back')"}},
+	{"id": "shield-not-behind", "command": "lua.exec", "params": {"code": "local k = Scene.FindEntityByName('Knight') local s = k:GetScript() local ahead = k.Rotation * Vec3(0, 0, 1) assert(s:TakeHit({ Damage = 20, From = k.WorldPosition - ahead }) == 'Hit' and math.abs(s.Health - 84) < 1e-3, 'the shield covers the back')"}},
 	{"id": "guard-up", "command": "input.mouse", "params": {"button": "Right", "down": false}},
 	{"id": "hurt-ends", "command": "play.step", "params": {"frames": 60, "assertNoErrors": true}},
 	{"id": "drink-down", "command": "input.key", "params": {"key": "R", "down": true}},

@@ -2,6 +2,7 @@
 -- What to do comes from ReadIntent (the project's input actions), so a test can put a bot in its place; how it looks is
 -- Assets/Animations/Knight.banimgraph, whose action states last as long as this script keeps "Busy" set.
 local World = require("Assets.Scripts.Lib.World")
+local Settings = require("Assets.Scripts.Lib.Settings")
 local Knight = {}
 
 Knight.Properties = {
@@ -189,9 +190,10 @@ function Knight:TakeHit(blow)
 	local way = World.Flat(blow.From - self.Entity.WorldPosition)
 	local ahead = way:Length() < 1e-3 or way:Normalized():Dot(World.Facing(self.Yaw)) >= math.cos(math.rad(GuardArc / 2))
 	local away = way:Length() > 1e-3 and way:Normalized() * -1 or World.Facing(self.Yaw) * -1
+	local damage = blow.Damage * Settings.Challenge().Damage
 	if self.Guarding and ahead and not blow.Unblockable then
 		local held = self.Stamina > 0
-		self:Spend(blow.Damage * 1.4)
+		self:Spend(damage * 1.4)
 		if held then
 			World.Sound("metalPot1", self.Entity.WorldPosition, 0.8)
 			Events.Emit("Shake", 0.1)
@@ -199,10 +201,10 @@ function Knight:TakeHit(blow)
 			return "Blocked"
 		end
 	end
-	self.Health = math.max(0, self.Health - blow.Damage)
+	self.Health = math.max(0, self.Health - damage)
 	World.Sound("hit_02", self.Entity.WorldPosition, 0.9)
 	Events.Emit("Shake", 0.3)
-	Events.Emit("PlayerHurt", blow.Damage)
+	Events.Emit("PlayerHurt", damage)
 	if self.Health <= 0 then
 		self.Dead = true
 		self.Guarding = false

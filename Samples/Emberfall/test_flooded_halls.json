@@ -12,7 +12,7 @@
 	{"id": "health-before", "command": "lua.exec", "params": {"code": "local k = Scene.FindEntityByName('Knight') local s = k:GetScript() Before = s.Health"}},
 	{"id": "into-the-water", "command": "lua.exec", "params": {"code": "local k = Scene.FindEntityByName('Knight') local s = k:GetScript() k.WorldPosition = Vec3(6, -2.4, 30)"}},
 	{"id": "swept", "command": "play.step", "params": {"frames": 20, "assertNoErrors": true}},
-	{"id": "thrown-back", "command": "lua.exec", "params": {"code": "local k = Scene.FindEntityByName('Knight') local s = k:GetScript() local p = k.WorldPosition assert(p.y > -0.1 and p.z < 25, 'not back on the bank: ' .. p.y .. ', ' .. p.z) assert(s.Health == Before - 15, 'health ' .. s.Health)"}},
+	{"id": "thrown-back", "command": "lua.exec", "params": {"code": "local k = Scene.FindEntityByName('Knight') local s = k:GetScript() local p = k.WorldPosition assert(p.y > -0.1 and p.z < 25, 'not back on the bank: ' .. p.y .. ', ' .. p.z) assert(math.abs(s.Health - (Before - 15 * 0.8)) < 1e-3, 'health ' .. s.Health)"}},
 	{"id": "onto-the-raft", "command": "lua.exec", "params": {"code": "local k = Scene.FindEntityByName('Knight') local s = k:GetScript() s:SetAction(nil) k.WorldPosition = Vec3(0, 0.1, 30)"}},
 	{"id": "on-the-raft", "command": "play.step", "params": {"frames": 20, "assertNoErrors": true}},
 	{"id": "raft-carries", "command": "lua.exec", "params": {"code": "local k = Scene.FindEntityByName('Knight') local s = k:GetScript() assert(k:IsGrounded() and math.abs(k.WorldPosition.y) < 0.1, 'the raft does not carry the knight')"}},
