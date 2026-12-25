@@ -17,7 +17,7 @@ other samples it is built only through the automation API.
 | Pause, settings | Escape | Start |
 
 The game saves at checkpoints and at embers, and the title screen
-continues from there.
+continues from there. The settings, there or in the pause menu, hold the difficulty, which can change at any time.
 
 ```bash
 ./build/bin/SueviteRuntime --project Samples/Emberfall
@@ -53,6 +53,8 @@ To package it for the system you are on, as the releases do for macOS, Windows a
   raises. Its marks on the floor (`Eruption.lua`) and its bolts (`Arrow.lua`) are prefabs.
 - **`Assets/Scripts/Menu.lua`** is the pause menu and the settings, on the title screen too. It pauses with
   `Time.SetScale(0)`: every script still runs, with a delta of 0, and what must not go on then checks for that.
+- **`Assets/Scripts/Lib/Settings.lua`** keeps the settings apart from the saved game. The difficulty (Easy, Normal or Hard) is
+  one: it scales what the knight takes and how long enemies wait between blows. The numbers in the other scripts are Hard's.
 - **`Assets/Scripts/Music.lua`** fades between a level's music and the boss', in real time.
 - **`Assets/Scripts/Lib/Save.lua`** holds the run: what the knight carries and the *marks* of a level, by entity name (who has
   fallen, which door is open). A mark that others wait for is a *flag*: a lever, a set of lamps or a beaten group raises it,
@@ -71,8 +73,9 @@ end.
   continuing. It also falls in the ossuary, whose door must let the knight back in.
 - `test_flooded_halls.json` (`SampleEmberfallFloodedHalls`) raises and lowers the water: the raft carries the knight, and deep
   water throws it back to the bank.
-- `test_keep.json` (`SampleEmberfallKeep`) opens the pause menu and keeps a setting, then takes the Necromancer through its
-  ward, a fall of the knight and the reset after it. The bot's run goes on to the ending, which must clear the saved game.
+- `test_keep.json` (`SampleEmberfallKeep`) opens the pause menu, sets the difficulty and keeps the settings, then
+  takes the Necromancer through its ward, a fall of the knight and the reset after it. The bot's run goes on
+  to the ending, which must clear the saved game.
 - `test_playthrough.json` (`SampleEmberfallPlaythrough`, Release builds only) plays the whole game in one session, from New Game
   to the ending and back to the title, with the physics steps the game ships with.
 

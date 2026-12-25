@@ -3,6 +3,7 @@
 -- with a ritual: behind a ward that nothing breaks it raises the dead, and when they have fallen it stands slumped for a
 -- while. World.Enemies holds it like any skeleton, so the lock, the blows and the test's bot find it.
 local World = require("Assets.Scripts.Lib.World")
+local Settings = require("Assets.Scripts.Lib.Settings")
 local Save = require("Assets.Scripts.Lib.Save")
 local Necromancer = {}
 
@@ -287,7 +288,7 @@ function Necromancer:OnUpdate(dt)
 			self:Cast(self.Spell)
 		end
 		if time >= self.Spell.End then
-			self.Rest = Phases[self.Phase].Rest * (0.8 + 0.4 * Math.Random())
+			self.Rest = Phases[self.Phase].Rest * Settings.Challenge().Rest * (0.8 + 0.4 * Math.Random())
 			self:SetState("Walk")
 		end
 	elseif self.State == "Attack" then
@@ -299,7 +300,7 @@ function Necromancer:OnUpdate(dt)
 			World.Strike(self.Entity, self.Yaw, "Player", Swipe)
 		end
 		if time >= Swipe.End then
-			self.SwipeIn = SwipeRest
+			self.SwipeIn = SwipeRest * Settings.Challenge().Rest
 			self:SetState("Walk")
 		end
 	elseif self.State == "Ritual" then

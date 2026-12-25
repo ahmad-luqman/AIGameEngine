@@ -3,6 +3,7 @@
 -- steers around what its feelers touch, and gives up beyond
 -- its Leash, so a room should not hide the player behind a dead end.
 local World = require("Assets.Scripts.Lib.World")
+local Settings = require("Assets.Scripts.Lib.Settings")
 local Save = require("Assets.Scripts.Lib.Save")
 local Skeleton = {}
 
@@ -298,7 +299,7 @@ function Skeleton:UpdateAttack(player, way, dt)
 	end
 	if time >= blow.End then
 		World.DropToken(self.Entity.ID)
-		self.Rest = self.Stats.Rest * (0.7 + 0.8 * Math.Random())
+		self.Rest = self.Stats.Rest * Settings.Challenge().Rest * (0.7 + 0.8 * Math.Random())
 		self.Side = -self.Side
 		self:SetState("Hunt")
 	end
