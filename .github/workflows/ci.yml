@@ -312,8 +312,8 @@ jobs:
   # lavapipe renders on the CPU, and the GPU tests already fill a runner's cores (without the benchmark, 634 s one at a
   # time and at best 486 s side by side), so two jobs split them. Part 1 runs the Python-driven renders (LocalShadowRender,
   # FSR1Render and StatisticsOverlay start the runtime several times; EditorViewport drives one long editor session;
-  # UIFollowupsRender is short), TemporalAAGPU, the GPU benchmarks and the headless tests; part 2 every other GPU test, new
-  # ones included. Both select with GPU_PART_1.
+  # UIFollowupsRender is short), TemporalAAGPU, the crowd's GPU benchmark and the headless tests; part 2 every other GPU
+  # test, new ones included, and the world's GPU benchmark (204 s). Both select with GPU_PART_1.
   gpu-lavapipe:
     name: ubuntu-24.04 / Release + GPU (lavapipe ${{ matrix.part }}/2)
     runs-on: ubuntu-24.04
@@ -327,7 +327,7 @@ jobs:
           - part: 2
             select: -E
     env:
-      GPU_PART_1: '^(LocalShadowRender|EditorViewport|FSR1Render|StatisticsOverlay|UIFollowupsRender|TemporalAAGPU|Benchmark_gpu|Benchmark_gpu_world)$'
+      GPU_PART_1: '^(LocalShadowRender|EditorViewport|FSR1Render|StatisticsOverlay|UIFollowupsRender|TemporalAAGPU|Benchmark_gpu)$'
     steps:
       - uses: actions/checkout@v4
 
@@ -380,7 +380,7 @@ jobs:
           import json, os, sys
           labels = {test["name"]: next((p["value"] for p in test.get("properties", []) if p["name"] == "LABELS"), []) for test in json.load(open("/tmp/suevite-tests.json"))["tests"]}
           part1 = set(os.environ["GPU_PART_1"].strip("^()$").split("|"))
-          missing = ({"ViewportGPU", "PostProcessGPU", "PreviewRendererGPU", "SueviteTests", "SueviteTests_Core", "SueviteTestShards", "Benchmark_cpu", "Benchmark_cpu_world", "PhysicsDeterminism", "FeatureTest", "CrashReport"} | part1) - labels.keys()
+          missing = ({"ViewportGPU", "PostProcessGPU", "PreviewRendererGPU", "SueviteTests", "SueviteTests_Core", "SueviteTestShards", "Benchmark_cpu", "Benchmark_cpu_world", "Benchmark_gpu_world", "PhysicsDeterminism", "FeatureTest", "CrashReport"} | part1) - labels.keys()
           missing and sys.exit(f"Missing tests: {missing}")
           unlabelled = {name for name in part1 if "gpu" not in labels[name]}
           unlabelled and sys.exit(f"GPU_PART_1 tests without the gpu label: {unlabelled}")
@@ -409,10 +409,10 @@ jobs:
         run: ctest --test-dir build --output-on-failure --no-tests=error -L gpu ${{ matrix.select }} "$GPU_PART_1" -j 2
 
       - name: Upload benchmark report
-        if: always() && matrix.part == 1
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: benchmark-Linux-Release
+          name: benchmark-Linux-Release-${{ matrix.part }}
           path: build/Tests/Benchmark-*.json
           if-no-files-found: warn
 
