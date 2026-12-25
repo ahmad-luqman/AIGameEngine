@@ -121,3 +121,16 @@ as `Benchmark_cpu_world` and `Benchmark_gpu_world`.
 
 The guards differ from the crowd's in one way: what is drawn is checked against a minimum, because an object at the edge of
 the frustum may round either way between compilers. Entities, components and lights are exact.
+
+### Recorded baseline
+
+On an Apple M4 Max (16 CPU cores, 128 GiB), Release, before session 34's optimizations, from `6037d696`:
+
+| Mode | Mean frame (ms) | p95 (ms) | Update (ms) | Render on the CPU (ms) | Destroying 10,000 bodies (ms) | Raw report |
+|---|---:|---:|---:|---:|---:|---|
+| CPU | 2.67 | 2.91 | 2.67 | | 92 | [world-macos-arm64-cpu.json](Baselines/world-macos-arm64-cpu.json) |
+| GPU, validation on | 34.6 | 36.3 | 2.92 | 23.0 | | [world-macos-arm64-gpu.json](Baselines/world-macos-arm64-gpu.json) |
+
+A sampling profile of the GPU run (1 ms, main thread) divides its 40 ms frame, the profiler's own cost included:
+world transforms 6.2 ms, frustum tests 5.4 ms (60 local shadow maps each test every mesh), recording draws about 9 ms, most
+of it validation, texture lookups 2.8 ms, waiting for the GPU 7.4 ms, and physics 2.9 ms although nearly every body sleeps.
