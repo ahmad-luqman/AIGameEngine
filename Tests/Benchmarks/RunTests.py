@@ -14,8 +14,8 @@ import Run
 
 class TimingGateTests(unittest.TestCase):
     def setUp(self):
-        self.report = dict(Run.EXPECTED_WORKLOAD, mode="cpu", fixedStep=1 / 60,
-                           samplesMs=list(range(1, Run.SAMPLE_FRAMES + 1)))
+        self.report = dict(Run.EXPECTED_WORKLOADS["crowd"], mode="cpu", fixedStep=1 / 60,
+                           samplesMs=list(range(1, Run.SAMPLE_FRAMES["crowd"]["cpu"] + 1)))
 
     def test_unsorted_percentile_mean_and_max(self):
         random.Random(42).shuffle(self.report["samplesMs"])
@@ -41,7 +41,42 @@ class TimingGateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Run.check_thresholds(summary, {"meanMs": 200, "p95Ms": 180})
         for thresholds in json.loads(Path(Run.__file__).with_name("Thresholds.json").read_text()).values():
-            self.assertFalse(Run.check_thresholds({"meanMs": 0, "p95Ms": 0}, thresholds))
+            self.assertFalse(Run.check_thresholds(dict.fromkeys(Run.PART_BUDGETS | {"meanMs", "p95Ms"}, 0), thresholds))
+
+    def test_parts_of_the_world_have_budgets_of_their_own(self):
+        frames = Run.SAMPLE_FRAMES["world"]["gpu"]
+        report = dict(Run.EXPECTED_WORKLOADS["world"], mode="gpu", fixedStep=1 / 60, samplesMs=[10] * frames,
+                      renderMs=[4] * (frames - 1) + [8], updateMs=[1] * frames)
+        summary = Run.summarize(report, "gpu", "world")
+        self.assertEqual(summary["renderMs"], 4.1)
+        limits = {"meanMs": 20, "p95Ms": 20}
+        self.assertFalse(Run.check_thresholds(summary, dict(limits, renderMs=5)))
+        # The whole frame is within budget, so only the part's own limit can catch this.
+        self.assertEqual(len(Run.check_thresholds(summary, dict(limits, renderMs=4))), 1)
+        with self.assertRaises(ValueError):
+            Run.check_thresholds(summary, dict(limits, debrisDestroyMs=5))
+        with self.assertRaises(ValueError):
+            Run.check_thresholds(summary, dict(limits, rendrMs=5))
+        self.assertEqual(Run.summarize(dict(report, debrisDestroyMs=7), "gpu", "world")["debrisDestroyMs"], 7)
+        for bad in ([4] * (frames - 1), [0] * frames, 0, None, "4"):
+            with self.assertRaises(ValueError):
+                Run.summarize(dict(report, renderMs=bad), "gpu", "world")
+        with self.assertRaises(ValueError):
+            Run.summarize(report, "gpu", "crowd")
+
+    def test_main_passes_the_workload_on_and_reads_its_own_budget(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output, thresholds = Path(temp, "report.json"), Path(temp, "limits.json")
+            thresholds.write_text(json.dumps({"cpu": {"meanMs": 1, "p95Ms": 1}, "world-cpu": {"meanMs": 9, "p95Ms": 9}}))
+
+            def native(command, **kwargs):
+                self.assertEqual(command[3], "world")
+                output.write_text(json.dumps(dict(Run.EXPECTED_WORKLOADS["world"], mode="cpu", fixedStep=1 / 60,
+                                                  samplesMs=[5] * Run.SAMPLE_FRAMES["world"]["cpu"])))
+
+            with patch.object(Run.platform, "platform", return_value="test"), patch.object(Run.platform, "machine", return_value="test"), patch.object(Run.subprocess, "run", side_effect=native):
+                Run.main(["--binary", "native", "--mode", "cpu", "--workload", "world", "--output", str(output), "--thresholds", str(thresholds)])
+            self.assertEqual(json.loads(output.read_text())["thresholds"], {"meanMs": 9, "p95Ms": 9})
 
     def test_bad_samples_and_timestep_fail(self):
         for bad in (0, -1, math.inf, math.nan, True, "1", None):
@@ -57,7 +92,7 @@ class TimingGateTests(unittest.TestCase):
                 Run.summarize(dict(self.report, fixedStep=step), "cpu")
 
     def test_missing_wrong_and_wrongly_typed_workload_values_fail(self):
-        for key, value in dict(Run.EXPECTED_WORKLOAD, mode="cpu").items():
+        for key, value in dict(Run.EXPECTED_WORKLOADS["crowd"], mode="cpu").items():
             for actual in (None, "wrong", False, 2241, 2, float(value) if type(value) is int else 1):
                 if type(actual) is type(value) and actual == value:
                     continue
