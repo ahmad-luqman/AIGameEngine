@@ -337,7 +337,10 @@ namespace Suevite {
 				FollowCharacterTransform(entity, record);
 				continue;
 			}
+			const TransformComponent before = entity.GetTransform();
 			const std::optional<CharacterInput> walked = StepCharacter(entity, record, fixedStep, nullptr);
+			if (walked && ScenePtr->InterpolatesPhysics())
+				Interpolation.Record(entity, before, entity.GetTransform(), false);
 			if (walked && record.RecordInputs)
 				record.Inputs.push_back(*walked);
 		}

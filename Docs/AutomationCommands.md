@@ -3469,6 +3469,7 @@ Changes project settings and saves the project file.
 | `graphics` | Project graphics defaults; applies to the next Play session. Do not repeat a setting through its top-level alias. |
 | `icon` | string, project-relative PNG under Assets/ (at most 4096 px; 512 px or more recommended), the window and package icon; "" removes it |
 | `inputActions` | object {Actions: [{Name, Type: "Button" | "Axis", Bindings: [{Key | MouseButton | GamepadButton | GamepadAxis: name, Scale?, DeadZone?, Gamepad?}]}]}, replaces every input action and saves Input.binput (written only when the actions change); applies from the next play |
+| `interpolatePhysics` | bool, show what physics moves between its last two steps: smooth at any frame rate, up to one step late; applies from the next play |
 | `maxVoices` | integer, how many sounds are mixed at once; beyond it the least important (AudioSource.Priority, then loudness) fall silent; applies from the next play |
 | `minRenderScale` | number in [0.25, 2], lowest scale dynamic resolution uses; it must be below renderScale, or dynamic resolution is inactive (a warning) |
 | `name` | string of at most 256 bytes |
@@ -3614,6 +3615,18 @@ Changes project settings and saves the project file.
     "inputActions": {
       "description": "object {Actions: [{Name, Type: \"Button\" | \"Axis\", Bindings: [{Key | MouseButton | GamepadButton | GamepadAxis: name, Scale?, DeadZone?, Gamepad?}]}]}, replaces every input action and saves Input.binput (written only when the actions change); applies from the next play",
       "type": "object"
+    },
+    "interpolatePhysics": {
+      "anyOf": [
+        {
+          "description": "bool, show what physics moves between its last two steps: smooth at any frame rate, up to one step late; applies from the next play",
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "bool, show what physics moves between its last two steps: smooth at any frame rate, up to one step late; applies from the next play"
     },
     "maxVoices": {
       "anyOf": [

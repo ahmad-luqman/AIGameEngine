@@ -1321,6 +1321,7 @@ namespace Suevite {
 	void SceneRenderer::Render(Scene& scene, const RenderCamera& camera, float deltaTime)
 	{
 		SV_PROFILE_SCOPE("Scene render");
+		const Scene::ShownPoses shown(scene);
 		// Per-frame fence publishes worker results before any scene resource lookup.
 		AssetManager::PublishCompleted();
 		InvalidatePicking();

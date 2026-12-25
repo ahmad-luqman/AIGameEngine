@@ -3,6 +3,8 @@
 #include <Suevite/Core/Log.h>
 #include <Suevite/Physics/PhysicsLayers.h>
 #include <Suevite/Physics/PhysicsWorld.h>
+#include <Suevite/Project/Project.h>
+#include <Suevite/Renderer/RenderUtils.h>
 #include <Suevite/Scene/ComponentRegistry.h>
 #include <Suevite/Scene/Entity.h>
 #include <Suevite/Scene/Scene.h>
@@ -130,6 +132,51 @@ TEST_SUITE("Physics")
 		CHECK(hit->EntityID == character.GetUUID());
 		CHECK(physics.OverlapSphere({ 0.0f, 1.0f, 0.0f }, 0.1f) == std::vector<UUID>{ character.GetUUID() });
 		scene.OnSimulationStop();
+	}
+
+	TEST_CASE("OnLateUpdate and the camera see an interpolated character where the frame shows it")
+	{
+		SueviteTest::TempProject temp("CharacterInterpolation");
+		REQUIRE(temp.IsValid());
+		Project::GetActive()->GetConfig().InterpolatePhysics = true;
+		temp.WriteFile("Assets/Scripts/Walker.lua", R"(local W = {}
+function W:OnUpdate(dt)
+	self.Entity:Move(Vec3(6, 0, 0))
+	self.Turn = Quat.FromEuler(Vec3(0, Time.GetElapsed(), 0))
+	self.Entity.Rotation = self.Turn
+end
+function W:OnLateUpdate(dt)
+	self.Late = self.Entity.Translation.x
+	-- Only its place is interpolated: a turn shows in the frame that made it.
+	local now = self.Entity.Rotation
+	self.Turned = now.y * self.Turn.y + now.w * self.Turn.w > 0.999999
+end
+return W)");
+		Scene scene;
+		CreateGround(scene);
+		Entity walker = CreateCharacter(scene, { 0.0f, 1.02f, 0.0f });
+		walker.AddComponent<ScriptComponent>().Script = "Assets/Scripts/Walker.lua";
+		Entity camera = scene.CreateEntity("Camera");
+		camera.AddComponent<CameraComponent>().Primary = true;
+		REQUIRE(scene.SetParent(camera, walker));
+		scene.OnRuntimeStart();
+		const float frame = 1.0f / 144.0f;
+		for (int i = 0; i < 30; i++)
+			scene.OnUpdate(frame);
+		float late = Field(scene, walker, "Late").get<float>();
+		for (int i = 0; i < 50; i++)
+		{
+			scene.OnUpdate(frame);
+			const float next = Field(scene, walker, "Late").get<float>();
+			CHECK(next - late == doctest::Approx(6.0f * frame).epsilon(0.02));
+			late = next;
+			const auto view = GetPrimaryRenderCamera(scene, 64, 64);
+			REQUIRE(view.has_value());
+			CHECK(view->Position.x == doctest::Approx(late).epsilon(0.001));
+			CHECK(Field(scene, walker, "Turned") == true);
+		}
+		CHECK(scene.GetScriptEngine()->GetErrors().empty());
+		scene.OnRuntimeStop();
 	}
 
 	TEST_CASE("Move walks the character, which stops at walls and slides along them")

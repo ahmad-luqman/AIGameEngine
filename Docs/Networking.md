@@ -195,8 +195,8 @@ moment (positions and scale linearly, rotations by slerp). Snapshots carry the h
 smoothing the jitter of their arrival, and `Network.GetViewTime()` is the moment it shows. Delta compression leaves out what
 did not change, so an entity at rest starts moving from where it rested as of the snapshot before its change. A new parent
 makes it jump, as does a client's own change to the transform, which stops the interpolation until the host's next update.
-`InterpolationDelay` 0 turns interpolation off. Physics steps are not interpolated yet (fixed-step interpolation, P2 in
-`ROADMAP.md`), so a predicted character moves at the fixed step rate.
+`InterpolationDelay` 0 turns interpolation off. A predicted character moves at the fixed step rate unless the project
+interpolates physics (`InterpolatePhysics`, [ScriptingAPI.md](ScriptingAPI.md#smooth-motion-at-any-frame-rate)).
 
 ## Prediction
 

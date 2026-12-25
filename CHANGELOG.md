@@ -35,6 +35,8 @@ In development.
 - `play.step` steps a paused game and leaves it paused; before, it reported success without running a frame.
 - Deleting a folder in the content browser is refused during Play and Simulate, as for a file, and the editor now shows a
   warning when a deleted file or folder was or held the project's start scene or icon.
+- **`InterpolatePhysics`** (a project setting, off by default) shows bodies and characters between physics steps, so they move
+  smoothly at any frame rate without a faster physics step ([how to follow them](Docs/ScriptingAPI.md#smooth-motion-at-any-frame-rate)).
 - **Large levels run faster:** entities and physics bodies that stand still cost much less per frame, shadowed lights and
   textures cost less to prepare for drawing, and destroying thousands of entities at once no longer freezes the game.
 - **An agent benchmark** in [Benchmarks/Agents](Benchmarks/Agents/README.md): an agent builds the same six games in Suevite and

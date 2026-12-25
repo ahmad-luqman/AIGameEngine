@@ -1349,6 +1349,21 @@ function Game:OnLateUpdate(dt)
 end
 ```
 
+## Smooth motion at any frame rate
+
+Physics moves bodies and characters in fixed steps (60 a second by default), and frames rarely fall on them: some frames
+show two steps, some none, and a moving character shakes against a camera that glides. `InterpolatePhysics` (`project.set
+{"interpolatePhysics": true}` or Project Settings) shows them between their last two steps instead, up to one step late. It is
+off by default and applies from the next play.
+
+- `OnUpdate` always sees the simulated poses. `OnLateUpdate`, animation events, attachments, IK, spring bones, particles and
+  sounds see the shown ones, and so does the camera: **follow an interpolated entity from `OnLateUpdate`**, never from `OnUpdate`.
+- Move and place such entities from `OnUpdate`. What `OnLateUpdate` writes is kept, but it starts from a pose up to a step old.
+- Setting a position shows at once, without a glide. Queries (`Physics.*`), saves, snapshots and the network use the simulated
+  poses.
+- Dynamic bodies interpolate position and rotation, characters only their position: a rotation a script sets shows in the same
+  frame. Kinematic bodies are shown where scripts put them, and active ragdolls at their last step.
+
 ## Debug drawing, time, logging, game
 
 - `Debug.DrawLine(from, to [, color])`, `Debug.DrawArrow(from, to [, color])`,

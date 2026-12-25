@@ -60,6 +60,8 @@ namespace Suevite {
 		if (!component.FixedAspectRatio)
 			component.Camera.SetViewportSize(viewportWidth, viewportHeight);
 
+		// A camera may hang from an entity physics moves.
+		const Scene::ShownPoses shown(scene);
 		glm::vec3 position;
 		glm::quat rotation;
 		glm::vec3 scale;

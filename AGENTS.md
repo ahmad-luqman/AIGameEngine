@@ -64,6 +64,11 @@ Other directories: `Docs/` (scripting API, rendering guide, generated command/co
   (`PruneChildren`; until then they may name entities that no longer resolve), ordered sets are `UuidList`s
   (`Core/UuidList.h`), physics finds an entity's contacts and joints through indexes, and work over every joint waits for
   `PhysicsWorld::EndDestruction`. Nothing on that path may scan everything per entity (`debrisDestroyMs` in the benchmark).
+- **Fixed-step interpolation.** With `ProjectConfig::InterpolatePhysics` (kept by the session), `PoseInterpolation` holds what
+  the last fixed step moved. A `Scene::ShownPoses` scope swaps the poses between the last two steps into the
+  `TransformComponent`s and puts the simulated ones back bit for bit: around `OnLateUpdate` and every system after it, in
+  `SceneRenderer::Render` and `GetPrimaryRenderCamera`. All else (the step, network, saves, hashes) sees simulated poses, so new
+  code that draws, or places things against the picture, opens the scope, and nothing may step physics inside one.
 - **Physics updates in place.** A dirty entity goes through `PhysicsWorld::Impl::UpdateInPlace` before any rebuild.
   `BodyRecord` keeps the `RigidBodyComponent` and `ColliderSettings` it was built from: `BodyNeedsRebuild` and
   `ColliderSettings::SameChildren` say what only a rebuild can apply (Type, IsTrigger, FixedRotation, Layer, other

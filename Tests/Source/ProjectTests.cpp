@@ -463,6 +463,14 @@ TEST_SUITE("Project")
 		for (const nlohmann::json& bad : { nlohmann::json(0), nlohmann::json(-1), nlohmann::json(0.26), nlohmann::json("x") })
 			CHECK(RunCommandError(registry, session, "project.set", { { "fixedTimestep", bad } }).find("fixedTimestep") != std::string::npos);
 		CHECK(Project::GetActive()->GetConfig().FixedTimestep == 0.02f);
+		CHECK(RunCommand(registry, session, "project.info")["interpolatePhysics"] == false);
+		RunCommand(registry, session, "project.set", { { "interpolatePhysics", true } });
+		CHECK(RunCommand(registry, session, "project.info")["interpolatePhysics"] == true);
+		CHECK(RunCommandError(registry, session, "project.set", { { "interpolatePhysics", 1 } }).find("interpolatePhysics") != std::string::npos);
+		std::string loadError;
+		const Ref<Project> reloaded = Project::Load(temp.GetDirectory(), loadError);
+		REQUIRE_MESSAGE(reloaded, loadError);
+		CHECK(reloaded->GetConfig().InterpolatePhysics);
 
 		nlohmann::json info = RunCommand(registry, session, "scene.info");
 		CHECK(info["fixedTimestep"] == 0.02f);

@@ -280,6 +280,11 @@ namespace Suevite {
 				m_Context.SetStatus(fmt::format("The physics step must be in (0, {}] seconds", MaxFixedTimestep), true);
 		}
 
+		bool interpolate = config.InterpolatePhysics;
+		if (ImGui::Checkbox("Interpolate Physics", &interpolate))
+			Set({ { "interpolatePhysics", interpolate } });
+		HelpMarker("Shows bodies and characters between the last two physics steps, so they move smoothly at any frame rate, up to one step late. Scripts see those poses in OnLateUpdate, so a camera that follows from there stays steady. Applies from the next Play.");
+
 		// A scene may keep its own step (scene.settings); show it, since it hides the project value.
 		Scene& scene = *m_Context.Session.GetScene();
 		const float sceneStep = scene.GetPhysicsSettings().FixedTimestep;

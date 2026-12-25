@@ -258,6 +258,15 @@ namespace Suevite {
 			outError = fmt::format("invalid project file '{}': FixedTimestep must be a number of seconds in (0, {}]", fileText, MaxFixedTimestep);
 			return nullptr;
 		}
+		if (const auto interpolate = data.find("InterpolatePhysics"); interpolate != data.end())
+		{
+			if (!interpolate->is_boolean())
+			{
+				outError = fmt::format("invalid project file '{}': InterpolatePhysics must be true or false", fileText);
+				return nullptr;
+			}
+			config.InterpolatePhysics = interpolate->get<bool>();
+		}
 		if (const auto layers = data.find("PhysicsLayers"); layers != data.end())
 		{
 			std::string layerError;
@@ -370,6 +379,7 @@ namespace Suevite {
 			{ "MinRenderScale", m_Config.Graphics.DynamicResolution.MinScale },
 			{ "PhysicsLayers", m_Config.Physics.ToJson() },
 			{ "FixedTimestep", m_Config.FixedTimestep },
+			{ "InterpolatePhysics", m_Config.InterpolatePhysics },
 			{ "RandomSeed", m_Config.RandomSeed },
 			{ "ScriptInstructionLimit", m_Config.ScriptInstructionLimit },
 			{ "MaxVoices", m_Config.MaxVoices },

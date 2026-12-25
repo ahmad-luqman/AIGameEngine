@@ -3683,6 +3683,120 @@ TEST_SUITE("PhysicsLayers")
 
 TEST_SUITE("Physics")
 {
+	// A play or simulate session of a 60 Hz project that interpolates.
+	struct InterpolatedScene
+	{
+		SueviteTest::TempProject Temp{ "PhysicsInterpolation" };
+		Scene World;
+
+		explicit InterpolatedScene(bool interpolate = true)
+		{
+			REQUIRE(Temp.IsValid());
+			Project::GetActive()->GetConfig().InterpolatePhysics = interpolate;
+		}
+		glm::vec3 Shown(Entity entity)
+		{
+			const Scene::ShownPoses shown(World);
+			return entity.GetTransform().Translation;
+		}
+	};
+
+	TEST_CASE("Interpolated bodies are shown at a steady speed at frame rates the step does not divide")
+	{
+		InterpolatedScene test;
+		Entity box = CreateWeightlessBox(test.World, { 0.0f, 10.0f, 0.0f });
+		box.GetComponent<RigidBodyComponent>().LinearDamping = 0.0f;
+		test.World.OnSimulationStart();
+		CHECK(test.World.InterpolatesPhysics());
+		test.World.GetPhysicsWorld()->SetLinearVelocity(box, { 6.0f, 0.0f, 0.0f });
+		const float frame = 1.0f / 144.0f;
+		for (int i = 0; i < 10; i++)
+			test.World.OnUpdate(frame);
+		float shown = test.Shown(box).x;
+		float simulated = box.GetTransform().Translation.x;
+		bool stood = false;
+		for (int i = 0; i < 100; i++)
+		{
+			test.World.OnUpdate(frame);
+			const float next = test.Shown(box).x;
+			CHECK(next - shown == doctest::Approx(6.0f * frame).epsilon(0.01));
+			shown = next;
+			// The simulated pose moves in steps, never runs behind the shown one, and is at most a step ahead.
+			const float now = box.GetTransform().Translation.x;
+			stood |= now == simulated;
+			simulated = now;
+			CHECK(now >= shown);
+			CHECK(now - shown <= 6.0f * Step * 1.01f);
+		}
+		CHECK(stood);
+		test.World.OnSimulationStop();
+		CHECK_FALSE(test.World.InterpolatesPhysics());
+	}
+
+	TEST_CASE("Showing poses leaves the simulation as it is, bit for bit")
+	{
+		auto run = [](bool interpolate) {
+			InterpolatedScene test(interpolate);
+			CreateGround(test.World);
+			Entity parent = CreateBox(test.World, { 0.0f, 3.0f, 0.0f });
+			parent.GetTransform().SetRotationEuler({ 0.4f, 0.2f, 0.7f });
+			Entity child = CreateBox(test.World, { 0.3f, 6.0f, 0.2f });
+			REQUIRE(test.World.SetParent(child, parent));
+			test.World.OnSimulationStart();
+			std::vector<glm::mat4> poses;
+			for (int i = 0; i < 300; i++)
+			{
+				test.World.OnUpdate(1.0f / 100.0f);
+				{
+					// As a renderer does, with a nested camera lookup.
+					const Scene::ShownPoses outer(test.World);
+					const Scene::ShownPoses inner(test.World);
+					test.World.GetWorldTransform(child);
+				}
+				poses.push_back(test.World.GetWorldTransform(parent));
+				poses.push_back(test.World.GetWorldTransform(child));
+			}
+			test.World.OnSimulationStop();
+			return poses;
+		};
+		CHECK(run(true) == run(false));
+	}
+
+	TEST_CASE("What moves an interpolated entity between steps shows at once")
+	{
+		InterpolatedScene test;
+		Entity box = CreateWeightlessBox(test.World, { 0.0f, 10.0f, 0.0f });
+		box.GetComponent<RigidBodyComponent>().LinearDamping = 0.0f;
+		test.World.OnSimulationStart();
+		test.World.GetPhysicsWorld()->SetLinearVelocity(box, { 6.0f, 0.0f, 0.0f });
+		for (int i = 0; i < 10; i++)
+			test.World.OnUpdate(Step * 0.75f);
+		const float lag = box.GetTransform().Translation.x - test.Shown(box).x;
+		// No glide from the old place to the new one, and the motion goes on from there.
+		box.GetTransform().Translation.z = 50.0f;
+		CHECK(test.Shown(box).z == 50.0f);
+		CHECK(box.GetTransform().Translation.x - test.Shown(box).x == doctest::Approx(lag).epsilon(0.01));
+		for (int i = 0; i < 4; i++)
+		{
+			test.World.OnUpdate(Step * 0.75f);
+			CHECK(test.Shown(box).z == doctest::Approx(50.0f));
+		}
+		// Written while shown, as from OnLateUpdate: kept as written.
+		{
+			const Scene::ShownPoses shown(test.World);
+			box.GetTransform().Translation = { 1.0f, 2.0f, 3.0f };
+			box.GetTransform().Rotation = glm::quat(0.0f, 1.0f, 0.0f, 0.0f);
+		}
+		CHECK(box.GetTransform().Translation == glm::vec3(1.0f, 2.0f, 3.0f));
+		CHECK(box.GetTransform().Rotation == glm::quat(0.0f, 1.0f, 0.0f, 0.0f));
+		// An entity destroyed while its pose is remembered is skipped.
+		test.World.DestroyEntity(box);
+		{
+			const Scene::ShownPoses shown(test.World);
+		}
+		test.World.OnSimulationStop();
+	}
+
 	TEST_CASE("The simulation steps at the project's fixed timestep unless the scene sets its own")
 	{
 		SueviteTest::TempProject temp("PhysicsProjectStep");
