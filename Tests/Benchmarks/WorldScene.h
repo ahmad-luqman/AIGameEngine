@@ -175,8 +175,9 @@ namespace SueviteBenchmark::World {
 			if (++dressed % 4 != 0)
 				return;
 			const uint32_t variant = dressed / 4 % MaterialVariants;
+			const uint32_t shade = variant / 8;
 			auto& material = entity.AddComponent<MaterialComponent>();
-			material.AlbedoColor = { 0.4f + 0.08f * static_cast<float>(variant % 8), 0.4f + 0.08f * static_cast<float>(variant / 8), 0.6f, 1.0f };
+			material.AlbedoColor = { 0.4f + 0.08f * static_cast<float>(variant % 8), 0.4f + 0.08f * static_cast<float>(shade), 0.6f, 1.0f };
 			material.Roughness = 0.3f + 0.01f * static_cast<float>(variant);
 			material.AlbedoMap = "Assets/Textures/Dungeon.png";
 		};
@@ -189,7 +190,8 @@ namespace SueviteBenchmark::World {
 
 		for (uint32_t index = 0; index < Rooms; index++)
 		{
-			const glm::vec3 center(static_cast<float>(index % RoomsPerSide) * RoomSize, 0.0f, static_cast<float>(index / RoomsPerSide) * RoomSize);
+			const uint32_t row = index / RoomsPerSide;
+			const glm::vec3 center(static_cast<float>(index % RoomsPerSide) * RoomSize, 0.0f, static_cast<float>(row) * RoomSize);
 			// Quarter turns, so world transforms are no plain sums of translations.
 			Entity room = create({}, "Room", center, static_cast<float>(index % 4) * 90.0f);
 			Entity shell = create(room, "Shell", glm::vec3(0.0f));
@@ -300,8 +302,9 @@ namespace SueviteBenchmark::World {
 		debris.push_back(slab);
 		for (uint32_t i = 1; i < Debris; i++)
 		{
+			const uint32_t row = i / 100;
 			Entity entity = scene.CreateEntity("Debris");
-			entity.GetTransform().Translation = center + glm::vec3(static_cast<float>(i % 100) * 2.0f - 99.0f, 0.99f, static_cast<float>(i / 100) * 2.0f - 99.0f);
+			entity.GetTransform().Translation = center + glm::vec3(static_cast<float>(i % 100) * 2.0f - 99.0f, 0.99f, static_cast<float>(row) * 2.0f - 99.0f);
 			entity.AddComponent<MeshComponent>().Mesh = "builtin://Cube";
 			entity.AddComponent<RigidBodyComponent>().Type = RigidBodyType::Dynamic;
 			entity.AddComponent<BoxColliderComponent>();
