@@ -4,6 +4,7 @@
 // PhysicsJoints.cpp, PhysicsCharacters.cpp, PhysicsContacts.cpp, PhysicsQueries.cpp).
 
 #include "Suevite/Core/UuidList.h"
+#include "Suevite/Physics/PoseInterpolation.h"
 #include "Suevite/Physics/PhysicsWorld.h"
 
 #include "Suevite/Core/Log.h"
@@ -529,6 +530,8 @@ namespace Suevite {
 		// While positive, UpdateIgnoredPairs only notes that it is due (PhysicsWorld::BeginDestruction).
 		uint32_t DeferPairs = 0;
 		bool PairsDue = false;
+		// Empty unless the scene interpolates.
+		PoseInterpolation Interpolation;
 
 		void RemoveJoint(UUID holder);
 

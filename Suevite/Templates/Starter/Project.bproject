@@ -5,6 +5,7 @@
 	"Format": "SueviteProject",
 	"Fullscreen": false,
 	"Icon": "",
+	"InterpolatePhysics": true,
 	"MinRenderScale": 0.5,
 	"Name": "Starter",
 	"Network": {

@@ -168,6 +168,7 @@ namespace Suevite {
 		m_UnscaledDelta = 0.0f;
 		m_RandomSeed = Project::GetActiveRandomSeed();
 		m_SessionFixedTimestep = Project::GetActiveFixedTimestep();
+		m_InterpolatePhysics = Project::GetActiveInterpolatePhysics();
 		m_SessionIdentity.emplace(IdentitySeed());
 		// Authored entities never pass through the stream; reserve their IDs so a destroyed one is
 		// never reissued to a later spawn by this generator.
@@ -816,6 +817,7 @@ namespace Suevite {
 		m_State = SceneState::Edit;
 		m_SessionIdentity.reset();
 		m_SessionFixedTimestep = 0.0f;
+		m_InterpolatePhysics = false;
 		m_PendingLoad.reset();
 		m_PersistentEntities.clear();
 		FlushPendingDestruction();
@@ -856,6 +858,7 @@ namespace Suevite {
 		m_State = SceneState::Edit;
 		m_SessionIdentity.reset();
 		m_SessionFixedTimestep = 0.0f;
+		m_InterpolatePhysics = false;
 	}
 
 	bool Scene::SetTimeScale(float scale)
@@ -912,15 +915,20 @@ namespace Suevite {
 		m_PropertyAnimationSystem->Update(ts.GetSeconds());
 		m_AnimationSystem->Update(ts, false);
 		m_PhysicsWorld->Step(ts);
-		if (m_State == SceneState::Play)
-			m_ScriptEngine->LateUpdate(ts);
-		// IK and attachments follow the final rig transform, including physics and script LateUpdate movement.
-		m_AnimationSystem->LateUpdate(ts);
-		DispatchAnimationEvents();
-		// After every system that moves entities, so particles leave from where the emitter is this frame.
-		m_ParticleSystem->Update(ts);
-		if (m_State == SceneState::Play)
-			m_AudioSystem->Update(unscaled);
+		{
+			// What follows places things against what the frame shows (cameras, feet, attachments, particles, sounds); a camera
+			// that followed the simulated pose would shake against the drawn one.
+			const ShownPoses shown(*this);
+			if (m_State == SceneState::Play)
+				m_ScriptEngine->LateUpdate(ts);
+			// IK and attachments follow the final rig transform, including physics and script LateUpdate movement.
+			m_AnimationSystem->LateUpdate(ts);
+			DispatchAnimationEvents();
+			// After every system that moves entities, so particles leave from where the emitter is this frame.
+			m_ParticleSystem->Update(ts);
+			if (m_State == SceneState::Play)
+				m_AudioSystem->Update(unscaled);
+		}
 		m_DeferDestruction--;
 
 		FlushPendingDestruction();
@@ -941,6 +949,19 @@ namespace Suevite {
 
 		if (m_State == SceneState::Play && m_PendingLoad)
 			ApplyPendingLoad();
+	}
+
+	Scene::ShownPoses::ShownPoses(Scene& scene)
+		: m_Physics(scene.m_InterpolatePhysics ? scene.m_PhysicsWorld.get() : nullptr)
+	{
+		if (m_Physics)
+			m_Physics->ShowInterpolatedPoses();
+	}
+
+	Scene::ShownPoses::~ShownPoses()
+	{
+		if (m_Physics)
+			m_Physics->HideInterpolatedPoses();
 	}
 
 	void Scene::DispatchAnimationEvents()

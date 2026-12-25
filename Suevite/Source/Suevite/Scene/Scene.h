@@ -203,6 +203,24 @@ namespace Suevite {
 		// the project's. Like the seed, a session keeps the project value it started with; outside Play/Simulate this
 		// is the project's current value.
 		float GetFixedTimestep() const;
+		// Whether what physics moves is shown between its last two steps (ProjectConfig::InterpolatePhysics). Like the step,
+		// a session keeps the value it started with; false outside one.
+		bool InterpolatesPhysics() const { return m_InterpolatePhysics; }
+
+		// While alive, the entities physics moves stand where a frame shows them, between the last two steps, instead of
+		// where the simulation has them. For code that draws the scene or places something against what is drawn. Nests;
+		// does nothing unless the scene interpolates.
+		class ShownPoses
+		{
+		public:
+			explicit ShownPoses(Scene& scene);
+			~ShownPoses();
+			ShownPoses(const ShownPoses&) = delete;
+			ShownPoses& operator=(const ShownPoses&) = delete;
+
+		private:
+			PhysicsWorld* m_Physics = nullptr;
+		};
 
 		// --- Scene switching (play mode, Lua Scene.Load) ---------------------------------------
 		// Replaces the playing scene's contents with the scene file at `path` (project-relative, a .bscene
@@ -406,6 +424,7 @@ namespace Suevite {
 		uint32_t m_RandomSeed = Random::DefaultSeed;
 		// The project's FixedTimestep when the session started (0 outside a session).
 		float m_SessionFixedTimestep = 0.0f;
+		bool m_InterpolatePhysics = false;
 		std::vector<std::string> m_StoppedSessionScriptErrors;
 		// Independent of gameplay draws; continues across Scene.Load and is released on stop.
 		std::optional<SessionIdentity> m_SessionIdentity;

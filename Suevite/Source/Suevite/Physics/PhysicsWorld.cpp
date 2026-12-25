@@ -696,6 +696,16 @@ namespace Suevite {
 			m_Impl->UnavailableRagdolls.erase(entity.GetUUID());
 	}
 
+	void PhysicsWorld::ShowInterpolatedPoses()
+	{
+		m_Impl->Interpolation.Show(m_Impl->ScenePtr->GetRegistry(), glm::clamp(m_Accumulator / m_Impl->ScenePtr->GetFixedTimestep(), 0.0f, 1.0f));
+	}
+
+	void PhysicsWorld::HideInterpolatedPoses()
+	{
+		m_Impl->Interpolation.Hide(m_Impl->ScenePtr->GetRegistry());
+	}
+
 	void PhysicsWorld::BeginDestruction()
 	{
 		m_Impl->DeferPairs++;
@@ -826,6 +836,7 @@ namespace Suevite {
 		while (m_Accumulator >= fixedStep && steps < maxSteps)
 		{
 			auto bodyView = impl.BodyView();
+			impl.Interpolation.BeginStep();
 			// Without Jolt's locks: only this thread touches bodies between updates.
 			const JPH::BodyInterface& idle = impl.System->GetBodyInterfaceNoLock();
 			// Push entity-side transform changes into the simulation, in registry order: activating bodies
@@ -899,6 +910,7 @@ namespace Suevite {
 				const glm::vec3 position = FromJolt(joltPosition);
 				const glm::quat rotation = glm::normalize(FromJolt(joltRotation));
 
+				const TransformComponent before = entity.GetTransform();
 				// While the transform is degenerate the entity keeps its last written pose. LastPosition stays with
 				// it, so once the transform is valid again the body is not teleported back but written out.
 				if (!Impl::WritePose(entity, position, rotation))
@@ -907,6 +919,8 @@ namespace Suevite {
 						SV_CORE_WARN("Physics: entity '{}' has a degenerate transform (e.g. a zero scale); its body keeps its shape and its pose is not written back until the transform is valid", entity.GetName());
 					continue;
 				}
+				if (impl.ScenePtr->InterpolatesPhysics())
+					impl.Interpolation.Record(entity, before, entity.GetTransform(), true);
 				record.Degenerate = false;
 				record.LastPosition = position;
 				record.LastRotation = rotation;

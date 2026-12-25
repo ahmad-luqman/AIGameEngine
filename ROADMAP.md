@@ -76,8 +76,7 @@ it: a host and in-process clients in its gameplay test, and a dedicated server a
 - Reconnecting as the same peer: a token from the Welcome that gives a returning client its old peer ID, and so what it
   owned (today it rejoins as a new peer).
 - A client-side despawn that the host respawns (today it stays gone until the host despawns it).
-- Smoothing of prediction corrections (today a corrected character snaps), and interpolation of physics steps for predicted
-  characters (needs the fixed-step interpolation in P2).
+- Smoothing of prediction corrections (today a corrected character snaps).
 - The owner's own step of a predicted character clamped to `Networked.MaxInputSpeed` like its inputs (today a faster `Move`
   runs ahead for a step and is corrected).
 - Scale changes of a client-predicted character after its spawn reaching its owner (today the host withholds the owner's
@@ -113,12 +112,8 @@ timeouts, Open Report), which are only compile-tested. Optionally add an on-dema
 The assessment measured about 50K static entities in a 60 FPS budget on an M4 Max, with the CPU at about 90% of the
 frame and growing linearly. Fix that before adding rendering features.
 
-- **Realistic benchmark scene — S.** Many meshes and materials, several rigs, real resolution, lights past the cluster
-  budget; frame-time gates on CI next to `Tests/Benchmarks`. Profile it first: the audit's causes are inferred.
-- **Cached transforms and per-entity costs — M.** Cache world transforms with dirty propagation, make mass destruction
-  linear (it is O(n²)), sync only physics bodies that moved (it is O(all bodies) per step), and add fixed-step
-  interpolation of rendered transforms. Emberfall runs its physics at 240 Hz only to hide the missing interpolation: 120 Hz
-  steps visibly stuttered against its camera.
+- **Interpolated ragdolls and platforms — S.** `InterpolatePhysics` shows an active ragdoll at its last step, and a
+  kinematic platform where its script put it, up to a step ahead of the interpolated character standing on it.
 - **GPU memory — M.** A suballocator (one Vulkan allocation per resource today), a budget with reporting in
   `memory.stats`, and eviction; `Scene.Load` should release what the next scene does not use (`AssetManager` keeps all of
   it).

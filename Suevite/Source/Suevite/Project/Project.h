@@ -60,6 +60,9 @@ namespace Suevite {
 		// Physics step (seconds) of every scene that does not override it (PhysicsSettings::FixedTimestep).
 		// Applies from the next Play or Simulate.
 		float FixedTimestep = DefaultFixedTimestep;
+		// Shows what physics moves between its last two steps (Scene::ShownPoses): smooth at any frame rate, up to one step
+		// late. Off by default, so scripts' OnLateUpdate sees the simulated poses. Applies from the next Play or Simulate.
+		bool InterpolatePhysics = false;
 		// Seeds the gameplay random streams of play sessions (Lua's Math.Random/math.random, particle emitters,
 		// and runtime entity UUIDs), so a session replays identically. Applies from the next play; changing
 		// it changes the gameplay of scripts that use randomness.
@@ -130,6 +133,7 @@ namespace Suevite {
 		// The active project's input actions, or an empty map without an active project.
 		static InputActionMap GetActiveInputActions() { return s_ActiveProject ? s_ActiveProject->m_Config.InputActions : InputActionMap{}; }
 		// The active project's FixedTimestep, or DefaultFixedTimestep without an active project.
+		static bool GetActiveInterpolatePhysics() { return s_ActiveProject && s_ActiveProject->m_Config.InterpolatePhysics; }
 		static float GetActiveFixedTimestep() { return s_ActiveProject ? s_ActiveProject->m_Config.FixedTimestep : DefaultFixedTimestep; }
 
 		// Resolves a project-relative path against the active project directory, or the working directory

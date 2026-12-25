@@ -1,13 +1,14 @@
 {
 	"Company": "",
 	"DynamicResolution": false,
-	"FixedTimestep": 0.004166666883975267,
+	"FixedTimestep": 0.01666666753590107,
 	"Format": "SueviteProject",
 	"Fullscreen": false,
 	"Icon": {
 		"Path": "Assets/Textures/Icon.png",
 		"UUID": "1380354569388840258"
 	},
+	"InterpolatePhysics": true,
 	"MaxVoices": 64,
 	"MinRenderScale": 0.5,
 	"Name": "Emberfall",

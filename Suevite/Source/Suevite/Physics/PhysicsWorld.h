@@ -368,6 +368,10 @@ namespace Suevite {
 
 		uint32_t GetBodyCount() const;
 		uint64_t GetStepCount() const { return m_StepCount; }
+
+		// Shows or hides the poses between the last two steps, when the scene interpolates (Scene::ShownPoses). Calls nest.
+		void ShowInterpolatedPoses();
+		void HideInterpolatedPoses();
 		// How many mesh collider shapes have been cooked by every world so far. Cooked shapes are cached per
 		// mesh asset, mesh index and convexity across worlds, so this only grows for new or reloaded meshes.
 		static uint64_t GetMeshShapeCookCount();
