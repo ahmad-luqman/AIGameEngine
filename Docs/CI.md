@@ -7,7 +7,7 @@ this page is the overview and the list of gaps to keep in mind when a change dep
 
 | Workflow | Runs on | Jobs |
 |----------|---------|------|
-| `ci.yml` | Every pull request and push to `main`; manual runs (`gh workflow run ci.yml --ref <branch>`) | `format`; Windows and macOS × Debug/Release; Linux ASan+UBSan (Clang Debug, with Tracy); clang-tidy in three shards; Linux Release with GCC in two lavapipe parts (part 1: the headless tests, the benchmarks and the GPU tests named in `GPU_PART_1`; part 2: every other GPU test); fuzz (60 s per target); coverage (pushes to `main` and manual runs only) |
+| `ci.yml` | Every pull request and push to `main`; manual runs (`gh workflow run ci.yml --ref <branch>`) | `format`; Windows and macOS × Debug/Release; Linux ASan+UBSan (Clang Debug, with Tracy); clang-tidy in three shards; Linux Release with GCC in two lavapipe parts (part 1: the headless tests, the CPU benchmarks and the GPU tests named in `GPU_PART_1`; part 2: every other GPU test, the world benchmark included); fuzz (60 s per target); coverage (pushes to `main` and manual runs only) |
 | `fuzz-nightly.yml` | 03:17 UTC every night; manual runs (`-f seconds=N`) | One job builds every fuzz target, then one job per target fuzzes it (1200 s by default), keeping each target's grown corpus in a cache. A failing target uploads `fuzz-crashes-<Target>` (crash inputs and the fuzzer log) |
 | `release.yml` | `v*` tags (publishes a GitHub release); pull requests that change its inputs (listed in the file) and manual runs build and package without publishing | One packaging job per OS (Dist build, `scripts/package_release.py`), then `publish` for tags |
 
