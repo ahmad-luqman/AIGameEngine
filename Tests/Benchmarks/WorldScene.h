@@ -59,7 +59,7 @@ namespace SueviteBenchmark::World {
 	// Drawing starts late in the warmup and fewer frames are measured: a software GPU needs seconds for each.
 	inline constexpr uint32_t RenderWarmupFrames = 10;
 	inline constexpr uint32_t RenderSampleFrames = 40;
-	// Loose roots spawned and destroyed after the measured frames.
+	// Bodies spawned and destroyed after the measured frames.
 	inline constexpr uint32_t Debris = 10000;
 
 	inline const std::string ModelDirectory = "Assets/Models/";
@@ -284,17 +284,24 @@ namespace SueviteBenchmark::World {
 		camera.AddComponent<CameraComponent>();
 	}
 
-	// Spawns loose bodies, as a collapsing wall or a cleared wave does, and returns them for one mass destruction.
+	// Spawns crates lying on a slab, as a cleared wave or a collapsed wall leaves behind, and returns them with the slab for
+	// one mass destruction. Every crate touches the slab, so ending contacts is part of the cost.
 	inline std::vector<Suevite::Entity> SpawnDebris(Suevite::Scene& scene)
 	{
 		using namespace Suevite;
 		std::vector<Entity> debris;
 		debris.reserve(Debris);
-		for (uint32_t i = 0; i < Debris; i++)
+		// Away from the dungeon. The crates start slightly inside the slab: they touch it from the first step.
+		const glm::vec3 center(0.0f, 100.0f, 500.0f);
+		Entity slab = scene.CreateEntity("Debris slab");
+		slab.GetTransform().Translation = center;
+		slab.AddComponent<RigidBodyComponent>().Type = RigidBodyType::Static;
+		slab.AddComponent<BoxColliderComponent>().HalfExtents = { 110.0f, 0.5f, 110.0f };
+		debris.push_back(slab);
+		for (uint32_t i = 1; i < Debris; i++)
 		{
 			Entity entity = scene.CreateEntity("Debris");
-			// Far from the dungeon and apart from each other: this measures removal, not a pile's contacts.
-			entity.GetTransform().Translation = { static_cast<float>(i % 100) * 2.0f, 100.0f + static_cast<float>(i / 10000), 200.0f + static_cast<float>(i / 100) * 2.0f };
+			entity.GetTransform().Translation = center + glm::vec3(static_cast<float>(i % 100) * 2.0f - 99.0f, 0.99f, static_cast<float>(i / 100) * 2.0f - 99.0f);
 			entity.AddComponent<MeshComponent>().Mesh = "builtin://Cube";
 			entity.AddComponent<RigidBodyComponent>().Type = RigidBodyType::Dynamic;
 			entity.AddComponent<BoxColliderComponent>();
