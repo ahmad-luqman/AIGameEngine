@@ -112,7 +112,7 @@ python3 -B Tests/Benchmarks/Run.py --workload world --binary build-release/bin/S
 python3 -B Tests/Benchmarks/Run.py --workload world --binary build-release/bin/SueviteBenchmark --mode gpu --output build-release/Tests/Benchmark-gpu_world.json
 ```
 
-Both modes discard 120 frames, in which the crates settle. CPU mode measures 180 updates, then spawns 10,000 loose bodies and
+Both modes discard 120 frames, in which the crates settle. CPU mode measures 180 updates, then spawns 10,000 bodies, crates on a slab, and
 times destroying them in one go (`debrisDestroyMs`). GPU mode draws the last 10 discarded frames and measures 40.
 Reports split a frame: `updateMs` is `Scene::OnUpdate` and `renderMs` is `SceneRenderer::Render`, the CPU's work of
 culling, batching and recording, which a software GPU does not slow down. `Thresholds.json` can hold each part to a budget
