@@ -66,13 +66,21 @@ function Necromancer:OnDestroy()
 	if World.Boss == self then World.Boss = nil end
 end
 
--- Back on the throne, whole. Those it raised see to themselves (Skeleton.lua).
+-- Back on the throne: whole, or as far as it had been brought, where the difficulty leaves it its scars. Those it raised see to themselves (Skeleton.lua).
 function Necromancer:Reset()
 	if self.Dead then return end
 	self.Entity.WorldPosition = self.Home
 	self.Yaw = self.HomeYaw
-	self.Health = self.MaxHealth
-	self.Phase = 1
+	self.Phase, self.Health = 1, self.MaxHealth
+	if Settings.Challenge().Scars and self.Lost then
+		self.Health = Phases[self.Lost].From * self.MaxHealth
+		if self.WardBroken then
+			self.Phase = self.Lost
+		else
+			-- It fell back on a ritual that nobody has ended: the next blow makes it begin again.
+			self.Phase, self.Health = self.Lost - 1, self.Health + 1
+		end
+	end
 	self.Hurt, self.Rest, self.Near, self.Unseen = 0, 0, 0, 0
 	self.Velocity = Vec3(0, 0, 0)
 	self.Side = 1
@@ -105,6 +113,7 @@ function Necromancer:Wake()
 	self:SetState("Rise", "Stand")
 	self.Rest = 0.6
 	World.Boss = self
+	if self.Health < self.MaxHealth then Events.Emit("Hint", "It still bears the wounds you gave it.") end
 	World.Sound("gong_02", self.Entity.WorldPosition, 1)
 end
 
@@ -123,6 +132,7 @@ function Necromancer:TakeHit(blow)
 		-- No blow, however hard, skips a phase.
 		self.Health = coming.From * self.MaxHealth
 		self.Phase = self.Phase + 1
+		self.Lost, self.WardBroken = self.Phase, false
 		self:BeginRitual(coming)
 	elseif self.Health <= 0 then
 		self:Die()
@@ -191,6 +201,7 @@ function Necromancer:BeginRitual(phase)
 end
 
 function Necromancer:BreakWard()
+	self.WardBroken = true
 	self:SetWard(false)
 	self.Hurt = 0
 	self:SetState("Slumped")
