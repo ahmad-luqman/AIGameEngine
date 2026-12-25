@@ -33,10 +33,12 @@
 
 #include <algorithm>
 #include <array>
+#include <bitset>
 #include <cmath>
 #include <cstring>
 #include <map>
 #include <set>
+#include <unordered_map>
 #include <unordered_set>
 #include <variant>
 
@@ -304,6 +306,8 @@ namespace Suevite {
 			MaterialHasTransmissionMap = 256
 		};
 
+		using ShadowMapMask = std::bitset<MaxCascades + MaxLocalShadowMaps>;
+
 		struct DrawItem
 		{
 			const GpuMesh* Mesh = nullptr;
@@ -317,13 +321,13 @@ namespace Suevite {
 			nvrhi::IBindingSet* MorphSet = nullptr;
 			bool Blend = false;
 			bool DoubleSided = false;
-			bool CastShadows = true;
 			// Alpha-tested (glTF Mask) materials need the alpha-testing shadow pipeline.
 			bool AlphaTested = false;
 			float ViewDepth = 0.0f;
 			// Valid only when visible to the camera.
 			AABB WorldBounds;
-			AABB ShadowBounds;
+			// The shadow maps the item is drawn into, one bit per map: cascades first, then local maps.
+			ShadowMapMask Shadows;
 			DrawBatchKey Key() const { return { Mesh, MaterialSet, BaseIndex, BaseVertex, IndexCount, DoubleSided, AlphaTested }; }
 		};
 
@@ -1727,6 +1731,16 @@ namespace Suevite {
 		localShadowFrusta.reserve(localShadows.Maps.size());
 		for (const auto& map : localShadows.Maps)
 			localShadowFrusta.emplace_back(map.ViewProjection);
+		// What each shadowed light's maps can hold together. Most casters are far from most lights, and a point light alone has
+		// six maps, so this decides nearly every caster without testing the maps.
+		std::vector<AABB> localShadowVolumes;
+		localShadowVolumes.reserve(localShadows.Allocations.size());
+		for (const LocalShadowAllocation& light : localShadows.Allocations)
+		{
+			AABB& volume = localShadowVolumes.emplace_back();
+			for (uint32_t map = light.FirstMap; map < light.FirstMap + light.MapCount; map++)
+				volume.Expand(GetFrustumBounds(localShadows.Maps[map].ViewProjection));
+		}
 		if (shadowsActive)
 		{
 			for (const glm::mat4& cascadeViewProjection : view.CascadeViewProjection)
@@ -1779,13 +1793,20 @@ namespace Suevite {
 			return set;
 		};
 
+		// Each texture is looked up once per frame (null for one that is missing, failed or still loading): a level's objects
+		// share few textures, and the asset cache checks the project on every request.
+		std::array<std::unordered_map<std::string, nvrhi::TextureHandle>, 2> frameTextures;
 		// A texture that is missing or failed to load falls back (AssetManager and RenderResources log failures).
 		auto resolveTexture = [&](const std::string& key, bool srgb, nvrhi::ITexture* fallback) -> nvrhi::ITexture* {
 			if (key.empty())
 				return fallback;
-			Ref<TextureSource> source = m_AsyncLoading ? AssetManager::RequestTexture(key) : AssetManager::GetTexture(key);
-			nvrhi::ITexture* gpu = source ? m_Resources->GetTexture(source, srgb, commandList) : nullptr;
-			return gpu ? gpu : fallback;
+			const auto [entry, first] = frameTextures[srgb ? 1 : 0].try_emplace(key);
+			if (first)
+			{
+				const Ref<TextureSource> source = m_AsyncLoading ? AssetManager::RequestTexture(key) : AssetManager::GetTexture(key);
+				entry->second = source ? m_Resources->GetTexture(source, srgb, commandList) : nullptr;
+			}
+			return entry->second ? entry->second.Get() : fallback;
 		};
 		auto texture = [&](const std::string& key, bool srgb, nvrhi::ITexture* fallback, uint32_t flag, uint32_t& flags) -> nvrhi::ITexture* {
 			nvrhi::ITexture* resolved = resolveTexture(key, srgb, fallback);
@@ -1941,11 +1962,21 @@ namespace Suevite {
 				}
 				const AABB worldBounds = bounds.Transformed(model);
 				const bool visible = frustum.Intersects(worldBounds);
-				auto intersectsAny = [&](const std::vector<Frustum>& frusta) {
-					return std::any_of(frusta.begin(), frusta.end(), [&](const Frustum& f) { return f.Intersects(worldBounds); });
-				};
-				const bool castsShadow = castShadows && (intersectsAny(cascadeFrusta) || intersectsAny(localShadowFrusta));
-				if (!visible && !castsShadow)
+				ShadowMapMask shadows;
+				if (castShadows)
+				{
+					for (size_t cascade = 0; cascade < cascadeFrusta.size(); cascade++)
+						shadows[cascade] = cascadeFrusta[cascade].Intersects(worldBounds);
+					for (size_t light = 0; light < localShadowVolumes.size(); light++)
+					{
+						if (!localShadowVolumes[light].Intersects(worldBounds))
+							continue;
+						const LocalShadowAllocation& maps = localShadows.Allocations[light];
+						for (uint32_t map = maps.FirstMap; map < maps.FirstMap + maps.MapCount; map++)
+							shadows[MaxCascades + map] = localShadowFrusta[map].Intersects(worldBounds);
+					}
+				}
+				if (!visible && shadows.none())
 				{
 					m_Statistics.CulledSubmeshes++;
 					continue;
@@ -2072,9 +2103,9 @@ namespace Suevite {
 				item.MorphSet = meshMorphSet;
 				item.Blend = blend;
 				item.DoubleSided = doubleSided;
-				item.CastShadows = castsShadow && !blend;
+				if (!blend)
+					item.Shadows = shadows;
 				item.AlphaTested = material.Params.z > 0.0f;
-				item.ShadowBounds = worldBounds;
 				item.ViewDepth = visible ? glm::dot(worldBounds.GetCenter() - camera.Position, cameraForward) : -1.0f;
 				item.WorldBounds = visible ? worldBounds : AABB{};
 				items.push_back(item);
@@ -2363,15 +2394,14 @@ namespace Suevite {
 		// --- Shadow maps --------------------------------------------------------------------------
 		{
 			const GpuPassScope pass(profiler, commandList, PassShadows);
-			auto drawShadowCasters = [&](const Frustum& shadowFrustum, nvrhi::IGraphicsPipeline* opaque,
-										 nvrhi::IGraphicsPipeline* masked, nvrhi::IFramebuffer* framebuffer, const nvrhi::Viewport& viewport, uint32_t index) {
-				drawBatches([&](const DrawItem& item) { return item.CastShadows && shadowFrustum.Intersects(item.ShadowBounds); },
+			auto drawShadowCasters = [&](nvrhi::IGraphicsPipeline* opaque, nvrhi::IGraphicsPipeline* masked, nvrhi::IFramebuffer* framebuffer, const nvrhi::Viewport& viewport, uint32_t index) {
+				drawBatches([index](const DrawItem& item) { return item.Shadows[index]; },
 							[&](const DrawBatchKey& key) { return key.AlphaTested ? masked : opaque; }, framebuffer, viewport, index, BatchPass::Shadow);
 			};
 			commandList->clearDepthStencilTexture(impl.ShadowMap, nvrhi::AllSubresources, true, 1.0f, false, 0);
 			if (shadowsActive)
 				for (uint32_t cascade = 0; cascade < MaxCascades; cascade++)
-					drawShadowCasters(cascadeFrusta[cascade], impl.ShadowPipeline, impl.ShadowMaskedPipeline, impl.ShadowFramebuffers[cascade], shadowViewport, cascade);
+					drawShadowCasters(impl.ShadowPipeline, impl.ShadowMaskedPipeline, impl.ShadowFramebuffers[cascade], shadowViewport, cascade);
 			// With no maps every light has Params.y == 0, so no shader samples the never-written fallback
 			// or a previous frame's atlas. nvrhi clears whole depth subresources, not tile rectangles.
 			if (!localShadows.Maps.empty())
@@ -2380,7 +2410,7 @@ namespace Suevite {
 			{
 				const glm::vec4 rect = localShadows.Maps[map].AtlasRect * static_cast<float>(LocalShadowAtlasSize);
 				const nvrhi::Viewport viewport(rect.z, rect.z + rect.x, rect.w, rect.w + rect.y, 0.0f, 1.0f);
-				drawShadowCasters(localShadowFrusta[map], impl.LocalShadowPipeline, impl.LocalShadowMaskedPipeline, impl.LocalShadowFramebuffer, viewport, MaxCascades + map);
+				drawShadowCasters(impl.LocalShadowPipeline, impl.LocalShadowMaskedPipeline, impl.LocalShadowFramebuffer, viewport, MaxCascades + map);
 			}
 		}
 

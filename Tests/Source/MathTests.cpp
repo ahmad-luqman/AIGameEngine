@@ -66,6 +66,34 @@ TEST_SUITE("Random")
 
 TEST_SUITE("Math")
 {
+	TEST_CASE("ComposeTransform equals the product of its three matrices exactly")
+	{
+		std::mt19937 random(34);
+		std::uniform_int_distribution<int> pick(0, 9);
+		std::uniform_real_distribution<float> number(-50.0f, 50.0f);
+		// Zeros of both signs and ones are what authored transforms are full of.
+		auto component = [&] {
+			const int kind = pick(random);
+			return kind == 0 ? 0.0f : kind == 1 ? -0.0f
+								  : kind == 2   ? 1.0f
+												: number(random);
+		};
+		int different = 0;
+		for (int i = 0; i < 20000; i++)
+		{
+			const glm::vec3 translation(component(), component(), component());
+			const glm::vec3 scale(component(), component(), component());
+			glm::quat rotation(component(), component(), component(), component());
+			rotation = glm::length(rotation) > 0.0f ? glm::normalize(rotation) : glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+			const glm::mat4 expected = glm::translate(glm::mat4(1.0f), translation) * glm::mat4_cast(rotation) * glm::scale(glm::mat4(1.0f), scale);
+			const glm::mat4 composed = Math::ComposeTransform(translation, rotation, scale);
+			for (int column = 0; column < 4; column++)
+				for (int row = 0; row < 4; row++)
+					different += expected[column][row] != composed[column][row] || (composed[column][row] == 0.0f && std::signbit(composed[column][row]));
+		}
+		CHECK(different == 0);
+	}
+
 	// Animation poses that drive physics (powered ragdoll motors) interpolate with Slerp, so it must round the same on
 	// every platform: these exact values come from Jolt's portable trigonometry.
 	TEST_CASE("Slerp takes the shortest arc, normalizes and returns its endpoints")

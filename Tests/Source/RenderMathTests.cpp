@@ -77,6 +77,36 @@ TEST_SUITE("RenderMath")
 		CHECK(clip.y / clip.w > 0.0f);
 	}
 
+	TEST_CASE("No box outside a frustum's bounds intersects the frustum")
+	{
+		std::mt19937 random(34);
+		std::uniform_real_distribution<float> position(-30.0f, 30.0f);
+		std::uniform_real_distribution<float> size(0.01f, 6.0f);
+		int skipped = 0;
+		int missed = 0;
+		for (int i = 0; i < 20000; i++)
+		{
+			const glm::vec3 eye(position(random), position(random), position(random));
+			const glm::vec3 direction = glm::normalize(glm::vec3(position(random), position(random), position(random)) + 0.001f);
+			const glm::vec3 up = std::abs(direction.y) > 0.9f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
+			const glm::mat4 viewProjection = glm::perspective(glm::radians(90.0f), 1.0f, 0.05f, 10.0f) * glm::lookAt(eye, eye + direction, up);
+			const glm::vec3 low(position(random), position(random), position(random));
+			const AABB box{ low, low + glm::vec3(size(random), size(random), size(random)) };
+			if (GetFrustumBounds(viewProjection).Intersects(box))
+				continue;
+			skipped++;
+			// The plane test alone keeps some boxes beyond a frustum's corners; what counts is that no point inside is lost.
+			for (int corner = 0; corner < 8; corner++)
+			{
+				const glm::vec4 clip = viewProjection * glm::vec4((corner & 1) ? box.Max.x : box.Min.x, (corner & 2) ? box.Max.y : box.Min.y, (corner & 4) ? box.Max.z : box.Min.z, 1.0f);
+				missed += clip.w > 0.0f && std::abs(clip.x) <= clip.w && std::abs(clip.y) <= clip.w && clip.z >= 0.0f && clip.z <= clip.w;
+			}
+		}
+		CHECK(skipped > 5000);
+		CHECK(missed == 0);
+		CHECK_FALSE(AABB().Intersects(AABB{ glm::vec3(-1.0f), glm::vec3(1.0f) }));
+	}
+
 	TEST_CASE("Generated tangents follow the glTF handedness convention")
 	{
 		// Plane: N = +Y, U along +X, V along +Z (image down). glTF bitangent must point to image-up (-Z).

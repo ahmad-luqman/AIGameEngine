@@ -54,6 +54,16 @@ Other directories: `Docs/` (scripting API, rendering guide, generated command/co
   `cMaxConstraintSize` of temporary memory on every step, so the temp allocator's block is sized from it (and falls back to
   malloc: an overflow must not abort). Past a limit Jolt drops contacts; `ReportUpdateErrors` logs each kind once per world, and
   `JoltAssertFailed` lets Debug reach that log.
+- **World transforms are cached by value.** `TransformComponent`s are written through plain references everywhere, so no write
+  announces itself: `Scene::ResolveWorldTransform` compares an entity's local transform, parent and parent's version with what
+  its entry was computed from, and `Scene::GetWorldTransformVersion` (unique in the scene, never reused) tells what is derived
+  from a transform whether it is stale. Main thread only. `PhysicsWorld::Step` uses it to touch only bodies that are awake or
+  whose entity changed: `BodyRecord::SyncedVersion` is the version both last agreed on, so code that moves a body or writes its
+  entity's pose must leave the two versions different or record the new one. A sleeping body's pose is not written again.
+- **Destruction is linear.** `Scene::FlushPendingDestruction` handles one batch: child lists are pruned once at its end
+  (`PruneChildren`; until then they may name entities that no longer resolve), ordered sets are `UuidList`s
+  (`Core/UuidList.h`), physics finds an entity's contacts and joints through indexes, and work over every joint waits for
+  `PhysicsWorld::EndDestruction`. Nothing on that path may scan everything per entity (`debrisDestroyMs` in the benchmark).
 - **Physics updates in place.** A dirty entity goes through `PhysicsWorld::Impl::UpdateInPlace` before any rebuild.
   `BodyRecord` keeps the `RigidBodyComponent` and `ColliderSettings` it was built from: `BodyNeedsRebuild` and
   `ColliderSettings::SameChildren` say what only a rebuild can apply (Type, IsTrigger, FixedRotation, Layer, other

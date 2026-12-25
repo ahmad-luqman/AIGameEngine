@@ -217,6 +217,10 @@ namespace Suevite {
 		// just added exist before their OnCreate.
 		void OnSceneLoaded();
 		void OnEntityDestroyed(Entity entity);
+		// Around the destruction of any number of entities: work that covers every joint waits for the outermost
+		// EndDestruction and is done once.
+		void BeginDestruction();
+		void EndDestruction();
 
 		bool HasBody(Entity entity) const;
 		// Rebuilds the body from the entity's current components.

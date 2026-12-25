@@ -17,7 +17,9 @@
 
 #include <glm/gtc/epsilon.hpp>
 
+#include <algorithm>
 #include <functional>
+#include <limits>
 #include <map>
 #include <set>
 
@@ -105,6 +107,92 @@ namespace {
 
 TEST_SUITE("Scene")
 {
+	TEST_CASE("World transforms follow every way a hierarchy changes")
+	{
+		Scene scene;
+		Entity root = scene.CreateEntity("Root");
+		Entity middle = scene.CreateEntity("Middle");
+		Entity leaf = scene.CreateEntity("Leaf");
+		REQUIRE(scene.SetParent(middle, root));
+		REQUIRE(scene.SetParent(leaf, middle));
+		leaf.GetTransform().Translation.x = 1.0f;
+		auto x = [&] { return scene.GetWorldTransform(leaf)[3].x; };
+		CHECK(x() == 1.0f);
+		const uint64_t version = scene.GetWorldTransformVersion(leaf);
+		CHECK(version != 0);
+		CHECK(scene.GetWorldTransformVersion(leaf) == version);
+
+		// A plain reference kept across lookups, as scripts and systems write.
+		TransformComponent& top = root.GetTransform();
+		top.Translation.x = 10.0f;
+		CHECK(x() == 11.0f);
+		const uint64_t moved = scene.GetWorldTransformVersion(leaf);
+		CHECK(moved > version);
+		// Back to the old value is still a change: whoever saw 11 must look again.
+		top.Translation.x = 0.0f;
+		CHECK(x() == 1.0f);
+		CHECK(scene.GetWorldTransformVersion(leaf) > moved);
+
+		Entity other = scene.CreateEntity("Other");
+		other.GetTransform().Translation.x = 100.0f;
+		REQUIRE(scene.SetParent(middle, other, false));
+		CHECK(x() == 101.0f);
+		CHECK(scene.GetDepth(leaf) == 2);
+		REQUIRE(scene.SetParent(leaf, {}, false));
+		CHECK(x() == 1.0f);
+		CHECK(scene.GetDepth(leaf) == 0);
+		// A NaN is a value like any other: it must not count as a new change on every lookup.
+		leaf.GetTransform().Translation.y = std::numeric_limits<float>::quiet_NaN();
+		const uint64_t broken = scene.GetWorldTransformVersion(leaf);
+		CHECK(scene.GetWorldTransformVersion(leaf) == broken);
+	}
+
+	TEST_CASE("An entity in a destroyed one's place starts from its own transform")
+	{
+		Scene scene;
+		std::vector<uint64_t> versions;
+		for (int i = 0; i < 5; i++)
+		{
+			Entity entity = scene.CreateEntityWithUUID(77, "Reused");
+			CHECK(scene.GetWorldTransform(entity) == glm::mat4(1.0f));
+			versions.push_back(scene.GetWorldTransformVersion(entity));
+			CHECK(std::ranges::count(versions, versions.back()) == 1);
+			entity.GetTransform().Translation.x = 5.0f;
+			CHECK(scene.GetWorldTransform(entity)[3].x == 5.0f);
+			scene.DestroyEntity(entity);
+		}
+	}
+
+	TEST_CASE("Destroying many entities keeps the order of those left")
+	{
+		Scene scene;
+		Entity parent = scene.CreateEntity("Parent");
+		std::vector<Entity> children;
+		std::vector<Entity> roots;
+		for (int i = 0; i < 30; i++)
+		{
+			children.push_back(scene.CreateEntity("Child"));
+			REQUIRE(scene.SetParent(children.back(), parent));
+			roots.push_back(scene.CreateEntity("Root"));
+		}
+		std::vector<Entity> keptChildren;
+		std::vector<Entity> keptRoots = { parent };
+		for (size_t i = 0; i < children.size(); i++)
+		{
+			if (i % 3 == 0)
+			{
+				keptChildren.push_back(children[i]);
+				keptRoots.push_back(roots[i]);
+				continue;
+			}
+			scene.DestroyEntity(children[i]);
+			scene.DestroyEntity(roots[i]);
+		}
+		CHECK(parent.GetChildren() == keptChildren);
+		CHECK(parent.GetComponent<RelationshipComponent>().Children.size() == keptChildren.size());
+		CHECK(scene.GetRootEntities() == keptRoots);
+	}
+
 	TEST_CASE("Runtime UUIDs repeat across copies and simulation, skip collisions and ignore gameplay draws")
 	{
 		SueviteTest::TempProject project("RuntimeUUIDs");

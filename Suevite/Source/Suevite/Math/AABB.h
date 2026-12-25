@@ -15,6 +15,11 @@ namespace Suevite {
 		bool IsValid() const { return Min.x <= Max.x && Min.y <= Max.y && Min.z <= Max.z; }
 		glm::vec3 GetCenter() const { return (Min + Max) * 0.5f; }
 		glm::vec3 GetExtents() const { return (Max - Min) * 0.5f; }
+		// Touching counts. An invalid (empty) box intersects nothing.
+		bool Intersects(const AABB& other) const
+		{
+			return Min.x <= other.Max.x && other.Min.x <= Max.x && Min.y <= other.Max.y && other.Min.y <= Max.y && Min.z <= other.Max.z && other.Min.z <= Max.z;
+		}
 
 		void Expand(const glm::vec3& point)
 		{
