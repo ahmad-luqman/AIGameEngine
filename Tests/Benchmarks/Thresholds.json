@@ -1,4 +1,6 @@
 {
   "cpu": { "meanMs": 20.0, "p95Ms": 40.0 },
-  "gpu": { "meanMs": 250.0, "p95Ms": 350.0 }
+  "gpu": { "meanMs": 250.0, "p95Ms": 350.0 },
+  "world-cpu": { "meanMs": 60.0, "p95Ms": 120.0, "debrisDestroyMs": 2000.0 },
+  "world-gpu": { "meanMs": 5000.0, "p95Ms": 7500.0, "renderMs": 600.0 }
 }

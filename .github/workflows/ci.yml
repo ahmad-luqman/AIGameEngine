@@ -142,7 +142,7 @@ jobs:
       - name: Build
         run: cmake --build build -- -k 0
 
-      # One test per core (NUMBER_OF_PROCESSORS on Windows); in Release, Benchmark_cpu runs alone (RUN_SERIAL).
+      # One test per core (NUMBER_OF_PROCESSORS on Windows); in Release, the benchmarks run alone (RUN_SERIAL).
       - name: Test
         shell: bash
         run: ctest --test-dir build --output-on-failure --no-tests=error -j "${NUMBER_OF_PROCESSORS:-$(getconf _NPROCESSORS_ONLN)}"
@@ -312,7 +312,7 @@ jobs:
   # lavapipe renders on the CPU, and the GPU tests already fill a runner's cores (without the benchmark, 634 s one at a
   # time and at best 486 s side by side), so two jobs split them. Part 1 runs the Python-driven renders (LocalShadowRender,
   # FSR1Render and StatisticsOverlay start the runtime several times; EditorViewport drives one long editor session;
-  # UIFollowupsRender is short), TemporalAAGPU, the GPU benchmark and the headless tests; part 2 every other GPU test, new
+  # UIFollowupsRender is short), TemporalAAGPU, the GPU benchmarks and the headless tests; part 2 every other GPU test, new
   # ones included. Both select with GPU_PART_1.
   gpu-lavapipe:
     name: ubuntu-24.04 / Release + GPU (lavapipe ${{ matrix.part }}/2)
@@ -327,7 +327,7 @@ jobs:
           - part: 2
             select: -E
     env:
-      GPU_PART_1: '^(LocalShadowRender|EditorViewport|FSR1Render|StatisticsOverlay|UIFollowupsRender|TemporalAAGPU|Benchmark_gpu)$'
+      GPU_PART_1: '^(LocalShadowRender|EditorViewport|FSR1Render|StatisticsOverlay|UIFollowupsRender|TemporalAAGPU|Benchmark_gpu|Benchmark_gpu_world)$'
     steps:
       - uses: actions/checkout@v4
 
@@ -380,7 +380,7 @@ jobs:
           import json, os, sys
           labels = {test["name"]: next((p["value"] for p in test.get("properties", []) if p["name"] == "LABELS"), []) for test in json.load(open("/tmp/suevite-tests.json"))["tests"]}
           part1 = set(os.environ["GPU_PART_1"].strip("^()$").split("|"))
-          missing = ({"ViewportGPU", "PostProcessGPU", "PreviewRendererGPU", "SueviteTests", "SueviteTests_Core", "SueviteTestShards", "Benchmark_cpu", "PhysicsDeterminism", "FeatureTest", "CrashReport"} | part1) - labels.keys()
+          missing = ({"ViewportGPU", "PostProcessGPU", "PreviewRendererGPU", "SueviteTests", "SueviteTests_Core", "SueviteTestShards", "Benchmark_cpu", "Benchmark_cpu_world", "PhysicsDeterminism", "FeatureTest", "CrashReport"} | part1) - labels.keys()
           missing and sys.exit(f"Missing tests: {missing}")
           unlabelled = {name for name in part1 if "gpu" not in labels[name]}
           unlabelled and sys.exit(f"GPU_PART_1 tests without the gpu label: {unlabelled}")
@@ -401,7 +401,7 @@ jobs:
       # Two at a time with two lavapipe threads each (lavapipe otherwise starts one per core in every test). More at once
       # shortened the whole set by at most 13% (559 -> 486 s) but stretched the long Python-driven tests (LocalShadowRender
       # 102 s alone, 138 s at -j2, about 320 s at -j4), and the longest test bounds each part; they start first (COST in
-      # Tests/CMakeLists.txt). Benchmark_gpu runs alone with every core (RUN_SERIAL, LP_NUM_THREADS unset).
+      # Tests/CMakeLists.txt). The benchmarks run alone with every core (RUN_SERIAL, LP_NUM_THREADS unset).
       - name: GPU tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         env:

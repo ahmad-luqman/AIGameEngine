@@ -544,16 +544,22 @@ if(SUEVITE_BENCHMARK_TESTS)
 			message(STATUS "Benchmark_gpu is not registered: enable SUEVITE_GPU_TESTS to run the GPU gate")
 			continue()
 		endif()
-		add_test(NAME Benchmark_${mode}
-			COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/Benchmarks/Run.py"
-				--binary $<TARGET_FILE:SueviteBenchmark> --mode ${mode}
-				--output "${CMAKE_CURRENT_BINARY_DIR}/Benchmark-${mode}.json")
-		# Alone on the machine, so `ctest -j` never skews the recorded frame times.
-		set_tests_properties(Benchmark_${mode} PROPERTIES LABELS benchmark TIMEOUT 300 RUN_SERIAL TRUE)
-		if(mode STREQUAL "gpu")
-			set_property(TEST Benchmark_${mode} APPEND PROPERTY LABELS gpu)
-			# lavapipe uses every core unless LP_NUM_THREADS (CI's limit for GPU tests run side by side) says otherwise.
-			set_property(TEST Benchmark_${mode} PROPERTY ENVIRONMENT_MODIFICATION "LP_NUM_THREADS=unset:")
-		endif()
+		foreach(workload crowd world)
+			set(benchmark ${mode})
+			if(NOT workload STREQUAL "crowd")
+				set(benchmark ${mode}_${workload})
+			endif()
+			add_test(NAME Benchmark_${benchmark}
+				COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/Benchmarks/Run.py"
+					--binary $<TARGET_FILE:SueviteBenchmark> --mode ${mode} --workload ${workload}
+					--output "${CMAKE_CURRENT_BINARY_DIR}/Benchmark-${benchmark}.json")
+			# Alone on the machine, so `ctest -j` never skews the recorded frame times.
+			set_tests_properties(Benchmark_${benchmark} PROPERTIES LABELS benchmark TIMEOUT 300 RUN_SERIAL TRUE)
+			if(mode STREQUAL "gpu")
+				set_property(TEST Benchmark_${benchmark} APPEND PROPERTY LABELS gpu)
+				# lavapipe uses every core unless LP_NUM_THREADS (CI's limit for GPU tests run side by side) says otherwise.
+				set_property(TEST Benchmark_${benchmark} PROPERTY ENVIRONMENT_MODIFICATION "LP_NUM_THREADS=unset:")
+			endif()
+		endforeach()
 	endforeach()
 endif()

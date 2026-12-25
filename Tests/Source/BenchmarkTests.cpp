@@ -1,4 +1,5 @@
 #include "../Benchmarks/BenchmarkScene.h"
+#include "../Benchmarks/WorldScene.h"
 
 #include "Suevite/Animation/AnimationSystem.h"
 #include "Suevite/Physics/PhysicsWorld.h"
@@ -6,6 +7,8 @@
 #include <doctest/doctest.h>
 
 #include <limits>
+#include <set>
+#include <string>
 
 using namespace Suevite;
 
@@ -87,4 +90,59 @@ TEST_CASE("The benchmark rejects stale, pending, disabled and invalid GPU measur
 	statistics.Timings.SampleCount = 30;
 	statistics.DisabledReason = "query creation failed";
 	CHECK_FALSE(SueviteBenchmark::HasValidGpuTiming(statistics));
+}
+
+TEST_CASE("The world benchmark builds its whole dungeon, and its guard notices a missing part")
+{
+	namespace World = SueviteBenchmark::World;
+	REQUIRE(World::OpenProject().empty());
+	{
+		Scene scene;
+		World::BuildScene(scene);
+		scene.OnRuntimeStart();
+		CHECK_MESSAGE(World::CountWorkload(scene).HasEveryComponent(), World::CountWorkload(scene).Describe());
+		// Nothing has settled yet, so a run that skipped its warmup would be refused.
+		CHECK_FALSE(World::CountWorkload(scene).HasSettled());
+
+		std::set<std::string> meshes;
+		for (const entt::entity handle : scene.GetAllEntitiesWith<MeshComponent>())
+			meshes.insert(Entity(handle, &scene).GetComponent<MeshComponent>().Mesh);
+		CHECK(meshes.size() == World::DistinctMeshes);
+
+		// The signs move, and what hangs from them moves with them.
+		Entity sign = scene.FindEntityByName("Swinging sign");
+		REQUIRE(sign);
+		Entity part = scene.FindEntityByName("Sign part");
+		REQUIRE(part);
+		const glm::vec3 before(scene.GetWorldTransform(part)[3]);
+		for (int frame = 0; frame < 5; frame++)
+			scene.OnUpdate(World::FixedStep);
+		CHECK(glm::distance(before, glm::vec3(scene.GetWorldTransform(part)[3])) > 0.01f);
+
+		scene.FindEntityByName("Torch light").RemoveComponent<PointLightComponent>();
+		CHECK_FALSE(World::CountWorkload(scene).HasEveryComponent());
+		scene.OnRuntimeStop();
+	}
+	Project::SetActive(nullptr);
+	AssetManager::Clear();
+}
+
+TEST_CASE("The world benchmark rejects a frame that drew too little")
+{
+	namespace World = SueviteBenchmark::World;
+	SceneRendererStatistics full;
+	full.Instances = World::MinInstances;
+	full.Triangles = uint64_t{ World::MinInstances } * 100;
+	full.SkinMatrices = 1;
+	full.Lights = World::KeptLights;
+	full.LightsSkipped = World::PointLights + 1 - World::KeptLights;
+	CHECK(World::ValidateRenderedWorkload(full).empty());
+	for (auto member : { &SceneRendererStatistics::Instances, &SceneRendererStatistics::SkinMatrices, &SceneRendererStatistics::Lights, &SceneRendererStatistics::LightsSkipped })
+	{
+		auto reduced = full;
+		--(reduced.*member);
+		CHECK_FALSE(World::ValidateRenderedWorkload(reduced).empty());
+	}
+	--full.Triangles;
+	CHECK_FALSE(World::ValidateRenderedWorkload(full).empty());
 }

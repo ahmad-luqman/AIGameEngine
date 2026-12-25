@@ -1,4 +1,10 @@
-# Diagnostics and throughput benchmark (sessions 3–4)
+# Frame-time benchmarks
+
+Two fixed workloads. The **crowd** (sessions 3–4, `BenchmarkScene.h`) is small and uniform: it watches batching and
+animation. The **world** (session 34, `WorldScene.h`) is a level: it watches what grows with the size of a scene. The
+crowd is described first; [the world](#the-world-session-34) has its own section.
+
+## The crowd (sessions 3–4)
 
 `BenchmarkScene.h` builds a fixed scene: 2,048 cube instances, 128 animated mannequins sharing
 one 17-joint model and looping Walk clip, 64 overlapping point lights, one shadowed sun and one camera.
@@ -92,3 +98,26 @@ checks dominating the no-project benchmark's main-thread animation and mesh gath
 shared keys once removes that cost without changing refresh behaviour between calls. This is not
 an isolated measurement of GPU hardware instancing or of distance LOD. Mean and p95 gates retain
 their existing CI budgets; shared-runner results are uploaded with the PR's CI runs.
+
+## The world (session 34)
+
+256 rooms of a dungeon built from Emberfall's models, with default project settings: 19,458 entities up to five levels
+deep, 17,920 meshes from 53 models and a cube, 64 tinted materials beside the models' own, 128 characters on five rigs, 5,120
+bodies (3,072 static; of 2,048 crates all but about one per room fall asleep), 64 moving hierarchies, a sun and 320 point
+lights (64 past the budget), 60 of them shadowed. The camera stands inside a corner room at 1920×1080: its frustum holds
+about 16,000 meshes, and walls hide nearly all of them.
+
+```sh
+python3 -B Tests/Benchmarks/Run.py --workload world --binary build-release/bin/SueviteBenchmark --mode cpu --output build-release/Tests/Benchmark-cpu_world.json
+python3 -B Tests/Benchmarks/Run.py --workload world --binary build-release/bin/SueviteBenchmark --mode gpu --output build-release/Tests/Benchmark-gpu_world.json
+```
+
+Both modes discard 120 frames, in which the crates settle. CPU mode measures 180 updates, then spawns 10,000 loose bodies and
+times destroying them in one go (`debrisDestroyMs`). GPU mode draws the last 10 discarded frames and measures 40.
+Reports split a frame: `updateMs` is `Scene::OnUpdate` and `renderMs` is `SceneRenderer::Render`, the CPU's work of
+culling, batching and recording, which a software GPU does not slow down. `Thresholds.json` can hold each part to a budget
+of its own (`world-cpu`, `world-gpu`), so a regression there fails even while drawing dominates the frame. ctest runs them
+as `Benchmark_cpu_world` and `Benchmark_gpu_world`.
+
+The guards differ from the crowd's in one way: what is drawn is checked against a minimum, because an object at the edge of
+the frustum may round either way between compilers. Entities, components and lights are exact.
