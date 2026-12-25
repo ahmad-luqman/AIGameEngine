@@ -196,7 +196,10 @@ function Necromancer:BreakWard()
 	self:SetState("Slumped")
 	self.Burst:EmitParticles(40)
 	World.Sound("glass_01", self.Entity.WorldPosition, 1)
-	Events.Emit("Hint", "The ward is broken. Strike!")
+	local knight = self.Player
+	local flasks = math.min(knight.MaxFlasks, knight.Flasks + Settings.Challenge().Flasks)
+	Events.Emit("Hint", flasks > knight.Flasks and "The ward is broken, and its fire fills a flask. Strike!" or "The ward is broken. Strike!")
+	knight.Flasks = flasks
 end
 
 function Necromancer:Erupt(place)
@@ -278,7 +281,7 @@ function Necromancer:OnUpdate(dt)
 	end
 	if self.State == "Dormant" or self.State == "Slumped" then
 		turning = 0
-		if self.State == "Slumped" and self.Time >= SlumpTime then self:Blink() end
+		if self.State == "Slumped" and self.Time >= SlumpTime * Settings.Challenge().Slump then self:Blink() end
 	elseif self.State == "Rise" then
 		if self.Time >= 1.2 then self:SetState("Walk") end
 	elseif self.State == "Cast" then
@@ -309,7 +312,7 @@ function Necromancer:OnUpdate(dt)
 		if not left then
 			self:BreakWard()
 		elseif self.Time >= self.NextEruption and not self.Player.Dead then
-			self.NextEruption = self.Time + 3.2
+			self.NextEruption = self.Time + 3.2 * Settings.Challenge().Rest
 			self:Erupt(self.Player.Entity.WorldPosition)
 		end
 	end

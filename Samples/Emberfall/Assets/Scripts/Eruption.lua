@@ -1,6 +1,7 @@
 -- Soulfire breaking out of the floor: a disc grows for Delay seconds, then whoever still stands on it is burnt, shield or
 -- no shield.
 local World = require("Assets.Scripts.Lib.World")
+local Settings = require("Assets.Scripts.Lib.Settings")
 local Eruption = {}
 
 Eruption.Properties = {
@@ -13,6 +14,7 @@ function Eruption:OnCreate()
 	self.Disc, self.Burst = self.Entity:FindChild("Disc"), self.Entity:FindChild("Burst")
 	if not self.Disc or not self.Burst then error("Eruption: needs the children Disc and Burst") end
 	self.Age = 0
+	self.Delay = self.Delay * Settings.Challenge().Warning
 	World.Hazards[self.Entity.ID] = self
 end
 

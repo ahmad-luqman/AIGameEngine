@@ -4,12 +4,13 @@ local Settings = { Music = 0.8, Sound = 1.0, Look = 1.0, Invert = false, Difficu
 local Names = { "Music", "Sound", "Look", "Invert", "Difficulty" }
 
 -- Damage scales what the knight takes, Rest how long enemies wait between their blows. Their health stays the same, so
--- that no fight only gets longer. Hard is what the numbers in the other scripts say.
+-- that no fight only gets longer. Against the Necromancer Warning scales the time to leave its soulfire, Slump how long it
+-- lies open once its ward breaks, and Flasks is how many that fills again. Hard is what the numbers in the other scripts say.
 local Order = { "Easy", "Normal", "Hard" }
 local Difficulties = {
-	Easy = { Damage = 0.55, Rest = 1.6 },
-	Normal = { Damage = 0.8, Rest = 1.2 },
-	Hard = { Damage = 1.0, Rest = 1.0 }
+	Easy = { Damage = 0.55, Rest = 1.6, Warning = 1.5, Slump = 1.8, Flasks = 2 },
+	Normal = { Damage = 0.8, Rest = 1.2, Warning = 1.25, Slump = 1.4, Flasks = 1 },
+	Hard = { Damage = 1.0, Rest = 1.0, Warning = 1.0, Slump = 1.0, Flasks = 0 }
 }
 
 -- Reads them from disk, if they are there, and makes them count. Every scene does so once: volumes belong to the session.

@@ -54,7 +54,8 @@ To package it for the system you are on, as the releases do for macOS, Windows a
 - **`Assets/Scripts/Menu.lua`** is the pause menu and the settings, on the title screen too. It pauses with
   `Time.SetScale(0)`: every script still runs, with a delta of 0, and what must not go on then checks for that.
 - **`Assets/Scripts/Lib/Settings.lua`** keeps the settings apart from the saved game. The difficulty (Easy, Normal or Hard) is
-  one: it scales what the knight takes and how long enemies wait between blows. The numbers in the other scripts are Hard's.
+  one: it scales what the knight takes, how long enemies wait between blows, and how forgiving the boss is. The numbers in
+  the other scripts are Hard's.
 - **`Assets/Scripts/Music.lua`** fades between a level's music and the boss', in real time.
 - **`Assets/Scripts/Lib/Save.lua`** holds the run: what the knight carries and the *marks* of a level, by entity name (who has
   fallen, which door is open). A mark that others wait for is a *flag*: a lever, a set of lamps or a beaten group raises it,
