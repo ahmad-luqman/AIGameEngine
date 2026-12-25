@@ -3,11 +3,11 @@
 // Internal to the physics module: PhysicsWorld's state, shared by its source files (PhysicsWorld.cpp,
 // PhysicsJoints.cpp, PhysicsCharacters.cpp, PhysicsContacts.cpp, PhysicsQueries.cpp).
 
+#include "Suevite/Core/UuidList.h"
 #include "Suevite/Physics/PhysicsWorld.h"
 
 #include "Suevite/Core/Log.h"
 #include "Suevite/Physics/ContactListener.h"
-#include "Suevite/Physics/DirtySet.h"
 #include "Suevite/Physics/JoltUtils.h"
 #include "Suevite/Physics/PhysicsJobs.h"
 #include "Suevite/Physics/PhysicsLayers.h"
@@ -69,6 +69,12 @@ namespace Suevite {
 			// Set while the entity's transform cannot be decomposed (e.g. a zero scale): the body keeps its shape
 			// and simulates on, but its pose is not written back (warned once per episode).
 			bool Degenerate = false;
+			// Scene::GetWorldTransformVersion when the body and its entity last agreed, and when BuiltScale was last compared:
+			// while it stays the same there is nothing to read from the entity.
+			uint64_t SyncedVersion = 0;
+			uint64_t ScaleVersion = 0;
+			// Whether this step may move the body: it was awake before it, or its entity had changed.
+			bool Stepping = false;
 		};
 
 		struct JointRecord
@@ -260,8 +266,9 @@ namespace Suevite {
 			JPH::AABox Bounds;
 			// Set while the entity's transform cannot be decomposed (e.g. a zero scale); the character waits.
 			bool Degenerate = false;
-			// As BodyRecord::BuiltScale.
+			// As BodyRecord::BuiltScale and ScaleVersion.
 			glm::vec3 BuiltScale = { 1.0f, 1.0f, 1.0f };
+			uint64_t ScaleVersion = 0;
 			// SetCharacterInputRecording: the steps taken since TakeCharacterInputs, kept while RecordInputs is set.
 			bool RecordInputs = false;
 			std::vector<CharacterInput> Inputs;
@@ -384,16 +391,20 @@ namespace Suevite {
 		// The RigidBody a body is built from: the component, with a Dynamic Type made Kinematic for ExternallyDriven.
 		RigidBodyComponent EffectiveRigidBody(Entity entity, const RigidBodyComponent& component) const;
 		// Characters whose CharacterControllerComponent changed (collider changes go to DirtyEntities).
-		PhysicsInternal::DirtySet DirtyCharacters;
+		UuidList DirtyCharacters;
 		// Character warnings (sanitized settings, an ignored RigidBody, a missing collider).
 		PhysicsInternal::WarningLog CharacterWarnings{ "character", true };
 		// Characters already warned that rigid-body velocity and force calls do nothing on them.
 		std::unordered_set<UUID> WarnedCharacterBodyCalls;
 		std::unordered_map<uint32_t, UUID> BodyToEntity;
-		PhysicsInternal::DirtySet DirtyEntities;
+		UuidList DirtyEntities;
 		// Keyed by the entity that holds the JointComponent (not necessarily the body it moves).
 		std::unordered_map<UUID, JointRecord> Joints;
-		// A set, not a DirtySet: RebuildDirtyJoints walks joints in registry order and only asks for membership.
+		// The holders of the joints that touch each entity's body, so removing one body does not look at every joint.
+		std::unordered_multimap<UUID, UUID> JointsByBody;
+		// Removes the joint's constraint and its entries; the caller updates the ignored pairs.
+		void EraseJoint(std::unordered_map<UUID, JointRecord>::iterator joint);
+		// A set, not a UuidList: RebuildDirtyJoints walks joints in registry order and only asks for membership.
 		std::unordered_set<UUID> DirtyJoints;
 		// Joint warnings, one line each (fields the joint ignores, clamped limits, why it is not built).
 		PhysicsInternal::WarningLog JointWarnings{ "joint on", false };
@@ -515,6 +526,9 @@ namespace Suevite {
 		bool IsCharacterBody(const JPH::Body& body) const;
 
 		void UpdateIgnoredPairs();
+		// While positive, UpdateIgnoredPairs only notes that it is due (PhysicsWorld::BeginDestruction).
+		uint32_t DeferPairs = 0;
+		bool PairsDue = false;
 
 		void RemoveJoint(UUID holder);
 

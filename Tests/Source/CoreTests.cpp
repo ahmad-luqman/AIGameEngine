@@ -13,6 +13,7 @@
 #include <Suevite/Core/Platform.h>
 #include <Suevite/Core/Process.h>
 #include <Suevite/Core/UUID.h>
+#include <Suevite/Core/UuidList.h>
 #include <Suevite/Events/ApplicationEvent.h>
 #include <Suevite/Events/KeyEvent.h>
 #include <Suevite/Events/MouseEvent.h>
@@ -45,6 +46,32 @@ using namespace Suevite;
 
 TEST_SUITE("Core")
 {
+	TEST_CASE("UuidList keeps insertion order across removals and hands its members back in it")
+	{
+		UuidList list;
+		for (const uint64_t id : { 30, 10, 20, 10, 30 })
+			list.Insert(UUID(id));
+		CHECK(list.Items() == std::vector<UUID>{ UUID(30), UUID(10), UUID(20) });
+		CHECK_FALSE(list.Insert(UUID(0)));
+		CHECK_FALSE(list.Erase(UUID(40)));
+		CHECK(list.Erase(UUID(10)));
+		CHECK_FALSE(list.Contains(UUID(10)));
+		CHECK(list.Size() == 2);
+		// Added again before the hole closes: it goes to the end, and removing it later finds it there.
+		CHECK(list.Insert(UUID(10)));
+		CHECK(list.Items() == std::vector<UUID>{ UUID(30), UUID(20), UUID(10) });
+		CHECK(list.Erase(UUID(20)));
+		CHECK(list.Erase(UUID(10)));
+		CHECK(list.Insert(UUID(50)));
+		CHECK(list.Take() == std::vector<UUID>{ UUID(30), UUID(50) });
+		CHECK(list.Empty());
+		CHECK(list.Take().empty());
+		list.Insert(UUID(10));
+		list.Clear();
+		list.Insert(UUID(20));
+		CHECK(list.Take() == std::vector<UUID>{ UUID(20) });
+	}
+
 	TEST_CASE("JsonToUInt32 accepts exactly the integers 0..4294967295")
 	{
 		using json = nlohmann::json;

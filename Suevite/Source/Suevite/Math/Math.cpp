@@ -136,7 +136,10 @@ namespace Suevite::Math {
 
 	glm::mat4 ComposeTransform(const glm::vec3& translation, const glm::quat& rotation, const glm::vec3& scale)
 	{
-		return glm::translate(glm::mat4(1.0f), translation) * glm::mat4_cast(rotation) * glm::scale(glm::mat4(1.0f), scale);
+		// translate * rotate * scale written out: three general matrix products cost several times as much, for every entity
+		// and pose joint every frame. The values equal theirs exactly; adding 0 makes every zero positive.
+		const glm::mat3 axes = glm::mat3_cast(rotation);
+		return glm::mat4(glm::vec4(axes[0] * scale.x + 0.0f, 0.0f), glm::vec4(axes[1] * scale.y + 0.0f, 0.0f), glm::vec4(axes[2] * scale.z + 0.0f, 0.0f), glm::vec4(translation + 0.0f, 1.0f));
 	}
 
 	glm::quat QuatFromEuler(const glm::vec3& euler)

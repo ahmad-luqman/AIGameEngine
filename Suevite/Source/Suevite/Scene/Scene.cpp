@@ -23,7 +23,9 @@
 #include "Suevite/UI/UIInteraction.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
+#include <bit>
 #include <unordered_set>
 #include <filesystem>
 #include <functional>
@@ -273,7 +275,7 @@ namespace Suevite {
 		entity.AddComponent<RelationshipComponent>();
 
 		m_EntityMap[uuid] = entity;
-		m_RootEntities.push_back(uuid);
+		m_RootEntities.Insert(uuid);
 		return entity;
 	}
 
@@ -290,15 +292,8 @@ namespace Suevite {
 		if (!entity || entity.GetScene() != this)
 			return;
 
-		if (m_DeferDestruction > 0)
-		{
-			const UUID uuid = entity.GetUUID();
-			if (std::find(m_PendingDestruction.begin(), m_PendingDestruction.end(), uuid) == m_PendingDestruction.end())
-				m_PendingDestruction.push_back(uuid);
-			return;
-		}
-
-		DestroyEntityImmediate(entity);
+		// At once unless something defers it.
+		m_PendingDestruction.Insert(entity.GetUUID());
 		FlushPendingDestruction();
 	}
 
@@ -324,10 +319,10 @@ namespace Suevite {
 			m_AudioSystem->OnEntityDestroyed(entity);
 		// ParticleSystem unregisters through its on_destroy signal when the registry destroys the entity.
 
-		RemoveFromParent(entity);
 		const UUID uuid = entity.GetUUID();
+		m_ParentsToPrune.Insert(entity.GetComponent<RelationshipComponent>().Parent);
 		m_PersistentEntities.erase(uuid);
-		m_RootEntities.erase(std::remove(m_RootEntities.begin(), m_RootEntities.end(), uuid), m_RootEntities.end());
+		m_RootEntities.Erase(uuid);
 		m_EntityMap.erase(uuid);
 		m_Registry.destroy(entity);
 
@@ -338,27 +333,42 @@ namespace Suevite {
 	{
 		if (m_DeferDestruction > 0)
 			return;
+		if (m_PhysicsWorld)
+			m_PhysicsWorld->BeginDestruction();
 		// Destroying an entity can queue more destruction (OnDestroy callbacks), so loop until empty.
 		// Requests for entities that are already gone are skipped.
-		while (!m_PendingDestruction.empty())
+		while (!m_PendingDestruction.Empty())
 		{
-			std::vector<UUID> pending;
-			pending.swap(m_PendingDestruction);
-			for (UUID uuid : pending)
+			for (UUID uuid : m_PendingDestruction.Take())
 			{
 				Entity entity = GetEntityByUUID(uuid);
 				if (entity)
 					DestroyEntityImmediate(entity);
 			}
 		}
+		PruneChildren();
+		if (m_PhysicsWorld)
+			m_PhysicsWorld->EndDestruction();
+	}
+
+	void Scene::PruneChildren()
+	{
+		for (UUID uuid : m_ParentsToPrune.Take())
+		{
+			Entity parent = GetEntityByUUID(uuid);
+			if (!parent)
+				continue;
+			// A callback may have created another entity with a destroyed one's UUID, so existing is not enough.
+			std::erase_if(parent.GetComponent<RelationshipComponent>().Children, [&](UUID child) {
+				Entity entity = GetEntityByUUID(child);
+				return !entity || entity.GetComponent<RelationshipComponent>().Parent != uuid;
+			});
+		}
 	}
 
 	bool Scene::IsEntityPendingDestruction(Entity entity) const
 	{
-		if (!entity)
-			return false;
-		const UUID uuid = entity.GetUUID();
-		return std::find(m_PendingDestruction.begin(), m_PendingDestruction.end(), uuid) != m_PendingDestruction.end();
+		return entity && m_PendingDestruction.Contains(entity.GetUUID());
 	}
 
 	Entity Scene::CopyEntityRecursive(Entity source, Entity parent, std::unordered_map<UUID, UUID>& outCopies)
@@ -463,8 +473,8 @@ namespace Suevite {
 	std::vector<Entity> Scene::GetRootEntities()
 	{
 		std::vector<Entity> result;
-		result.reserve(m_RootEntities.size());
-		for (UUID uuid : m_RootEntities)
+		result.reserve(m_RootEntities.Size());
+		for (UUID uuid : m_RootEntities.Items())
 		{
 			Entity entity = GetEntityByUUID(uuid);
 			if (entity)
@@ -522,10 +532,7 @@ namespace Suevite {
 
 	uint32_t Scene::GetDepth(Entity entity)
 	{
-		uint32_t depth = 0;
-		for (Entity parent = entity.GetParent(); parent; parent = parent.GetParent())
-			depth++;
-		return depth;
+		return ResolveWorldTransform(entity).Depth;
 	}
 
 	uint32_t Scene::GetSubtreeHeight(Entity entity)
@@ -566,7 +573,7 @@ namespace Suevite {
 		const UUID childUUID = child.GetUUID();
 
 		RemoveFromParent(child);
-		m_RootEntities.erase(std::remove(m_RootEntities.begin(), m_RootEntities.end(), childUUID), m_RootEntities.end());
+		m_RootEntities.Erase(childUUID);
 
 		if (parent)
 		{
@@ -575,7 +582,7 @@ namespace Suevite {
 		}
 		else
 		{
-			m_RootEntities.push_back(childUUID);
+			m_RootEntities.Insert(childUUID);
 		}
 
 		if (keepWorldTransform)
@@ -583,16 +590,57 @@ namespace Suevite {
 		return true;
 	}
 
+	const Scene::WorldTransform& Scene::ResolveWorldTransform(entt::entity handle)
+	{
+		const auto& [local, relationship] = std::as_const(m_Registry).get<TransformComponent, RelationshipComponent>(handle);
+		const size_t index = entt::to_entity(handle);
+		if (index >= m_WorldTransforms.size())
+			m_WorldTransforms.resize(std::max(index + 1, m_WorldTransforms.size() * 2));
+
+		// The hierarchy names entities by UUID; remembering the parent's handle saves a hash lookup per level.
+		entt::entity parent = entt::null;
+		if (relationship.Parent.IsValid())
+		{
+			const WorldTransform& known = m_WorldTransforms[index];
+			if (known.Handle == handle && known.ParentID == relationship.Parent && m_Registry.valid(known.Parent))
+				parent = known.Parent;
+			else if (const auto it = m_EntityMap.find(relationship.Parent); it != m_EntityMap.end())
+				parent = it->second;
+		}
+		// Recursion is bounded by MaxHierarchyDepth. It may grow the vector, so entries are looked up afterwards.
+		const uint64_t parentVersion = parent == entt::null ? 0 : ResolveWorldTransform(parent).Version;
+
+		WorldTransform& entry = m_WorldTransforms[index];
+		using Bits = std::array<uint32_t, sizeof(TransformComponent) / sizeof(uint32_t)>;
+		// By bits, so a NaN equals itself and does not count as a change forever.
+		if (entry.Handle == handle && entry.Parent == parent && entry.ParentVersion == parentVersion && std::bit_cast<Bits>(entry.Local) == std::bit_cast<Bits>(local))
+			return entry;
+		entry.Handle = handle;
+		entry.Parent = parent;
+		entry.ParentID = relationship.Parent;
+		entry.ParentVersion = parentVersion;
+		entry.Local = local;
+		entry.World = local.GetTransform();
+		entry.Depth = 0;
+		if (parent != entt::null)
+		{
+			const WorldTransform& above = m_WorldTransforms[entt::to_entity(parent)];
+			entry.World = above.World * entry.World;
+			entry.Depth = above.Depth + 1;
+		}
+		// Unique in the scene, so a new parent or a reused index can never look unchanged.
+		entry.Version = ++m_LastWorldTransformVersion;
+		return entry;
+	}
+
 	glm::mat4 Scene::GetWorldTransform(Entity entity)
 	{
-		glm::mat4 transform = entity.GetComponent<TransformComponent>().GetTransform();
-		Entity parent = entity.GetParent();
-		while (parent)
-		{
-			transform = parent.GetComponent<TransformComponent>().GetTransform() * transform;
-			parent = parent.GetParent();
-		}
-		return transform;
+		return ResolveWorldTransform(entity).World;
+	}
+
+	uint64_t Scene::GetWorldTransformVersion(Entity entity)
+	{
+		return ResolveWorldTransform(entity).Version;
 	}
 
 	void Scene::SetWorldTransform(Entity entity, const glm::mat4& transform)
@@ -804,7 +852,7 @@ namespace Suevite {
 		m_PropertyAnimationSystem.reset();
 		m_AnimationSystem.reset();
 		m_PhysicsWorld.reset();
-		m_PendingDestruction.clear();
+		m_PendingDestruction.Clear();
 		m_State = SceneState::Edit;
 		m_SessionIdentity.reset();
 		m_SessionFixedTimestep = 0.0f;
@@ -1012,7 +1060,7 @@ namespace Suevite {
 			}
 
 			std::vector<UUID> doomed;
-			for (UUID root : m_RootEntities)
+			for (UUID root : m_RootEntities.Items())
 			{
 				if (!m_PersistentEntities.contains(root))
 					doomed.push_back(root);

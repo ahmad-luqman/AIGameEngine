@@ -23,6 +23,10 @@ namespace Suevite {
 		bool Intersects(const AABB& box) const;
 	};
 
+	// A world-space box around the view frustum, grown a little so rounding never leaves part of the frustum outside: a box
+	// that misses it cannot intersect the Frustum.
+	AABB GetFrustumBounds(const glm::mat4& viewProjection);
+
 	// The morph targets a draw blends: the nonzero finite weights, strongest (by |weight|) first and in target order
 	// among equals, at most `maxActive` of them. Returns how many active weights were dropped. Upload order is the
 	// shader's summation order, so it must not depend on anything but the weights.

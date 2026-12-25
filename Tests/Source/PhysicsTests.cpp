@@ -5,7 +5,6 @@
 #include <Suevite/Core/JsonUtils.h>
 #include <Suevite/Core/Log.h>
 #include <Suevite/Core/Platform.h>
-#include <Suevite/Physics/DirtySet.h>
 #include <Suevite/Physics/PhysicsJobs.h>
 #include <Suevite/Physics/PhysicsLayers.h>
 #include <Suevite/Physics/PhysicsWorld.h>
@@ -1428,17 +1427,88 @@ TEST_SUITE("Physics")
 		scene.OnSimulationStop();
 	}
 
-	TEST_CASE("DirtySet hands members back in the order they were first marked")
+	TEST_CASE("A sleeping body follows its entity and its entity's parent")
 	{
-		PhysicsInternal::DirtySet set;
-		for (const uint64_t id : { 30, 10, 20, 10, 30 })
-			set.Insert(UUID(id));
-		CHECK(set.Take() == std::vector<UUID>{ UUID(30), UUID(10), UUID(20) });
-		CHECK(set.Take().empty());
-		set.Insert(UUID(10));
-		set.Clear();
-		set.Insert(UUID(20));
-		CHECK(set.Take() == std::vector<UUID>{ UUID(20) });
+		Scene scene;
+		CreateGround(scene);
+		Entity parent = scene.CreateEntity("Parent");
+		Entity child = CreateBox(scene, { 0.0f, 0.5f, 0.0f });
+		Entity loose = CreateBox(scene, { 5.0f, 0.5f, 0.0f });
+		REQUIRE(scene.SetParent(child, parent));
+		scene.OnSimulationStart();
+		Simulate(scene, 3.0f);
+		PhysicsWorld& physics = *scene.GetPhysicsWorld();
+		REQUIRE(physics.IsBodySleeping(child));
+		REQUIRE(physics.IsBodySleeping(loose));
+		const uint64_t resting = scene.GetWorldTransformVersion(loose);
+		Simulate(scene, 0.5f);
+		CHECK(scene.GetWorldTransformVersion(loose) == resting);
+
+		// Written through a plain reference, so only comparing values can notice.
+		loose.GetTransform().Translation.y = 3.0f;
+		parent.GetTransform().Translation.x = -4.0f;
+		scene.OnUpdate(Step);
+		CHECK_FALSE(physics.IsBodySleeping(loose));
+		CHECK_FALSE(physics.IsBodySleeping(child));
+		Simulate(scene, 3.0f);
+		CHECK(loose.GetTransform().Translation.y == doctest::Approx(0.5f).epsilon(0.05));
+		CHECK(scene.GetWorldTransform(child)[3].x == doctest::Approx(-4.0f).epsilon(0.01));
+		const auto hit = physics.Raycast({ -4.0f, 5.0f, 0.0f }, { 0.0f, -1.0f, 0.0f }, 10.0f);
+		REQUIRE(hit.has_value());
+		CHECK(hit->EntityID == child.GetUUID());
+		scene.OnSimulationStop();
+	}
+
+	TEST_CASE("A sleeping body below a moving one keeps its place in the world")
+	{
+		// The parent falls while the child, whose own body rests on the ground, sleeps.
+		Scene scene;
+		CreateGround(scene);
+		Entity parent = CreateBox(scene, { 10.0f, 0.5f, 0.0f });
+		Entity child = CreateBox(scene, { 0.0f, 0.5f, 0.0f });
+		REQUIRE(scene.SetParent(child, parent));
+		scene.OnSimulationStart();
+		Simulate(scene, 3.0f);
+		PhysicsWorld& physics = *scene.GetPhysicsWorld();
+		REQUIRE(physics.IsBodySleeping(child));
+		physics.SetLinearVelocity(parent, { 0.0f, 5.0f, 0.0f });
+		for (int i = 0; i < 20; i++)
+		{
+			scene.OnUpdate(Step);
+			CHECK(scene.GetWorldTransform(child)[3].y == doctest::Approx(0.5f).epsilon(0.05));
+		}
+		CHECK(scene.GetWorldTransform(parent)[3].y > 1.0f);
+		scene.OnSimulationStop();
+	}
+
+	TEST_CASE("Destroying many bodies at once ends their contacts and joints")
+	{
+		Scene scene;
+		Entity ground = CreateGround(scene);
+		std::vector<Entity> boxes;
+		for (int i = 0; i < 20; i++)
+		{
+			boxes.push_back(CreateBox(scene, { static_cast<float>(i) * 2.0f - 20.0f, 0.49f, 0.0f }));
+			if (i % 2 == 1)
+			{
+				auto& joint = boxes.back().AddComponent<JointComponent>();
+				joint.Type = JointType::Fixed;
+				joint.ConnectedEntity = boxes[boxes.size() - 2].GetUUID();
+			}
+		}
+		scene.OnSimulationStart();
+		Simulate(scene, 0.2f);
+		PhysicsWorld& physics = *scene.GetPhysicsWorld();
+		REQUIRE(physics.HasJoint(boxes[1]));
+		// Both ends of the first joint, one end of the second, and the ground everything stands on.
+		for (Entity entity : { boxes[0], boxes[1], boxes[2], ground })
+			scene.DestroyEntity(entity);
+		CHECK_FALSE(physics.HasJoint(boxes[3]));
+		CHECK(physics.HasJoint(boxes[5]));
+		Simulate(scene, 1.0f);
+		CHECK(boxes[3].GetTransform().Translation.y < -1.0f);
+		CHECK(boxes[5].GetTransform().Translation.y < -1.0f);
+		scene.OnSimulationStop();
 	}
 
 	TEST_CASE("Bodies added during play are created in the order they were marked, whatever their UUIDs")

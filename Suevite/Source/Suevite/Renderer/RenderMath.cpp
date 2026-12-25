@@ -38,6 +38,21 @@ namespace Suevite {
 			plane /= glm::length(glm::vec3(plane));
 	}
 
+	AABB GetFrustumBounds(const glm::mat4& viewProjection)
+	{
+		const glm::mat4 inverse = glm::inverse(viewProjection);
+		AABB bounds;
+		for (int i = 0; i < 8; i++)
+		{
+			const glm::vec4 corner = inverse * glm::vec4((i & 1) ? 1.0f : -1.0f, (i & 2) ? 1.0f : -1.0f, (i & 4) ? 1.0f : 0.0f, 1.0f);
+			bounds.Expand(glm::vec3(corner) / corner.w);
+		}
+		const glm::vec3 margin = bounds.GetExtents() * 0.01f;
+		bounds.Min -= margin;
+		bounds.Max += margin;
+		return bounds;
+	}
+
 	bool Frustum::Intersects(const AABB& box) const
 	{
 		if (!box.IsValid())

@@ -36,6 +36,8 @@ namespace Suevite {
 		// With the direction that pushes the lower entity out of the higher one: as of the last step for a ragdoll's parts
 		// (BodyMaterial::TracksContacts), else as when they first touched.
 		std::map<ContactKey, glm::vec3> ActiveContacts;
+		// The same keys with the higher entity in front, so either entity's contacts are one range (OfEntity).
+		std::set<ContactKey> BySecond;
 		// Number of active body/sub-shape tokens for each entity pair.
 		std::map<EntityPair, int> PairCounts;
 		// A subset of ActiveContacts: Jolt removes sleeping contacts without physical separation.
@@ -47,7 +49,26 @@ namespace Suevite {
 		{
 			SuspendedContacts.erase(key);
 			if (ActiveContacts.insert_or_assign(key, normal).second)
+			{
+				BySecond.insert(Swapped(key));
 				PairCounts[EntityPair(std::get<0>(key), std::get<2>(key))]++;
+			}
+		}
+
+		static ContactKey Swapped(const ContactKey& key) { return { std::get<2>(key), std::get<3>(key), std::get<0>(key), std::get<1>(key) }; }
+
+		std::vector<ContactKey> OfEntity(uint64_t entity) const
+		{
+			std::vector<ContactKey> keys;
+			const ContactKey start(entity, 0, 0, 0);
+			for (auto it = ActiveContacts.lower_bound(start); it != ActiveContacts.end() && std::get<0>(it->first) == entity; ++it)
+				keys.push_back(it->first);
+			for (auto it = BySecond.lower_bound(start); it != BySecond.end() && std::get<0>(*it) == entity; ++it)
+				keys.push_back(Swapped(*it));
+			// In ActiveContacts' order, which is the order scripts hear of ended contacts in.
+			std::ranges::sort(keys);
+			keys.erase(std::unique(keys.begin(), keys.end()), keys.end());
+			return keys;
 		}
 
 		// Returns true only when the last body/sub-shape contact of a pair was released.
@@ -56,6 +77,7 @@ namespace Suevite {
 			SuspendedContacts.erase(key);
 			if (ActiveContacts.erase(key) == 0)
 				return false;
+			BySecond.erase(Swapped(key));
 			const EntityPair pair(std::get<0>(key), std::get<2>(key));
 			auto count = PairCounts.find(pair);
 			SV_CORE_ASSERT(count != PairCounts.end() && count->second > 0, "Uncounted active contact");
@@ -104,10 +126,8 @@ namespace Suevite {
 		const uint64_t id = static_cast<uint64_t>(uuid);
 		const auto lost = [&](uint64_t entity, uint64_t token) { return entity == id && std::ranges::find(bodies, JPH::BodyID(ContactBody(token))) != bodies.end(); };
 		std::set<EntityPair> ended;
-		for (auto contact = Contacts->ActiveContacts.begin(); contact != Contacts->ActiveContacts.end();)
+		for (const ContactState::ContactKey& key : Contacts->OfEntity(id))
 		{
-			const ContactState::ContactKey key = contact->first;
-			++contact;
 			if (!lost(std::get<0>(key), std::get<1>(key)) && !lost(std::get<2>(key), std::get<3>(key)))
 				continue;
 			if (Contacts->Release(key))

@@ -39,6 +39,9 @@ namespace Suevite {
 
 	void PhysicsWorld::Impl::UpdateIgnoredPairs()
 	{
+		PairsDue = DeferPairs > 0;
+		if (PairsDue)
+			return;
 		std::set<EntityPair> pairs;
 		for (const auto& [holder, joint] : Joints)
 		{
@@ -87,9 +90,21 @@ namespace Suevite {
 		auto it = Joints.find(holder);
 		if (it == Joints.end())
 			return;
-		System->RemoveConstraint(it->second.Constraint);
-		Joints.erase(it);
+		EraseJoint(it);
 		UpdateIgnoredPairs();
+	}
+
+	void PhysicsWorld::Impl::EraseJoint(std::unordered_map<UUID, JointRecord>::iterator joint)
+	{
+		System->RemoveConstraint(joint->second.Constraint);
+		for (const UUID body : { joint->second.Body, joint->second.Settings.ConnectedEntity })
+		{
+			const auto [first, last] = JointsByBody.equal_range(body);
+			const auto entry = std::find_if(first, last, [&](const auto& held) { return held.second == joint->first; });
+			if (entry != last)
+				JointsByBody.erase(entry);
+		}
+		Joints.erase(joint);
 	}
 
 	void PhysicsWorld::Impl::RemoveJointsOfBody(UUID uuid)
@@ -97,18 +112,17 @@ namespace Suevite {
 		// Jolt removes a constraint by moving its last one into the gap, which changes the solve order of
 		// the rest; removing in UUID order (not hash order) keeps that order reproducible.
 		std::vector<UUID> holders;
-		for (const auto& [holder, joint] : Joints)
-		{
-			if (joint.Touches(uuid))
-				holders.push_back(holder);
-		}
+		const auto [first, last] = JointsByBody.equal_range(uuid);
+		for (auto it = first; it != last; ++it)
+			holders.push_back(it->second);
+		if (holders.empty())
+			return;
 		std::ranges::sort(holders);
+		holders.erase(std::unique(holders.begin(), holders.end()), holders.end());
 		for (UUID holder : holders)
 		{
-			auto it = Joints.find(holder);
-			System->RemoveConstraint(it->second.Constraint);
 			DirtyJoints.insert(holder);
-			Joints.erase(it);
+			EraseJoint(Joints.find(holder));
 		}
 		UpdateIgnoredPairs();
 	}
@@ -619,6 +633,9 @@ namespace Suevite {
 		record.BuildWarnings = warnings;
 		record.RestRotation = RelativeJointRotation(*record.Constraint);
 		System->AddConstraint(record.Constraint);
+		JointsByBody.emplace(record.Body, entity.GetUUID());
+		if (joint.ConnectedEntity.IsValid())
+			JointsByBody.emplace(joint.ConnectedEntity, entity.GetUUID());
 		lock.ReleaseLocks();
 		ApplyJointSettings(entity, warnings);
 	}

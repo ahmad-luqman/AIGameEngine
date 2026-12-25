@@ -5,12 +5,14 @@
 #include "Suevite/Core/InputActions.h"
 #include "Suevite/Core/Timestep.h"
 #include "Suevite/Core/UUID.h"
+#include "Suevite/Core/UuidList.h"
 #include "Suevite/Math/Random.h"
 #include "Suevite/Physics/FixedTimestep.h"
 #include "Suevite/Physics/PhysicsLayers.h"
 #include "Suevite/Renderer/Fsr1Settings.h"
 #include "Suevite/Renderer/GraphicsSettings.h"
 #include "Suevite/Renderer/PostProcessSettings.h"
+#include "Suevite/Scene/Components.h"
 
 #include <entt/entt.hpp>
 #include <glm/glm.hpp>
@@ -150,7 +152,11 @@ namespace Suevite {
 		uint32_t GetDepth(Entity entity);
 		uint32_t GetSubtreeHeight(Entity entity);
 		bool IsDescendantOf(Entity entity, Entity ancestor);
+		// Cached: recomputed only when the entity's transform, its parent or anything above it changed. Main thread only.
 		glm::mat4 GetWorldTransform(Entity entity);
+		// Changes whenever GetWorldTransform's result may have, and never returns to an earlier value: what is derived from
+		// a world transform stays valid while this stays the same. Never 0.
+		uint64_t GetWorldTransformVersion(Entity entity);
 		void SetWorldTransform(Entity entity, const glm::mat4& transform);
 
 		Entity GetPrimaryCameraEntity();
@@ -332,6 +338,9 @@ namespace Suevite {
 		// Logs a scene-load problem and reports it as a script error.
 		void ReportLoadProblem(const std::string& message);
 		void DestroyEntityImmediate(Entity entity);
+		// Drops destroyed entities from the child lists of the parents they left behind, once per batch: erasing each from a
+		// long list would take quadratic time. Until then such a list names entities that no longer resolve.
+		void PruneChildren();
 		void FlushPendingDestruction();
 		// Delivers the animation events of this frame to the event listener and the scripts.
 		void DispatchAnimationEvents();
@@ -362,7 +371,27 @@ namespace Suevite {
 		std::string m_Name;
 		entt::registry m_Registry;
 		std::unordered_map<UUID, entt::entity> m_EntityMap;
-		std::vector<UUID> m_RootEntities;
+		UuidList m_RootEntities;
+
+		// One entity's world transform and what it was computed from. Transforms are written through plain references
+		// (Entity::GetTransform) everywhere, so nothing announces a change: a lookup compares the inputs instead, which is
+		// cheap next to computing the matrix and cannot miss a write. Versions carry a change down to the descendants.
+		struct WorldTransform
+		{
+			entt::entity Handle = entt::null;
+			entt::entity Parent = entt::null;
+			UUID ParentID = 0;
+			uint64_t Version = 0;
+			uint64_t ParentVersion = 0;
+			uint32_t Depth = 0;
+			TransformComponent Local;
+			glm::mat4 World = glm::mat4(1.0f);
+		};
+		// The up-to-date entry of a live entity, valid until the next call.
+		const WorldTransform& ResolveWorldTransform(entt::entity handle);
+		// Indexed by the entity's index in the registry.
+		std::vector<WorldTransform> m_WorldTransforms;
+		uint64_t m_LastWorldTransformVersion = 0;
 
 		SceneState m_State = SceneState::Edit;
 		// While non-zero (updating, tearing down entities, stopping), DestroyEntity only queues the request.
@@ -381,7 +410,8 @@ namespace Suevite {
 		// Independent of gameplay draws; continues across Scene.Load and is released on stop.
 		std::optional<SessionIdentity> m_SessionIdentity;
 		bool m_QuitRequested = false;
-		std::vector<UUID> m_PendingDestruction;
+		UuidList m_PendingDestruction;
+		UuidList m_ParentsToPrune;
 		Scope<PendingLoad> m_PendingLoad;
 		// Roots marked with SetPersistent; runtime-only (cleared when play starts or stops, never saved).
 		std::unordered_set<UUID> m_PersistentEntities;

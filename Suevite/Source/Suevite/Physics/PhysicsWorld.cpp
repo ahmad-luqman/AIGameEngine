@@ -279,6 +279,7 @@ namespace Suevite {
 		for (auto& [uuid, joint] : m_Impl->Joints)
 			m_Impl->System->RemoveConstraint(joint.Constraint);
 		m_Impl->Joints.clear();
+		m_Impl->JointsByBody.clear();
 		// Characters remove their inner bodies, so they go while the system exists.
 		m_Impl->CharacterCollision.mCharacters.clear();
 		m_Impl->Characters.clear();
@@ -457,23 +458,25 @@ namespace Suevite {
 		std::vector<std::pair<Entity, glm::vec3>> resizedBodies;
 		std::vector<std::pair<Entity, glm::vec3>> resizedCharacters;
 		std::vector<Entity> recovered;
-		auto collect = [&](entt::entity handle, const auto* record, auto& resized) {
+		auto collect = [&](entt::entity handle, auto* record, auto& resized) {
 			Entity entity(handle, ScenePtr);
+			if (!record && !Unbuilt.contains(entity.GetUUID()))
+				return;
+			const uint64_t version = ScenePtr->GetWorldTransformVersion(entity);
+			if (record && record->ScaleVersion == version)
+				return;
 			glm::vec3 position;
 			glm::quat rotation;
 			glm::vec3 scale;
 			// A degenerate transform keeps the old shape; no new one could be built from it.
 			if (!Math::DecomposeTransform(ScenePtr->GetWorldTransform(entity), position, rotation, scale))
 				return;
-			if (record)
-			{
-				if (rescaled(scale, record->BuiltScale))
-					resized.emplace_back(entity, scale);
-			}
-			else if (Unbuilt.contains(entity.GetUUID()))
-			{
+			if (!record)
 				recovered.push_back(entity);
-			}
+			else if (rescaled(scale, record->BuiltScale))
+				resized.emplace_back(entity, scale);
+			else
+				record->ScaleVersion = version;
 		};
 		for (entt::entity handle : ScenePtr->GetAllEntitiesWith<RigidBodyComponent>())
 			collect(handle, ScenePtr->GetRegistry().try_get<BodyRecord>(handle), resizedBodies);
@@ -693,6 +696,18 @@ namespace Suevite {
 			m_Impl->UnavailableRagdolls.erase(entity.GetUUID());
 	}
 
+	void PhysicsWorld::BeginDestruction()
+	{
+		m_Impl->DeferPairs++;
+	}
+
+	void PhysicsWorld::EndDestruction()
+	{
+		SV_CORE_ASSERT(m_Impl->DeferPairs > 0, "EndDestruction without BeginDestruction");
+		if (--m_Impl->DeferPairs == 0 && m_Impl->PairsDue)
+			m_Impl->UpdateIgnoredPairs();
+	}
+
 	bool PhysicsWorld::HasBody(Entity entity) const
 	{
 		return m_Impl->FindBody(entity) != nullptr;
@@ -811,11 +826,20 @@ namespace Suevite {
 		while (m_Accumulator >= fixedStep && steps < maxSteps)
 		{
 			auto bodyView = impl.BodyView();
+			// Without Jolt's locks: only this thread touches bodies between updates.
+			const JPH::BodyInterface& idle = impl.System->GetBodyInterfaceNoLock();
 			// Push entity-side transform changes into the simulation, in registry order: activating bodies
 			// orders Jolt's active list, so a hash order would differ between standard libraries.
 			for (auto [handle, rigidBody, record] : bodyView.each())
 			{
 				Entity entity(handle, impl.ScenePtr);
+				// Most bodies of a level are static or asleep, and their entities stand still: nothing to do. An awake
+				// kinematic body needs its move every step, also to stop.
+				const uint64_t version = impl.ScenePtr->GetWorldTransformVersion(entity);
+				const bool active = record.Settings.Type != RigidBodyType::Static && idle.IsActive(record.ID);
+				record.Stepping = active || version != record.SyncedVersion;
+				if (version == record.SyncedVersion && !(active && record.Settings.Type == RigidBodyType::Kinematic))
+					continue;
 
 				glm::vec3 position;
 				glm::quat rotation;
@@ -835,6 +859,7 @@ namespace Suevite {
 				}
 				record.LastPosition = position;
 				record.LastRotation = rotation;
+				record.SyncedVersion = version;
 			}
 
 			// Characters move before the bodies step, as Jolt expects.
@@ -849,18 +874,24 @@ namespace Suevite {
 
 			// Write simulated poses of dynamic bodies back to their entities, parents before children: a
 			// child's local transform is derived from its parent's world transform, which must already be
-			// this step's.
+			// this step's. A sleeping body has nothing to write unless something above its entity moved, which shows once
+			// the bodies up there are written.
 			std::vector<std::pair<uint32_t, Entity>> movedBodies;
 			for (auto [handle, rigidBody, record] : bodyView.each())
 			{
+				if (record.Settings.Type != RigidBodyType::Dynamic)
+					continue;
 				Entity entity(handle, impl.ScenePtr);
-				if (record.Settings.Type == RigidBodyType::Dynamic)
-					movedBodies.emplace_back(impl.ScenePtr->GetDepth(entity), entity);
+				record.Stepping |= idle.IsActive(record.ID);
+				if (const uint32_t depth = impl.ScenePtr->GetDepth(entity); record.Stepping || depth > 0)
+					movedBodies.emplace_back(depth, entity);
 			}
 			std::ranges::stable_sort(movedBodies, {}, &std::pair<uint32_t, Entity>::first);
 			for (auto& [depth, entity] : movedBodies)
 			{
 				Impl::BodyRecord& record = entity.GetComponent<Impl::BodyRecord>();
+				if (!record.Stepping && impl.ScenePtr->GetWorldTransformVersion(entity) == record.SyncedVersion)
+					continue;
 
 				JPH::RVec3 joltPosition;
 				JPH::Quat joltRotation;
@@ -879,6 +910,7 @@ namespace Suevite {
 				record.Degenerate = false;
 				record.LastPosition = position;
 				record.LastRotation = rotation;
+				record.SyncedVersion = impl.ScenePtr->GetWorldTransformVersion(entity);
 			}
 
 			impl.CheckBrokenJoints(fixedStep);
