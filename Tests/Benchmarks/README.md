@@ -135,3 +135,16 @@ On an Apple M4 Max (16 CPU cores, 128 GiB), Release, before session 34's optimiz
 A sampling profile of the GPU run (1 ms, main thread) divides its 40 ms frame, the profiler's own cost included:
 world transforms 6.2 ms, frustum tests 5.4 ms (60 local shadow maps each test every mesh), recording draws about 9 ms, most
 of it validation, texture lookups 2.8 ms, waiting for the GPU 7.4 ms, and physics 2.9 ms although nearly every body sleeps.
+
+### After session 34's optimizations
+
+Cached world transforms, physics that skips what stands still, linear destruction, one texture lookup per frame and shadow
+casters ruled out by their light's volume. Measured alternately with the runs above, on the same machine:
+
+| Mode | Mean frame (ms) | p95 (ms) | Update (ms) | Render on the CPU (ms) | Destroying 10,000 bodies (ms) |
+|---|---:|---:|---:|---:|---:|
+| CPU | 1.66 | 2.01 | 1.66 | | 11 |
+| GPU, validation on | 28.8 | 29.9 | 2.34 | 17.3 | |
+
+The crowd's times did not change. The picture is the same but for 20 pixels off by one step of 255: a world transform is now
+its parent's times its own, which rounds differently below the second level.
