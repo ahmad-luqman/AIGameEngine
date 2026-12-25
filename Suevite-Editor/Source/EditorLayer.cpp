@@ -1354,6 +1354,8 @@ namespace Suevite {
 	void EditorLayer::DrawEditorOverlays()
 	{
 		Scene& scene = *m_Session.GetScene();
+		// The helpers stand where the picture shows their entities, not where physics has them.
+		const Scene::ShownPoses shown(scene);
 		const auto options = m_ViewportSettings.Options();
 		if (options.Grid)
 		{

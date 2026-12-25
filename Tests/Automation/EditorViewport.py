@@ -23,6 +23,7 @@ from EditorThumbnails import EXPECTED_ERRORS, check_thumbnails
 from EditorUI import check_ui
 from EditorAnimationAuthoring import check_animation_authoring
 from EditorFirstLaunch import check_first_launch
+from EditorInterpolation import check_interpolation
 from EditorRagdolls import check_ragdolls
 from PrefabEditing import check_nesting, check_prefabs
 
@@ -325,6 +326,7 @@ def main():
                     check_ui(call, require, output)
                     check_animation_authoring(call, require, output)
                     check_ragdolls(call, require, output)
+                    check_interpolation(call, require, output)
                     check_prefabs(call, require, output)
                     check_nesting(call, require, editor=True)
                     errors = call("log.get", {"errorsOnly": True})
