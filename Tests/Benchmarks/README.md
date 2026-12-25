@@ -146,5 +146,10 @@ casters ruled out by their light's volume. Measured alternately with the runs ab
 | CPU | 1.66 | 2.01 | 1.66 | | 11 |
 | GPU, validation on | 28.8 | 29.9 | 2.34 | 17.3 | |
 
+The CI budgets come from two runs of each hosted runner after these changes (PRs #108 and #109): updates took 3.2–5.3 ms
+(p95 at most 7.5), the crates 16–41 ms, and on lavapipe a frame took about 4,040 ms, 47–50 of them `renderMs`. They leave
+about three times that. The crates' budget would have failed the old quadratic code, which took 120–224 ms there. The whole
+frame on lavapipe is almost all software drawing and repeats within 2%, so its budget only catches a much heavier picture.
+
 The crowd's times did not change. The picture is the same but for 20 pixels off by one step of 255: a world transform is now
 its parent's times its own, which rounds differently below the second level.

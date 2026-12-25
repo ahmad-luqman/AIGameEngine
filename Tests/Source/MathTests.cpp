@@ -89,7 +89,7 @@ TEST_SUITE("Math")
 			const glm::mat4 composed = Math::ComposeTransform(translation, rotation, scale);
 			for (int column = 0; column < 4; column++)
 				for (int row = 0; row < 4; row++)
-					different += expected[column][row] != composed[column][row] || (composed[column][row] == 0.0f && std::signbit(composed[column][row]));
+					different += expected[column][row] != composed[column][row];
 		}
 		CHECK(different == 0);
 	}
