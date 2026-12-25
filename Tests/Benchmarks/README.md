@@ -112,8 +112,9 @@ python3 -B Tests/Benchmarks/Run.py --workload world --binary build-release/bin/S
 python3 -B Tests/Benchmarks/Run.py --workload world --binary build-release/bin/SueviteBenchmark --mode gpu --output build-release/Tests/Benchmark-gpu_world.json
 ```
 
-Both modes discard 120 frames, in which the crates settle. CPU mode measures 180 updates, then spawns 10,000 bodies, crates on a slab, and
-times destroying them in one go (`debrisDestroyMs`). GPU mode draws the last 10 discarded frames and measures 40.
+Both modes discard 120 frames, in which the crates settle. CPU mode measures 180 updates, then spawns 10,000 bodies, crates
+on a slab that each touches, and times destroying them in one go (`debrisDestroyMs`). GPU mode draws the last 10 discarded
+frames and measures 40.
 Reports split a frame: `updateMs` is `Scene::OnUpdate` and `renderMs` is `SceneRenderer::Render`, the CPU's work of
 culling, batching and recording, which a software GPU does not slow down. `Thresholds.json` can hold each part to a budget
 of its own (`world-cpu`, `world-gpu`), so a regression there fails even while drawing dominates the frame. ctest runs them
@@ -124,12 +125,12 @@ the frustum may round either way between compilers. Entities, components and lig
 
 ### Recorded baseline
 
-On an Apple M4 Max (16 CPU cores, 128 GiB), Release, before session 34's optimizations, from `6037d696`:
+On an Apple M4 Max (16 CPU cores, 128 GiB), Release, before session 34's optimizations, from `b103a060`:
 
 | Mode | Mean frame (ms) | p95 (ms) | Update (ms) | Render on the CPU (ms) | Destroying 10,000 bodies (ms) | Raw report |
 |---|---:|---:|---:|---:|---:|---|
-| CPU | 2.67 | 2.91 | 2.67 | | 92 | [world-macos-arm64-cpu.json](Baselines/world-macos-arm64-cpu.json) |
-| GPU, validation on | 34.6 | 36.3 | 2.92 | 23.0 | | [world-macos-arm64-gpu.json](Baselines/world-macos-arm64-gpu.json) |
+| CPU | 3.11 | 3.77 | 3.11 | | 105 | [world-macos-arm64-cpu.json](Baselines/world-macos-arm64-cpu.json) |
+| GPU, validation on | 38.4 | 40.3 | 3.53 | 25.7 | | [world-macos-arm64-gpu.json](Baselines/world-macos-arm64-gpu.json) |
 
 A sampling profile of the GPU run (1 ms, main thread) divides its 40 ms frame, the profiler's own cost included:
 world transforms 6.2 ms, frustum tests 5.4 ms (60 local shadow maps each test every mesh), recording draws about 9 ms, most
