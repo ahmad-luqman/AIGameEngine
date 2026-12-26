@@ -44,6 +44,22 @@ with tempfile.TemporaryDirectory(prefix="SueviteAssetPipeline-") as temp:
     require(held[2]["reloaded"] == [compression["output"]], "held texture was not reloaded: " + json.dumps(held[2]))
     require(held[3][0]["status"] == "ready" and held[4]["assets"]["bytes"] < held[1]["assets"]["bytes"], "recompressed 32x32 texture was not served: " + json.dumps(held))
     command("asset.compress_texture", compression)
+    # Scene.Load (SceneSwitchA's manager goes to B and back) releases what the scene does not use, a second later; what a
+    # component names stays, with what that needs.
+    material, texture, unused = "Assets/Materials/Checker.bmaterial", "Assets/Textures/Checker.png", "Assets/Textures/UIPanel.png"
+    keys = [material, texture, unused]
+    switched = batch_results([
+        {"command": "scene.open", "params": {"path": "Assets/Scenes/SceneSwitchA.bscene"}},
+        {"command": "play.start"},
+        {"command": "component.set", "params": {"entity": "SwitchManager", "component": "Material", "data": {"Material": material}}},
+        {"command": "asset.preload", "params": {"paths": keys, "wait": True}},
+        {"command": "play.step", "params": {"frames": 80, "assertNoErrors": True}},
+        {"command": "asset.preload", "params": {"paths": keys}},
+        {"command": "play.stop"},
+    ])
+    require(all(item["status"] == "ready" for item in switched[3]), "scene switch assets did not load: " + json.dumps(switched[3]))
+    kept = {item["path"] for item in switched[5] if item["status"] == "ready"}
+    require(kept == {item["path"] for item in switched[3]} - {unused}, "Scene.Load kept or released the wrong assets: " + json.dumps(switched[5]))
     # A new output next to an orphaned .meta adopts its UUID, and says so.
     command("asset.id", {"path": compression["output"]})
     orphan_meta = (project / (compression["output"] + ".meta")).read_text()

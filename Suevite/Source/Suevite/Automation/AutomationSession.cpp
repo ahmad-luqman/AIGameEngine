@@ -556,7 +556,8 @@ namespace Suevite {
 			if (m_PrefabEditing && m_PrefabEditing->WaitingScene)
 				m_PrefabEditing->WaitingScene->CollectAssetKeys(outKeys);
 			for (const Ref<Scene>& client : m_NetworkClients)
-				client->CollectAssetKeys(outKeys);
+				if (client) // Null once it ended.
+					client->CollectAssetKeys(outKeys);
 		});
 		m_Scene->SetNetworkTransports(ScriptsUseUdp ? EnetTransport::CreateFactory() : GetSimulatedNetwork().CreateFactory());
 		// Before the systems start, so errors of the first OnCreate calls are reported too, after the play event.

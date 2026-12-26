@@ -135,7 +135,7 @@
 	{ "id": "events-gone", "command": "events.poll", "params": { "subscription": 1 }, "expectError": "no event subscription 1" },
 	{ "id": "switch-open", "command": "scene.open", "params": { "path": "Assets/Scenes/SceneSwitchA.bscene" } },
 	{ "id": "switch-play", "command": "play.start" },
-	{ "id": "switch-run", "command": "play.step", "params": { "frames": 10, "assertNoErrors": true } },
+	{ "id": "switch-run", "command": "play.step", "params": { "frames": 80, "assertNoErrors": true } },
 	{ "id": "switch-report", "command": "lua.exec", "params": { "code": "SceneSwitchTest.Report()" } },
 	{ "id": "switch-stop", "command": "play.stop" },
 	{ "id": "storage-play", "command": "play.start" },
