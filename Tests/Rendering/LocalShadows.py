@@ -333,7 +333,7 @@ def main():
             check(budget_log.count('local shadow budget 64 exceeded') == 1, 'atlas overflow must warn once per episode')
             budget['Entities'] = budget['Entities'][:3]
             for i in range(258):
-                budget['Entities'].append({'ID': 100 + i, 'Components': {'PointLight': {'Intensity': 0, 'CastShadows': True}}})
+                budget['Entities'].append({'ID': 100 + i, 'Components': {'PointLight': {'Color': [0.001, 0.001, 0.001], 'CastShadows': False}}})
             render('Light_overflow', budget, 0, 1)
             budget_log = (args.output / 'Light_overflow.log').read_text()
             check('lightsSkipped=2' in budget_log, 'light overflow skipped count incorrect')

@@ -132,6 +132,14 @@ indices are never read. Resources allocate during renderer initialization; creat
 stage and fail initialization. The compute pass reads the record prefix and writes only the list suffix; nvrhi tracks compute-write
 to fragment-read transitions.
 
+Past the budget the renderer chooses (`SelectLights`, headless). Lights that reach nothing in view are left out first, by
+their range sphere or, for a spot, a sphere around its cone; `render.stats` counts them as `lightsCulled`, and leaving them out
+changes nothing in the picture. If those in view still do not fit, the most important ones stay: intensity, by the falloff
+summed over the light's range, by how large that area appears at its distance. The rest are `lightsSkipped`, with one warning per
+overflow episode. Kept lights stay in scene order, so accumulation order does not change with the ranking, and a scene within
+the budget skips the choice altogether. Lights are chosen again for every view and frame, without a fade: two lights close to
+the cut can trade places as the camera moves. Additional directional lights take their places before local lights do.
+
 Clustering is automatic and adds no serialized settings. Dense overlapping lights can cause a cell to visit all 256 lights; conservative spot spheres trade extra candidates for reliable coverage. The fixed grid avoids
 per-pixel iteration over lights in unrelated cells, but cannot guarantee faster rendering for every
 scene. The **Clusters** GPU timing appears alongside **Lighting** in the statistics and runtime

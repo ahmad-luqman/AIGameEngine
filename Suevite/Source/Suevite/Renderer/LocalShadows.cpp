@@ -1,5 +1,6 @@
 #include "Suevite/Renderer/LocalShadows.h"
 
+#include "Suevite/Renderer/LightSelection.h"
 #include "Suevite/Renderer/RenderMath.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -72,18 +73,9 @@ namespace Suevite {
 			float boundsRadius = request.Range;
 			if (request.Type == LocalShadowType::Spot)
 			{
-				const float angle = glm::radians(request.OuterAngle);
-				// Up to 45 degrees the sphere touches the apex and rim. Wider cones are bounded by
-				// the rim's sphere, which already contains the apex; using the narrow formula wastes tiles.
-				float centerDistance;
-				if (request.OuterAngle <= 45.0f)
-					centerDistance = boundsRadius = request.Range / (2.0f * std::cos(angle));
-				else
-				{
-					centerDistance = request.Range * std::cos(angle);
-					boundsRadius = request.Range * std::sin(angle);
-				}
-				center += direction * centerDistance;
+				const LightBounds bounds = ComputeSpotLightBounds(request.Position, direction, request.Range, glm::radians(request.OuterAngle));
+				center = bounds.Center;
+				boundsRadius = bounds.Radius;
 			}
 			bool visible = true;
 			for (const auto& plane : frustum.Planes)
