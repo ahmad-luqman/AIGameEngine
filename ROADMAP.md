@@ -113,7 +113,6 @@ frame and growing linearly. Fix that before adding rendering features.
 
 - **Interpolated ragdolls and platforms — S.** `InterpolatePhysics` shows an active ragdoll at its last step, and a
   kinematic platform where its script put it, up to a step ahead of the interpolated character standing on it.
-- **Releasing assets — S.** `Scene.Load` should release what the next scene does not use (`AssetManager` keeps all of it).
 - **Occlusion culling — L.** GPU two-phase culling against a hierarchical depth buffer, or CPU culling against baked
   occluders; pick after the benchmark shows where the cost is.
 

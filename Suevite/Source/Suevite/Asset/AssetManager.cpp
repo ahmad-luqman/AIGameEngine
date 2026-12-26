@@ -48,7 +48,11 @@ namespace Suevite {
 			std::function<void()> Work;
 			// Other paths reported during import; dependencies are unknown until the load finishes.
 			std::unordered_set<std::string> Changed;
+			// The mark of the last request (AssetManager::MarkRequests).
+			uint64_t Requested = 0;
 		};
+
+		uint64_t s_RequestMark = 0;
 
 		std::unordered_map<std::string, CacheEntry<MeshSource>> s_Meshes;
 		std::unordered_map<std::string, CacheEntry<TextureSource>> s_Textures;
@@ -135,7 +139,10 @@ namespace Suevite {
 			if (key.empty())
 				return nullptr;
 			if (auto it = s_Materials.find(key); it != s_Materials.end())
+			{
+				it->second.Requested = s_RequestMark;
 				return it->second.Asset;
+			}
 			CacheEntry<const MaterialData> entry;
 			if (AssetRegistry::IsUnresolvedKey(key))
 				entry.Error = Project::GetActive()->GetAssets().DescribeUnresolved(key);
@@ -159,6 +166,7 @@ namespace Suevite {
 			}
 			if (!entry.Asset)
 				SV_CORE_ERROR("Material '{}': {}", key, entry.Error);
+			entry.Requested = s_RequestMark;
 			return s_Materials.emplace(key, std::move(entry)).first->second.Asset;
 		}
 
@@ -187,8 +195,12 @@ namespace Suevite {
 			if (key.empty())
 				return nullptr;
 			if (auto it = cache.find(key); it != cache.end())
+			{
+				it->second.Requested = s_RequestMark;
 				return it->second.Asset;
+			}
 			CacheEntry<const T> entry;
+			entry.Requested = s_RequestMark;
 			entry.Asset = LoadJsonAsset<T>(key, kind, entry.Error);
 			if (!entry.Asset)
 				SV_CORE_ERROR("Animation {} '{}': {}", kind, key, entry.Error);
@@ -390,6 +402,7 @@ namespace Suevite {
 			return nullptr;
 		auto [it, inserted] = s_Meshes.try_emplace(key);
 		auto& entry = it->second;
+		entry.Requested = s_RequestMark;
 		if (inserted)
 		{
 			const auto path = Project::ResolvePath(key);
@@ -437,7 +450,10 @@ namespace Suevite {
 		if (key.empty())
 			return nullptr;
 		if (auto existing = s_Textures.find(key); existing != s_Textures.end())
+		{
+			existing->second.Requested = s_RequestMark;
 			return existing->second.Asset;
+		}
 		Ref<MeshSource> mesh;
 		Ref<const LoadResult<MeshSource>> parentResult;
 		JobHandle parentJob;
@@ -455,6 +471,7 @@ namespace Suevite {
 		}
 		auto [it, inserted] = s_Textures.try_emplace(key);
 		auto& entry = it->second;
+		entry.Requested = s_RequestMark;
 		if (inserted)
 		{
 			const auto path = Project::ResolvePath(key);
@@ -643,6 +660,66 @@ namespace Suevite {
 		s_Meshes.clear();
 		s_Textures.clear();
 		s_Materials.clear();
+	}
+
+	uint64_t AssetManager::MarkRequests()
+	{
+		return ++s_RequestMark;
+	}
+
+	std::vector<std::string> AssetManager::ReleaseUnused(std::unordered_set<std::string> used, uint64_t mark)
+	{
+		CheckProject();
+		const auto isUsed = [&](const auto& item) { return item.second.Pending || item.second.Requested >= mark || used.contains(item.first); };
+		// From what needs others to what is needed: materials name textures and models, embedded images name models, and models
+		// name textures. A model's own images count through the model, whichever of them is in use.
+		std::vector<std::string> needed;
+		for (const auto& item : s_Materials)
+		{
+			if (!isUsed(item))
+				continue;
+			needed.push_back(item.first);
+			if (item.second.Asset)
+				for (std::string& texture : MaterialAsset::GetTextures(*item.second.Asset))
+					needed.push_back(std::move(texture));
+		}
+		used.insert(needed.begin(), needed.end());
+		for (const auto& item : s_Textures)
+			if (isUsed(item))
+				needed.push_back(item.first);
+		needed.insert(needed.end(), used.begin(), used.end());
+		for (const std::string& key : needed)
+			used.insert(GetSourceFile(key));
+		needed.clear();
+		for (const auto& item : s_Meshes)
+		{
+			if (!isUsed(item))
+				continue;
+			needed.push_back(item.first);
+			if (item.second.Asset)
+				for (const MaterialData& material : item.second.Asset->Materials)
+					for (std::string& texture : MaterialAsset::GetTextures(material))
+						needed.push_back(std::move(texture));
+		}
+		used.insert(needed.begin(), needed.end());
+
+		std::vector<std::string> released;
+		const auto release = [&](auto& cache) {
+			std::erase_if(cache, [&](const auto& item) {
+				if (isUsed(item) || used.contains(GetSourceFile(item.first)) || Primitives::IsBuiltinKey(item.first))
+					return false;
+				released.push_back(item.first);
+				return true;
+			});
+		};
+		release(s_Meshes);
+		release(s_Textures);
+		release(s_Graphs);
+		release(s_Masks);
+		release(s_JointMaps);
+		release(s_Materials);
+		std::sort(released.begin(), released.end());
+		return released;
 	}
 
 	std::vector<std::string> AssetManager::GetLoadedKeys()

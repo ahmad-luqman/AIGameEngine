@@ -711,7 +711,8 @@ function Scene.GetPrimaryCamera() end
 ---@return integer
 function Scene.GetEntityCount() end
 
----Replaces the playing scene with a project-relative .bscene at the end of the frame.
+---Replaces the playing scene with a project-relative .bscene at the end of the frame. Assets that only the old scene used
+---leave memory about a second later.
 ---@param path string
 function Scene.Load(path) end
 

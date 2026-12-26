@@ -44,6 +44,8 @@ In development.
 - **Meshes and textures share GPU memory** instead of taking a driver allocation each, which some drivers limit to 4,096.
 - **A GPU memory budget:** past it, meshes and textures not used lately are removed and uploaded again when needed. It follows
   the driver; the graphics setting `GpuMemoryBudget` sets it in MiB. `memory.stats` reports use, budget and evictions.
+- **`Scene.Load` frees memory:** assets that only the previous scene used are released about a second after the switch. Before,
+  everything a game had loaded stayed until it closed.
 - **An agent benchmark** in [Benchmarks/Agents](Benchmarks/Agents/README.md): an agent builds the same six games in Suevite and
   Godot, and a program plays and scores them. It has no results yet.
 - The repository moved to [github.com/ahmad-luqman/Suevite](https://github.com/ahmad-luqman/Suevite). Links to the old

@@ -22,6 +22,7 @@
 #include <limits>
 #include <map>
 #include <set>
+#include <unordered_set>
 
 using namespace Suevite;
 
@@ -1474,6 +1475,49 @@ TEST_SUITE("Scene loading")
 		scene->OnRuntimeStop();
 		// Persistence lasts one play session.
 		CHECK_FALSE(scene->IsPersistent(manager));
+	}
+
+	TEST_CASE("Every component's asset fields are gathered, in lists too")
+	{
+		size_t checked = 0;
+		for (const ComponentInfo& info : ComponentRegistry::GetAll())
+		{
+			CAPTURE(info.Name);
+			CHECK((info.CollectAssets != nullptr) == (!info.AssetFields.empty() && info.Name != "Prefab"));
+			if (!info.CollectAssets)
+				continue;
+			nlohmann::json data = nlohmann::json::object();
+			for (const std::string& field : info.AssetFields)
+				if (field.find('[') == std::string::npos)
+					data[field] = "Assets/" + field + (info.Name == "Material" && field == "Material" ? ".bmaterial" : ".file");
+			if (info.Name == "Animator")
+			{
+				data["StateMachine"] = "Assets/Graph.banimgraph";
+				data["ClipLibraries"] = { { { "Mesh", "Assets/Library.glb" } } };
+				data["Layers"] = { { { "Name", "Upper" }, { "MaskAsset", "Assets/Upper.banimmask" } } };
+			}
+			if (info.Name == "PropertyAnimation")
+				data["Tracks"] = { { { "Component", "Mesh" }, { "Field", "Mesh" }, { "Keys", { { { "Time", 0 }, { "Asset", "Assets/First.glb" } }, { { "Time", 1 }, { "Asset", "Assets/Second.glb" } } } } } };
+			Scene scene;
+			Entity entity = scene.CreateEntity("Entity");
+			std::string error;
+			REQUIRE_MESSAGE(info.Deserialize(entity, data, error), error);
+			const nlohmann::json serialized = info.Serialize(entity);
+			std::unordered_set<std::string> expected;
+			for (const std::string& field : info.AssetFields)
+				ForEachFieldValue(serialized, field, [&](const nlohmann::json& value, const std::string&) {
+					if (const auto text = value.get<std::string>(); !text.empty())
+						expected.insert(text);
+				});
+			REQUIRE_FALSE(expected.empty());
+			std::unordered_set<std::string> collected;
+			info.CollectAssets(entity, collected);
+			CHECK(collected == expected);
+			// Reading changed nothing.
+			CHECK(info.Serialize(entity) == serialized);
+			checked++;
+		}
+		CHECK(checked >= 8);
 	}
 
 	TEST_CASE("Scene.Load rejects bad paths and invalid files without touching the playing scene")

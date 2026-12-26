@@ -665,6 +665,80 @@ TEST_SUITE("Assets")
 		AssetManager::Clear();
 	}
 
+	TEST_CASE("ReleaseUnused keeps what is used, requested since the mark, or needed by something kept")
+	{
+		SueviteTest::TempProject project("ReleaseUnused");
+		const std::string redPng = MakePng(0xFF0000FF);
+		project.WriteFile("Assets/Models/normal.png", MakePng(0x0000FFFF));
+		project.WriteFile("Assets/Models/Quad.gltf", MakeGltfJson(EmbeddedBufferJson(MakeQuadBuffer()), { { { "uri", "data:image/png;base64," + SueviteTest::Base64(redPng.data(), redPng.size()) } }, { { "uri", "normal.png" } } }).dump());
+		project.WriteFile("Assets/Wall.png", MakePng(0xFFFFFFFF));
+		project.WriteFile("Assets/Sky.png", MakePng(0xFFFFFFFF));
+		project.WriteFile("Assets/Wall.bmaterial", R"({"Version":1,"AlbedoMap":"Assets/Wall.png"})");
+		const std::string model = "Assets/Models/Quad.gltf";
+		const std::vector<std::string> all{ model, model + "#image/0", model + "#material/0", "Assets/Models/normal.png", "Assets/Sky.png", "Assets/Wall.bmaterial", "Assets/Wall.png", "builtin://Cube" };
+		const auto loadAll = [&] {
+			AssetManager::Clear();
+			REQUIRE(AssetManager::GetMesh(model));
+			REQUIRE(AssetManager::GetTexture(model + "#image/0"));
+			REQUIRE(AssetManager::GetMaterial(model + "#material/0"));
+			REQUIRE(AssetManager::GetTexture("Assets/Models/normal.png"));
+			REQUIRE(AssetManager::GetTexture("Assets/Wall.png"));
+			REQUIRE(AssetManager::GetTexture("Assets/Sky.png"));
+			REQUIRE(AssetManager::GetMaterial("Assets/Wall.bmaterial"));
+			REQUIRE(AssetManager::GetMesh("builtin://Cube"));
+			REQUIRE(AssetManager::GetLoadedKeys() == all);
+			return AssetManager::MarkRequests();
+		};
+		const std::vector<std::string> modelKeys{ model, model + "#image/0", model + "#material/0", "Assets/Models/normal.png" };
+		const auto left = [](std::vector<std::string> keys) {
+			keys.emplace_back("builtin://Cube");
+			std::sort(keys.begin(), keys.end());
+			return keys;
+		};
+
+		// Nothing is used: all but the built-in mesh goes.
+		uint64_t mark = loadAll();
+		CHECK(AssetManager::ReleaseUnused({}, mark).size() == all.size() - 1);
+		CHECK(AssetManager::GetLoadedKeys() == left({}));
+
+		// A material keeps its texture; a model its images, materials and external textures.
+		mark = loadAll();
+		AssetManager::ReleaseUnused({ "Assets/Wall.bmaterial" }, mark);
+		CHECK(AssetManager::GetLoadedKeys() == left({ "Assets/Wall.bmaterial", "Assets/Wall.png" }));
+		mark = loadAll();
+		CHECK(AssetManager::ReleaseUnused({ model }, mark) == std::vector<std::string>{ "Assets/Sky.png", "Assets/Wall.bmaterial", "Assets/Wall.png" });
+		CHECK(AssetManager::GetLoadedKeys() == left(modelKeys));
+		// One material or image of a model keeps the model.
+		for (const char* part : { "#material/0", "#image/0" })
+		{
+			mark = loadAll();
+			AssetManager::ReleaseUnused({ model + part }, mark);
+			CHECK(AssetManager::GetLoadedKeys() == left(modelKeys));
+		}
+
+		// Requested since the mark, by either kind of call.
+		mark = loadAll();
+		AssetManager::GetTexture("Assets/Sky.png");
+		AssetManager::RequestMaterial("Assets/Wall.bmaterial");
+		AssetManager::ReleaseUnused({}, mark);
+		CHECK(AssetManager::GetLoadedKeys() == left({ "Assets/Sky.png", "Assets/Wall.bmaterial", "Assets/Wall.png" }));
+		// The next mark forgets it.
+		AssetManager::ReleaseUnused({}, AssetManager::MarkRequests());
+		CHECK(AssetManager::GetLoadedKeys() == left({}));
+
+		// A load in progress stays, whoever wanted it.
+		AssetManager::RequestTexture("Assets/Sky.png");
+		CHECK(AssetManager::ReleaseUnused({}, AssetManager::MarkRequests()).empty());
+		CHECK(AssetManager::GetTexture("Assets/Sky.png"));
+
+		// Whoever holds the asset keeps it; the next request loads it again.
+		const Ref<TextureSource> held = AssetManager::GetTexture("Assets/Sky.png");
+		AssetManager::ReleaseUnused({}, AssetManager::MarkRequests());
+		CHECK(held->Width > 0);
+		CHECK(AssetManager::GetTexture("Assets/Sky.png") != held);
+		AssetManager::Clear();
+	}
+
 	TEST_CASE("Asset failures are reported and cached until reloaded")
 	{
 		SueviteTest::TempProject project("AssetFailures");
