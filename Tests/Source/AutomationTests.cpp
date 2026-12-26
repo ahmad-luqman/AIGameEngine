@@ -769,6 +769,26 @@ TEST_SUITE("Automation")
 		step(70);
 		CHECK(keys() == std::vector<std::string>{ "Assets/Edit.png" });
 
+		// An in-process network client that ended leaves an empty slot, and one still there keeps what it shows.
+		Run(registry, session, "net.host");
+		Run(registry, session, "net.connect");
+		Run(registry, session, "net.connect");
+		step(10);
+		Run(registry, session, "net.disconnect", { { "client", 1 } });
+		Run(registry, session, "net.disconnect");
+		step(10);
+		const Ref<Scene> client = session.GetNetworkClient(2);
+		REQUIRE(client);
+		client->CreateEntity("Image").AddComponent<UIImageComponent>().Texture = "Assets/Named.png";
+		show({ "Named", "OnlyB" });
+		load("C");
+		step(80);
+		CHECK(keys() == std::vector<std::string>{ "Assets/Edit.png", "Assets/Named.png" });
+		Run(registry, session, "play.stop");
+		Run(registry, session, "play.start");
+		AssetManager::Clear();
+		show({ "Edit" });
+
 		// Stopping before the second is up releases nothing, then or in the next play.
 		show({ "Named" });
 		load("B");
