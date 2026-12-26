@@ -172,6 +172,9 @@ In the world 28 occluders with 16,378 triangles hide 15,862 of 16,117 meshes, 12
 draws instead of 982, and 717 shadow draws instead of 4,048. Nothing can hide in the crowd, which shows what the test costs an
 open scene. Both pictures are the same to the pixel.
 
+On CI's software GPU (lavapipe) a frame went from 2,866 ms (`main` at `a239862b`) to 797, and `renderMs` from 38.7 to 15.0. The
+`world-gpu` budgets leave about three times the new values, so the frame without culling fails the first of them.
+
 The technique follows from the profile: gathering and recording took most of the frame on the CPU, and most draws were shadow
 draws. Culling on the GPU would have left the recording, and would know what is hidden only after lights and their shadow
 maps were chosen.
