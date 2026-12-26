@@ -551,6 +551,13 @@ namespace Suevite {
 		m_EditScene->ResetParticlePreview();
 		m_EditScene->ResetAnimationPreview();
 		m_Scene = Scene::Copy(m_EditScene);
+		m_Scene->SetAssetKeeper([this](std::unordered_set<std::string>& outKeys) {
+			m_EditScene->CollectAssetKeys(outKeys);
+			if (m_PrefabEditing && m_PrefabEditing->WaitingScene)
+				m_PrefabEditing->WaitingScene->CollectAssetKeys(outKeys);
+			for (const Ref<Scene>& client : m_NetworkClients)
+				client->CollectAssetKeys(outKeys);
+		});
 		m_Scene->SetNetworkTransports(ScriptsUseUdp ? EnetTransport::CreateFactory() : GetSimulatedNetwork().CreateFactory());
 		// Before the systems start, so errors of the first OnCreate calls are reported too, after the play event.
 		m_Scene->SetEventListener(m_SceneEvents.get());

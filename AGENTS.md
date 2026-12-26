@@ -390,6 +390,11 @@ Other directories: `Docs/` (scripting API, rendering guide, generated command/co
   large sets of due poses run as disjoint playback jobs joined before physics. `LODDistance`/`LODInterval`
   opt into pose throttling from the primary camera while gameplay clocks and late solvers run at full rate.
   Per-update model/graph resolution and per-render static-mesh resolution do not retain caches across calls.
+- **Releasing assets.** `Scene.Load` of another scene starts an `AssetManager::MarkRequests` mark, and `AssetReleaseDelay` later
+  `AssetManager::ReleaseUnused` drops what neither the scene's components name (`ComponentInfo::CollectAssets`: the field lists
+  again, with a `FieldReader` that only gathers) nor anyone requested since. So a system that uses an asset no component names
+  must request it by key each frame or hold its `Ref`, and a host with other live scenes adds theirs through
+  `Scene::SetAssetKeeper` (the session: the edit scene, a scene waiting for prefab editing, network clients).
 - **GPU memory.** `GpuMemory` (one per `GraphicsDevice`, `GetMemory`) places the meshes and textures `RenderResources` uploads in
   shared nvrhi heaps through virtual resources (textures and buffers apart, `Core/RangeAllocator`). It holds a reference to each
   resource, and `Collect`, which `Present` calls after nvrhi's garbage collection, frees a range once that is the only one left,

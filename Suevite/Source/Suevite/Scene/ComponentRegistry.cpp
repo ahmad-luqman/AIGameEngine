@@ -41,7 +41,8 @@ namespace Suevite {
 		using json = nlohmann::json;
 
 		// Reads named fields from a JSON object into a component, tracking which keys were used so that
-		// unknown keys can be reported. In collect mode it only records field names.
+		// unknown keys can be reported. In collect mode it only records field names, and given `assets` (and no data) it only
+		// gathers the values of the asset fields.
 		class FieldReader
 		{
 		public:
@@ -49,6 +50,10 @@ namespace Suevite {
 			explicit FieldReader(const json* data, std::string prefix = {})
 				: m_Data(data)
 				, m_Prefix(std::move(prefix))
+			{
+			}
+			explicit FieldReader(std::unordered_set<std::string>& assets)
+				: m_Assets(&assets)
 			{
 			}
 
@@ -72,6 +77,8 @@ namespace Suevite {
 			// Asset readers accept both legacy paths and persistent UUID/path references, on every data path.
 			void AssetField(const char* name, std::string& value)
 			{
+				if (m_Assets && !value.empty())
+					m_Assets->insert(value);
 				Describe(name, { ComponentFieldKind::String });
 				if (IsCollecting())
 					m_AssetFields.emplace_back(name);
@@ -197,7 +204,7 @@ namespace Suevite {
 
 		private:
 			// Collect mode (no data) records what tools need about each field; reads skip that bookkeeping.
-			bool IsCollecting() const { return m_Data == nullptr; }
+			bool IsCollecting() const { return m_Data == nullptr && m_Assets == nullptr; }
 
 			std::string Qualify(const char* name) const { return m_Prefix + name; }
 
@@ -343,6 +350,7 @@ namespace Suevite {
 
 		private:
 			const json* m_Data = nullptr;
+			std::unordered_set<std::string>* m_Assets = nullptr;
 			std::string m_Prefix;
 			std::unordered_set<std::string> m_Consumed;
 			std::vector<std::string> m_FieldNames;
@@ -421,6 +429,12 @@ namespace Suevite {
 		template<typename E>
 		void FieldReader::ListField(const char* name, std::vector<E>& value, uint32_t maxCount)
 		{
+			if (m_Assets)
+			{
+				for (E& element : value)
+					Fields(*this, element);
+				return;
+			}
 			const std::shared_ptr<const ComponentObjectSchema> schema = SchemaOf<E>();
 			Describe(name, ComponentFieldType::List(maxCount, schema));
 			// Element asset and entity fields are declared as "List[].Field" (see ForEachFieldValue).
@@ -2358,6 +2372,16 @@ namespace Suevite {
 					entity.RemoveComponent<T>();
 			};
 			info.Serialize = [](Entity entity) { return Write(entity.GetComponent<T>()); };
+			if constexpr (!std::is_same_v<T, PrefabComponent>)
+			{
+				if (!info.AssetFields.empty())
+					info.CollectAssets = [](Entity entity, std::unordered_set<std::string>& outKeys) {
+						// A copy: field lists take what they may write.
+						T value = entity.GetComponent<T>();
+						FieldReader reader(outKeys);
+						Fields(reader, value);
+					};
+			}
 			info.Deserialize = [fields = info.Fields](Entity entity, const json& data, std::string& outError) {
 				if (!data.is_object())
 				{

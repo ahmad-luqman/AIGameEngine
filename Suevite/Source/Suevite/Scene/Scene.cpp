@@ -2,6 +2,7 @@
 
 #include "Suevite/Animation/AnimationSystem.h"
 #include "Suevite/Animation/PropertyAnimation.h"
+#include "Suevite/Asset/AssetManager.h"
 #include "Suevite/Audio/AudioSystem.h"
 #include "Suevite/Core/Assert.h"
 #include "Suevite/Core/FileSystem.h"
@@ -797,6 +798,7 @@ namespace Suevite {
 		// Peers learn first, before scripts and systems wind down.
 		m_PendingNetworkStart.reset();
 		m_PendingNetworkStop = false;
+		m_AssetRelease.reset();
 		m_NetworkSystem.reset();
 		// OnDestroy callbacks may destroy entities; apply those once every system is shut down.
 		m_DeferDestruction++;
@@ -947,8 +949,41 @@ namespace Suevite {
 		m_Time += ts.GetSeconds();
 		m_FrameCount++;
 
+		if (m_AssetRelease)
+		{
+			m_AssetRelease->Remaining -= unscaled.GetSeconds();
+			if (m_AssetRelease->Remaining <= 0.0f)
+			{
+				const uint64_t mark = m_AssetRelease->Mark;
+				m_AssetRelease.reset();
+				ReleaseUnusedAssets(mark);
+			}
+		}
 		if (m_State == SceneState::Play && m_PendingLoad)
 			ApplyPendingLoad();
+	}
+
+	void Scene::CollectAssetKeys(std::unordered_set<std::string>& outKeys)
+	{
+		for (const ComponentInfo& info : ComponentRegistry::GetAll())
+		{
+			if (!info.CollectAssets)
+				continue;
+			for (const auto& [uuid, handle] : m_EntityMap)
+				if (const Entity entity(handle, this); info.Has(entity))
+					info.CollectAssets(entity, outKeys);
+		}
+	}
+
+	void Scene::ReleaseUnusedAssets(uint64_t mark)
+	{
+		std::unordered_set<std::string> used;
+		CollectAssetKeys(used);
+		if (m_AssetKeeper)
+			m_AssetKeeper(used);
+		const std::vector<std::string> released = AssetManager::ReleaseUnused(std::move(used), mark);
+		if (!released.empty())
+			SV_CORE_INFO("Scene: released {} assets that '{}' does not use", released.size(), m_Name);
 	}
 
 	Scene::ShownPoses::ShownPoses(Scene& scene)
@@ -1060,6 +1095,10 @@ namespace Suevite {
 	void Scene::ApplyPendingLoad()
 	{
 		const Scope<PendingLoad> load = std::move(m_PendingLoad);
+
+		// A restart of the same scene needs what it had, spawned things included.
+		if (load->Path != m_Path)
+			m_AssetRelease = AssetRelease{ AssetManager::MarkRequests(), AssetReleaseDelay };
 
 		// A game paused by its menu must not enter the next scene frozen.
 		m_TimeScale = 1.0f;

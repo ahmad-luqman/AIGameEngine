@@ -1,6 +1,7 @@
 #include <doctest/doctest.h>
 
 #include <Suevite/Asset/AssetManager.h>
+#include <Suevite/Asset/ImageUtils.h>
 #include <Suevite/Core/JobSystem.h>
 
 #include <Suevite/Automation/AutomationSession.h>
@@ -701,6 +702,83 @@ TEST_SUITE("Automation")
 		Run(registry, reopened, "asset.refresh", { { "paths", json::array({ "Assets/Scripts/道具.lua" }) } });
 		CHECK(Run(registry, reopened, "lua.exec", { { "code", "return require('Assets.Scripts.道具').Value" } })["result"] == "9");
 		Run(registry, reopened, "play.stop");
+	}
+
+	TEST_CASE("Scene.Load releases what the new scene does not use, after a second")
+	{
+		SueviteTest::TempProject temp("SceneLoadRelease");
+		for (const char* name : { "Edit", "Shared", "Named", "OnlyB", "OnlyC" })
+		{
+			std::string error;
+			REQUIRE_MESSAGE(WritePng(temp.GetDirectory() / "Assets" / (std::string(name) + ".png"), std::vector<uint8_t>(16, 255), 2, 2, error), error);
+		}
+		CommandRegistry registry;
+		AutomationSession session;
+		const auto writeScene = [&](const std::string& name, const std::vector<std::string>& textures) {
+			Run(registry, session, "scene.new", { { "name", name }, { "empty", true } });
+			for (const std::string& texture : textures)
+			{
+				const json entity = Run(registry, session, "entity.create", { { "name", texture } });
+				Run(registry, session, "component.set", { { "entity", entity["id"] }, { "component", "UIImage" }, { "data", { { "Texture", "Assets/" + texture + ".png" } } } });
+			}
+			Run(registry, session, "scene.save", { { "path", "Assets/Scenes/" + name + ".bscene" } });
+		};
+		writeScene("B", { "OnlyB", "Shared" });
+		writeScene("C", { "OnlyC", "Shared" });
+		writeScene("A", { "Edit" });
+
+		AssetManager::Clear();
+		const auto keys = [] { return AssetManager::GetLoadedKeys(); };
+		// Stands for a renderer, which asks for what the scene shows.
+		const auto show = [](const std::vector<std::string>& names) {
+			for (const std::string& name : names)
+				REQUIRE(AssetManager::GetTexture("Assets/" + name + ".png"));
+		};
+		const auto load = [&](const std::string& name) { Run(registry, session, "lua.exec", { { "code", "Scene.Load('Assets/Scenes/" + name + ".bscene')" } }); };
+		const auto step = [&](int frames) { Run(registry, session, "play.step", { { "frames", frames } }); };
+		Run(registry, session, "play.start");
+		show({ "Edit", "Named" });
+		load("B");
+		step(1);
+		show({ "OnlyB", "Shared" });
+		step(30);
+		CHECK(keys().size() == 4); // Not yet.
+		step(40);
+		// The edit scene's texture stays for when play stops; the one no component names goes.
+		CHECK(keys() == std::vector<std::string>{ "Assets/Edit.png", "Assets/OnlyB.png", "Assets/Shared.png" });
+
+		// A restart releases nothing, however long it runs.
+		show({ "Named" });
+		load("B");
+		step(80);
+		CHECK(keys().size() == 4);
+
+		// What a script asks for by name after the load stays.
+		load("C");
+		step(1);
+		show({ "Named" });
+		step(70);
+		CHECK(keys() == std::vector<std::string>{ "Assets/Edit.png", "Assets/Named.png", "Assets/Shared.png" });
+
+		// Passing through a scene quickly keeps nothing of it, or of the one before.
+		load("B");
+		step(1);
+		show({ "OnlyB" });
+		load("A");
+		step(1);
+		step(70);
+		CHECK(keys() == std::vector<std::string>{ "Assets/Edit.png" });
+
+		// Stopping before the second is up releases nothing, then or in the next play.
+		show({ "Named" });
+		load("B");
+		step(1);
+		Run(registry, session, "play.stop");
+		Run(registry, session, "play.start");
+		step(80);
+		CHECK(keys() == std::vector<std::string>{ "Assets/Edit.png", "Assets/Named.png" });
+		Run(registry, session, "play.stop");
+		AssetManager::Clear();
 	}
 
 	TEST_CASE("play.step reports a scene switched by Lua, and stopping returns to the edit scene")

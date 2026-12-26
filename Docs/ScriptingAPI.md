@@ -284,6 +284,12 @@ the end of the next frame. Elapsed time (`Time.GetElapsed`) and the frame count 
 state is the same: globals, `Storage`, everything owned by persistent entities, and the play session's own
 timers and handlers (from console or top-level script code) carry over. Loading the current scene's file again restarts it.
 
+About a second after a load of another scene, the models, textures, materials and animation files that only earlier scenes
+used leave memory. What stays is what a component in the scene names and what was asked for since the load, such as an
+image a script draws with `UI.Image`. Restarting the same scene releases nothing. A released asset loads again when it is
+next needed, so a prefab that scripts spawn in every level may appear a moment late the first time; to keep its assets
+loaded, name them in the components of a persistent entity, such as a copy placed where no camera looks.
+
 `Scene.DontDestroyOnLoad(entity)` keeps a **root** entity and its whole tree (anything else is an error)
 through every load for the rest of the play session; its instance keeps its fields, timers, coroutines and
 event handlers. If it is later parented under an entity that is not persistent, a load first moves it back

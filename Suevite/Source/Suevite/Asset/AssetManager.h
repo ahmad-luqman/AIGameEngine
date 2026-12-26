@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <set>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace Suevite {
@@ -70,6 +71,13 @@ namespace Suevite {
 		// "Ship.glb"), the key itself otherwise.
 		static std::string GetSourceFile(const std::string& key);
 		static void Clear();
+		// Every request of an asset (Get*, Request*) is stamped with the current mark; this starts a new one and returns it.
+		static uint64_t MarkRequests();
+		// Drops the entries that are neither in `used` nor requested since `mark` (MarkRequests), and returns their keys,
+		// sorted. What a kept entry needs stays too: the textures of a material or model, and the embedded images and imported
+		// materials of a model along with the model itself. Built-in meshes and loads in progress stay. A dropped asset loads
+		// again on its next request, and whoever holds its Ref keeps it.
+		static std::vector<std::string> ReleaseUnused(std::unordered_set<std::string> used, uint64_t mark);
 		// Keys of every cache entry, failed loads included, sorted.
 		static std::vector<std::string> GetLoadedKeys();
 

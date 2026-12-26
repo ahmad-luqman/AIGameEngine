@@ -18,6 +18,7 @@
 #include <glm/glm.hpp>
 #include <nlohmann/json_fwd.hpp>
 
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -236,6 +237,14 @@ namespace Suevite {
 		// load is applied (in OnDestroy or OnCreate) runs at the end of the next update.
 		bool RequestLoad(const std::string& path, std::string& outError);
 		bool HasPendingLoad() const { return m_PendingLoad != nullptr; }
+		// How long after a load of another scene what only the old one used is released from the AssetManager. The new scene
+		// first shows what it asks for by name (images its scripts draw, prefabs they spawn), which no component says.
+		static constexpr float AssetReleaseDelay = 1.0f;
+		// Adds the keys of the assets this scene's components name.
+		void CollectAssetKeys(std::unordered_set<std::string>& outKeys);
+		// Adds what other scenes need when a load releases assets: the host's, such as the edit scene behind a play copy.
+		// Not copied by Copy.
+		void SetAssetKeeper(std::function<void(std::unordered_set<std::string>& outKeys)> keeper) { m_AssetKeeper = std::move(keeper); }
 		// Keeps a root entity and its whole tree through scene loads (Lua DontDestroyOnLoad) for the rest of
 		// the play session. False (nothing marked) when the entity is not a root of this scene. If it is later
 		// parented under an entity that is not persistent, a load moves it back to the root first.
@@ -353,6 +362,7 @@ namespace Suevite {
 		static constexpr int MaxUnloadPasses = 8;
 
 		void ApplyPendingLoad();
+		void ReleaseUnusedAssets(uint64_t mark);
 		// Logs a scene-load problem and reports it as a script error.
 		void ReportLoadProblem(const std::string& message);
 		void DestroyEntityImmediate(Entity entity);
@@ -432,6 +442,14 @@ namespace Suevite {
 		UuidList m_PendingDestruction;
 		UuidList m_ParentsToPrune;
 		Scope<PendingLoad> m_PendingLoad;
+		// After a load of another scene, until AssetReleaseDelay has passed.
+		struct AssetRelease
+		{
+			uint64_t Mark = 0; // AssetManager::MarkRequests at the load.
+			float Remaining = 0.0f;
+		};
+		std::optional<AssetRelease> m_AssetRelease;
+		std::function<void(std::unordered_set<std::string>& outKeys)> m_AssetKeeper;
 		// Roots marked with SetPersistent; runtime-only (cleared when play starts or stops, never saved).
 		std::unordered_set<UUID> m_PersistentEntities;
 		std::string m_Path;

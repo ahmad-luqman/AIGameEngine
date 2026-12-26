@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace Suevite {
@@ -117,6 +118,9 @@ namespace Suevite {
 		// Fields naming project assets; persistence and move commands share this declaration. "List[].Field" names a
 		// field of every element of a list field, at any depth (see ForEachFieldValue).
 		std::vector<std::string> AssetFields;
+		// Adds the entity's AssetFields values, without going through JSON: fast enough for every entity of a large scene. The
+		// entity must have the component. Empty without AssetFields, and for Prefab (nothing caches prefab files).
+		std::function<void(Entity, std::unordered_set<std::string>&)> CollectAssets;
 		// Fields that hold an entity UUID (collected from the field list; "List[].Field" as above). Tools may let users
 		// name entities there (see component.set), and inspectors show an entity picker. What 0 means is each field's own:
 		// in a list element it is the entity holding the list, so nothing may write it there for a reference that is lost.
