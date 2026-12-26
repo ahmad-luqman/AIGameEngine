@@ -39,6 +39,8 @@ In development.
   smoothly at any frame rate without a faster physics step ([how to follow them](Docs/ScriptingAPI.md#smooth-motion-at-any-frame-rate)).
 - **Large levels run faster:** entities and physics bodies that stand still cost much less per frame, shadowed lights and
   textures cost less to prepare for drawing, and destroying thousands of entities at once no longer freezes the game.
+- **Scenes with more than 256 lights keep the right ones:** the lights that matter most to the camera's view are drawn, and those
+  out of view no longer take their place. Before, lights past the limit were dropped in scene order.
 - **An agent benchmark** in [Benchmarks/Agents](Benchmarks/Agents/README.md): an agent builds the same six games in Suevite and
   Godot, and a program plays and scores them. It has no results yet.
 - The repository moved to [github.com/ahmad-luqman/Suevite](https://github.com/ahmad-luqman/Suevite). Links to the old

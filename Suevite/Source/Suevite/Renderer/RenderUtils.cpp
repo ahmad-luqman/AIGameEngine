@@ -160,6 +160,7 @@ namespace Suevite {
 			{ "triangles", statistics.Triangles },
 			{ "shadowDrawCalls", statistics.ShadowDrawCalls },
 			{ "lightsSkipped", statistics.LightsSkipped },
+			{ "lightsCulled", statistics.LightsCulled },
 			{ "localShadowMaps", statistics.LocalShadowMaps },
 			{ "localShadowsSkipped", statistics.LocalShadowsSkipped },
 			{ "localShadowAtlasSize", statistics.LocalShadowAtlasSize },

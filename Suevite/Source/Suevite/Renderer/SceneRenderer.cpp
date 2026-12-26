@@ -16,6 +16,7 @@
 #include "Suevite/Renderer/DrawBatch.h"
 #include "Suevite/Renderer/Fsr1Upscaler.h"
 #include "Suevite/Renderer/LightClusters.h"
+#include "Suevite/Renderer/LightSelection.h"
 #include "Suevite/Renderer/LocalShadows.h"
 #include "Suevite/Renderer/PostProcessStack.h"
 #include "Suevite/Renderer/RenderMath.h"
@@ -1382,7 +1383,7 @@ namespace Suevite {
 
 		// --- Lights -------------------------------------------------------------------------------
 		// The primary directional light (with shadow cascades) goes into the view constants; the other
-		// directional lights are unshadowed and lead the light buffer, so MaxLights drops local lights first.
+		// directional lights are unshadowed and lead the light buffer; SelectLights divides the rest of it among the local ones.
 		const std::vector<DirectionalLightInfo> directionalLights = CollectDirectionalLights(scene);
 		GpuDirectionalLight sun{};
 		sun.Direction = glm::vec4(0.0f, -1.0f, 0.0f, 0.0f);
@@ -1399,12 +1400,13 @@ namespace Suevite {
 		lights.clear();
 		std::vector<LocalShadowRequest> shadowRequests;
 		bool invalidSpotTransform = false;
-		auto requestShadow = [&](const auto& light, LocalShadowRequest request) {
-			if (settings.ShadowsEnabled && light.CastShadows && light.Intensity > 0.0f)
-			{
-				request.LightIndex = static_cast<uint32_t>(lights.size());
-				shadowRequests.push_back(request);
-			}
+		std::vector<LightCandidate> localLights;
+		std::vector<LocalShadowRequest> localShadowRequests; // One per local light; LightIndex is set once it is selected.
+		std::vector<bool> localCastsShadow;
+		auto addLocalLight = [&](const auto& light, const LocalShadowRequest& request, const GpuLightData& data) {
+			localLights.push_back({ data, request.ID });
+			localShadowRequests.push_back(request);
+			localCastsShadow.push_back(settings.ShadowsEnabled && light.CastShadows && light.Intensity > 0.0f);
 		};
 		{
 			for (size_t i = 1; i < directionalLights.size(); i++)
@@ -1420,25 +1422,15 @@ namespace Suevite {
 			auto pointView = scene.GetAllEntitiesWith<PointLightComponent>();
 			for (entt::entity handle : pointView)
 			{
-				if (lights.size() >= MaxLights)
-				{
-					m_Statistics.LightsSkipped++;
-					continue;
-				}
 				const auto& light = pointView.get<PointLightComponent>(handle);
 				const glm::vec3 position(scene.GetWorldTransform({ handle, &scene })[3]);
-				requestShadow(light, { Entity(handle, &scene).GetUUID(), 0, LocalShadowType::Point, position, light.Radius });
 				const float softness = SanitizeLocalShadowSoftness(light.ShadowSoftness);
-				lights.push_back({ glm::vec4(position, light.Radius), glm::vec4(light.Color * light.Intensity, static_cast<float>(GpuLightType::Point)), glm::vec4(0.0f), glm::vec4(0.0f, 0.0f, softness, 0.0f) });
+				addLocalLight(light, { Entity(handle, &scene).GetUUID(), 0, LocalShadowType::Point, position, light.Radius },
+							  { glm::vec4(position, light.Radius), glm::vec4(light.Color * light.Intensity, static_cast<float>(GpuLightType::Point)), glm::vec4(0.0f), glm::vec4(0.0f, 0.0f, softness, 0.0f) });
 			}
 			auto spotView = scene.GetAllEntitiesWith<SpotLightComponent>();
 			for (entt::entity handle : spotView)
 			{
-				if (lights.size() >= MaxLights)
-				{
-					m_Statistics.LightsSkipped++;
-					continue;
-				}
 				const auto& light = spotView.get<SpotLightComponent>(handle);
 				const glm::mat4 world = scene.GetWorldTransform({ handle, &scene });
 				const glm::vec3 forward(world * glm::vec4(0.0f, 0.0f, -1.0f, 0.0f));
@@ -1452,15 +1444,27 @@ namespace Suevite {
 				const float outerDegrees = std::clamp(light.OuterConeAngle, 0.1f, 89.9f);
 				const float outer = glm::cos(glm::radians(outerDegrees));
 				const float inner = glm::cos(glm::radians(std::clamp(light.InnerConeAngle, 0.0f, outerDegrees)));
-				requestShadow(light, { Entity(handle, &scene).GetUUID(), 0, LocalShadowType::Spot, glm::vec3(world[3]), light.Range, direction, outerDegrees });
 				const float softness = SanitizeLocalShadowSoftness(light.ShadowSoftness);
-				lights.push_back({ glm::vec4(glm::vec3(world[3]), light.Range), glm::vec4(light.Color * light.Intensity, static_cast<float>(GpuLightType::Spot)), glm::vec4(direction, outer), glm::vec4(std::max(inner, outer + 1e-4f), 0.0f, softness, 0.0f) });
+				addLocalLight(light, { Entity(handle, &scene).GetUUID(), 0, LocalShadowType::Spot, glm::vec3(world[3]), light.Range, direction, outerDegrees },
+							  { glm::vec4(glm::vec3(world[3]), light.Range), glm::vec4(light.Color * light.Intensity, static_cast<float>(GpuLightType::Spot)), glm::vec4(direction, outer), glm::vec4(std::max(inner, outer + 1e-4f), 0.0f, softness, 0.0f) });
+			}
+			const LightSelection selection = SelectLights(localLights, camera.View, camera.Projection, MaxLights - lights.size());
+			m_Statistics.LightsCulled = selection.Culled;
+			m_Statistics.LightsSkipped += selection.Skipped;
+			for (const uint32_t index : selection.Selected)
+			{
+				if (localCastsShadow[index])
+				{
+					shadowRequests.push_back(localShadowRequests[index]);
+					shadowRequests.back().LightIndex = static_cast<uint32_t>(lights.size());
+				}
+				lights.push_back(localLights[index].Light);
 			}
 		}
 		const uint32_t bufferedLightCount = static_cast<uint32_t>(lights.size());
 		m_Statistics.Lights += bufferedLightCount;
 		if (m_Statistics.LightsSkipped && !impl.ReportedLightOverflow)
-			SV_CORE_WARN("SceneRenderer: light budget {} exceeded; {} lights skipped", MaxLights, m_Statistics.LightsSkipped);
+			SV_CORE_WARN("SceneRenderer: light budget {} exceeded; the {} least important lights in view are skipped", MaxLights, m_Statistics.LightsSkipped);
 		impl.ReportedLightOverflow = m_Statistics.LightsSkipped > 0;
 		if (invalidSpotTransform && !impl.ReportedInvalidSpotTransform)
 			SV_CORE_WARN("SceneRenderer: skipped spot lights with non-finite world directions");

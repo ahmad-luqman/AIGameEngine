@@ -137,8 +137,9 @@ namespace SueviteBenchmark::World {
 			return fmt::format("color triangles: expected at least {}, got {}", uint64_t{ MinInstances } * 100, stats.Triangles);
 		if (stats.SkinMatrices == 0)
 			return "no animated character was drawn";
-		if (stats.Lights != KeptLights || stats.LightsSkipped != PointLights + 1 - KeptLights)
-			return fmt::format("lights: expected {} kept and {} skipped, got {} and {}", KeptLights, PointLights + 1 - KeptLights, stats.Lights, stats.LightsSkipped);
+		// How the rest divides between lights out of view and lights that did not fit depends on the frustum's edge.
+		if (stats.Lights != KeptLights || stats.LightsSkipped + stats.LightsCulled != PointLights + 1 - KeptLights)
+			return fmt::format("lights: expected {} kept and {} left out, got {} and {}", KeptLights, PointLights + 1 - KeptLights, stats.Lights, stats.LightsSkipped + stats.LightsCulled);
 		return {};
 	}
 

@@ -40,7 +40,10 @@ namespace Suevite {
 		uint64_t Triangles = 0;
 		uint32_t CulledSubmeshes = 0;
 		uint32_t Lights = 0;
+		// Past the light budget only: lights in view that did not fit (the least important ones), and lights left out because
+		// they reach nothing in view, which changes nothing in the picture.
 		uint32_t LightsSkipped = 0;
+		uint32_t LightsCulled = 0;
 		uint32_t LocalShadowMaps = 0;
 		uint32_t LocalShadowsSkipped = 0;
 		uint32_t LocalShadowAtlasSize = 1; // One-texel fallback until the first active shadow.

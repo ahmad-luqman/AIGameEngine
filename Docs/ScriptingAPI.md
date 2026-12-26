@@ -834,9 +834,10 @@ size, capped at full-screen width and height, then UUID and light type. In parti
 containing the camera tie at full-screen importance even if their ranges differ. A spot consumes
 one tile; a point consumes six overlapping cube faces, allocated as a whole. Zero-intensity
 lights get no tiles. Lights that do not fit remain lit without shadows. The existing 256-entry
-light buffer limit applies before atlas allocation. `render.stats` reports `localShadowMaps`,
-`localShadowsSkipped`, `localShadowAtlasSize`, and `lightsSkipped`; the editor also displays the
-counts. Atlas and light-buffer overflow each warn once per overflow episode.
+light buffer limit applies before atlas allocation: past it, the lights that matter least to the view are left out
+(Rendering.md, Clustered forward lighting). `render.stats` reports `localShadowMaps`,
+`localShadowsSkipped`, `localShadowAtlasSize`, `lightsSkipped` (in view but past the limit) and `lightsCulled` (out of view, only
+counted past the limit); the editor also displays the counts. Atlas and light-buffer overflow each warn once per overflow episode.
 
 Radius/range must be finite and nonnegative. Shadows use a near plane of
 `min(0.05, range * 0.01)`; ranges below `0.001` do not allocate shadows. In the scene's `Renderer`

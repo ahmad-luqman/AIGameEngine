@@ -84,14 +84,15 @@ namespace {
 		return localLights;
 	}
 
-	std::vector<uint8_t> CaptureScene(SceneRenderer& renderer, Scene& scene, const RenderCamera& camera, bool clustered, uint32_t expectedSkipped = 0)
+	std::vector<uint8_t> CaptureScene(SceneRenderer& renderer, Scene& scene, const RenderCamera& camera, bool clustered, uint32_t expectedLeftOut = 0)
 	{
 		renderer.SetClusteredLighting(clustered);
 		REQUIRE(renderer.IsClusteredLighting() == clustered);
 		renderer.Render(scene, camera, 0.0f);
 		REQUIRE_FALSE(renderer.GetStatistics().Failed);
 		REQUIRE(renderer.GetStatistics().DrawCalls > 0);
-		REQUIRE(renderer.GetStatistics().LightsSkipped == expectedSkipped);
+		// How they divide depends on the camera: SelectLights only reports lights in view as skipped.
+		REQUIRE(renderer.GetStatistics().LightsSkipped + renderer.GetStatistics().LightsCulled == expectedLeftOut);
 		std::vector<uint8_t> pixels;
 		uint32_t width = 0, height = 0;
 		REQUIRE(renderer.ReadOutputPixels(pixels, width, height));
@@ -208,8 +209,8 @@ TEST_CASE("Clustered scene images match the all-lights reference across camera a
 	RenderCamera camera;
 	camera.Near = 0.1f;
 	camera.Far = 30.0f;
-	uint32_t expectedSkipped = 0;
-	auto capture = [&](bool clustered) { return CaptureScene(renderer, scene, camera, clustered, expectedSkipped); };
+	uint32_t expectedLeftOut = 0;
+	auto capture = [&](bool clustered) { return CaptureScene(renderer, scene, camera, clustered, expectedLeftOut); };
 	auto compare = [&]() { const auto reference = capture(false); CHECK((capture(true) == reference)); };
 	for (bool orthographic : { false, true })
 		for (const glm::uvec2 size : { glm::uvec2(97, 65), { 61, 83 } })
@@ -245,13 +246,25 @@ TEST_CASE("Clustered scene images match the all-lights reference across camera a
 		localLights.push_back(scene.CreateEntity("Over budget"));
 	for (size_t i = localLights.size() - 7; i < localLights.size(); i++)
 		localLights[i].AddComponent<PointLightComponent>();
-	expectedSkipped = 7;
+	expectedLeftOut = 7;
 	compare();
+	CHECK(renderer.GetStatistics().Lights == MaxSceneLights + 1);
 
+	// Lights the camera cannot see never displace ones it can: the picture stays as it was without them.
 	const auto lit = capture(true);
+	const size_t inView = localLights.size();
+	for (uint32_t i = 0; i < 64; i++)
+	{
+		localLights.push_back(scene.CreateEntity("Out of view"));
+		localLights.back().GetComponent<TransformComponent>().Translation = { 500.0f, 0.0f, 0.0f };
+		localLights.back().AddComponent<PointLightComponent>().Intensity = 1000.0f;
+	}
+	expectedLeftOut += static_cast<uint32_t>(localLights.size() - inView);
+	CHECK((capture(true) == lit));
+	compare();
 	for (auto light : localLights)
 		scene.DestroyEntity(light);
-	expectedSkipped = 0;
+	expectedLeftOut = 0;
 	compare();
 	CHECK((capture(true) != lit)); // Comparison cannot pass with local lighting disconnected.
 	graphics->WaitIdle();

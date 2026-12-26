@@ -119,8 +119,6 @@ frame and growing linearly. Fix that before adding rendering features.
   it).
 - **Occlusion culling — L.** GPU two-phase culling against a hierarchical depth buffer, or CPU culling against baked
   occluders; pick after the benchmark shows where the cost is.
-- **Lights — S.** Above 256 point lights the rest are dropped; select by importance (distance, intensity, screen size)
-  instead of order.
 
 ---
 
