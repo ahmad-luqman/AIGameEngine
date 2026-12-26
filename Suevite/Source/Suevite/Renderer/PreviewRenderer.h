@@ -11,6 +11,7 @@
 
 namespace Suevite {
 
+	class GpuMemory;
 	class Scene;
 	class SceneRenderer;
 	struct MaterialData;
@@ -25,7 +26,7 @@ namespace Suevite {
 		static constexpr uint32_t OutputSize = 128;
 		static constexpr uint32_t RenderSize = OutputSize * 2;
 
-		explicit PreviewRenderer(nvrhi::IDevice* device);
+		explicit PreviewRenderer(nvrhi::IDevice* device, GpuMemory* memory = nullptr);
 		~PreviewRenderer();
 		PreviewRenderer(const PreviewRenderer&) = delete;
 		PreviewRenderer& operator=(const PreviewRenderer&) = delete;
@@ -50,6 +51,7 @@ namespace Suevite {
 		std::optional<ThumbnailImage> Capture(Scene& scene, const glm::vec3& target, float radius, std::string& outError);
 
 		nvrhi::IDevice* m_Device = nullptr;
+		GpuMemory* m_Memory = nullptr;
 		Scope<SceneRenderer> m_Renderer;
 	};
 

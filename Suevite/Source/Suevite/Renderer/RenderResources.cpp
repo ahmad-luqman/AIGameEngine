@@ -1,12 +1,15 @@
 #include "Suevite/Renderer/RenderResources.h"
 
 #include "Suevite/Core/Log.h"
+#include "Suevite/Renderer/GpuMemory.h"
 
 #include <glm/gtc/packing.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <iterator>
+#include <utility>
 
 namespace Suevite {
 
@@ -88,9 +91,20 @@ namespace Suevite {
 
 	}
 
-	RenderResources::RenderResources(nvrhi::IDevice* device)
+	RenderResources::RenderResources(nvrhi::IDevice* device, GpuMemory* memory)
 		: m_Device(device)
+		, m_Memory(memory)
 	{
+	}
+
+	nvrhi::TextureHandle RenderResources::Allocate(const nvrhi::TextureDesc& desc)
+	{
+		return m_Memory ? m_Memory->CreateTexture(desc) : m_Device->createTexture(desc);
+	}
+
+	nvrhi::BufferHandle RenderResources::Allocate(const nvrhi::BufferDesc& desc)
+	{
+		return m_Memory ? m_Memory->CreateBuffer(desc) : m_Device->createBuffer(desc);
 	}
 
 	RenderResources::~RenderResources()
@@ -122,7 +136,7 @@ namespace Suevite {
 		desc.debugName = debugName;
 		desc.initialState = nvrhi::ResourceStates::ShaderResource;
 		desc.keepInitialState = true;
-		return m_Device->createTexture(desc);
+		return Allocate(desc);
 	}
 
 	nvrhi::TextureHandle RenderResources::CreateTexture(const TextureSource& source, bool srgb, const char* debugName, nvrhi::ICommandList* commandList)
@@ -154,7 +168,7 @@ namespace Suevite {
 			desc.debugName = debugName;
 			desc.initialState = nvrhi::ResourceStates::ShaderResource;
 			desc.keepInitialState = true;
-			auto texture = m_Device->createTexture(desc);
+			auto texture = Allocate(desc);
 			if (!texture)
 				return nullptr;
 			for (uint32_t mip = 0; mip < desc.mipLevels; mip++)
@@ -187,7 +201,7 @@ namespace Suevite {
 		desc.debugName = debugName;
 		desc.initialState = nvrhi::ResourceStates::ShaderResource;
 		desc.keepInitialState = true;
-		nvrhi::TextureHandle texture = m_Device->createTexture(desc);
+		nvrhi::TextureHandle texture = Allocate(desc);
 		if (!texture)
 			return nullptr;
 
@@ -231,7 +245,10 @@ namespace Suevite {
 
 		auto it = m_Meshes.find(source.get());
 		if (it != m_Meshes.end() && !it->second.Source.expired())
+		{
+			it->second.LastUsed = m_Frame;
 			return &it->second.Mesh;
+		}
 
 		GpuMesh mesh;
 		nvrhi::BufferDesc vertexDesc;
@@ -240,7 +257,7 @@ namespace Suevite {
 		vertexDesc.debugName = source->Key + " (vertices)";
 		vertexDesc.initialState = nvrhi::ResourceStates::VertexBuffer;
 		vertexDesc.keepInitialState = true;
-		mesh.VertexBuffer = m_Device->createBuffer(vertexDesc);
+		mesh.VertexBuffer = Allocate(vertexDesc);
 
 		nvrhi::BufferDesc indexDesc;
 		indexDesc.byteSize = source->Indices.size() * sizeof(uint32_t);
@@ -248,7 +265,7 @@ namespace Suevite {
 		indexDesc.debugName = source->Key + " (indices)";
 		indexDesc.initialState = nvrhi::ResourceStates::IndexBuffer;
 		indexDesc.keepInitialState = true;
-		mesh.IndexBuffer = m_Device->createBuffer(indexDesc);
+		mesh.IndexBuffer = Allocate(indexDesc);
 
 		if (!mesh.VertexBuffer || !mesh.IndexBuffer)
 		{
@@ -292,6 +309,8 @@ namespace Suevite {
 		entry.Source = source;
 		entry.Mesh = std::move(mesh);
 		entry.Memory.Resize(static_cast<size_t>(vertexDesc.byteSize + indexDesc.byteSize) + morphBytes);
+		entry.Bytes = m_Device->getBufferMemoryRequirements(entry.Mesh.VertexBuffer).size + m_Device->getBufferMemoryRequirements(entry.Mesh.IndexBuffer).size + (entry.Mesh.MorphDeltas ? m_Device->getTextureMemoryRequirements(entry.Mesh.MorphDeltas).size : 0);
+		entry.LastUsed = m_Frame;
 		return &entry.Mesh;
 	}
 
@@ -303,10 +322,10 @@ namespace Suevite {
 		auto& cache = m_Textures[srgb ? 1 : 0];
 		auto it = cache.find(source.get());
 		if (it != cache.end() && !it->second.Source.expired())
-			return it->second.Texture;
-
-		if (it != cache.end() && it->second.Failed && !it->second.Source.expired())
-			return nullptr;
+		{
+			it->second.LastUsed = m_Frame;
+			return it->second.Texture; // Null for one that failed.
+		}
 		nvrhi::TextureHandle texture = CreateTexture(*source, srgb, source->Key.c_str(), commandList);
 		TextureEntry& entry = cache[source.get()];
 		if (!texture)
@@ -315,11 +334,17 @@ namespace Suevite {
 			SV_CORE_ERROR("RenderResources: failed to create texture '{}' ({}x{})", source->Key, source->Width, source->Height);
 			entry.Source = source;
 			entry.Failed = true;
+			entry.Texture = nullptr;
+			entry.Bytes = 0;
+			entry.Memory.Resize(0);
 			return nullptr;
 		}
 		entry.Failed = false;
 		entry.Source = source;
 		entry.Texture = texture;
+		entry.Bytes = m_Device->getTextureMemoryRequirements(texture).size;
+		entry.Memory.Resize(static_cast<size_t>(entry.Bytes));
+		entry.LastUsed = m_Frame;
 		return texture;
 	}
 
@@ -328,6 +353,46 @@ namespace Suevite {
 		std::erase_if(m_Meshes, [](const auto& item) { return item.second.Source.expired(); });
 		for (auto& cache : m_Textures)
 			std::erase_if(cache, [](const auto& item) { return item.second.Source.expired(); });
+	}
+
+	RenderResources::Eviction RenderResources::Evict(uint64_t bytes)
+	{
+		std::vector<EvictionCandidate> candidates;
+		std::vector<const MeshSource*> meshes;
+		std::vector<std::pair<size_t, const TextureSource*>> textures; // The cache it is in, and its key.
+		for (const auto& [source, entry] : m_Meshes)
+		{
+			candidates.push_back({ entry.LastUsed, entry.Bytes });
+			meshes.push_back(source);
+		}
+		for (size_t cache = 0; cache < std::size(m_Textures); cache++)
+			for (const auto& [source, entry] : m_Textures[cache])
+			{
+				// A failure takes no memory, and forgetting it would report it again.
+				if (!entry.Texture)
+					continue;
+				candidates.push_back({ entry.LastUsed, entry.Bytes });
+				textures.emplace_back(cache, source);
+			}
+
+		Eviction eviction;
+		for (const uint32_t index : SelectEvictions(candidates, m_Frame, IdleFrames, bytes))
+		{
+			eviction.Resources++;
+			if (index < meshes.size())
+			{
+				const auto entry = m_Meshes.find(meshes[index]);
+				if (entry->second.Mesh.MorphDeltas)
+					eviction.Textures.push_back(entry->second.Mesh.MorphDeltas.Get());
+				m_Meshes.erase(entry);
+				continue;
+			}
+			const auto& [cache, source] = textures[index - meshes.size()];
+			const auto entry = m_Textures[cache].find(source);
+			eviction.Textures.push_back(entry->second.Texture.Get());
+			m_Textures[cache].erase(entry);
+		}
+		return eviction;
 	}
 
 	void RenderResources::Clear()

@@ -11,6 +11,7 @@ namespace Suevite {
 	{
 		Assets,
 		GpuBuffers,
+		GpuTextures,
 		Lua,
 		Count
 	};

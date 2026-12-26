@@ -53,7 +53,7 @@ namespace Suevite {
 
 		if (GraphicsDevice* device = application.GetGraphicsDevice())
 		{
-			m_Renderer = CreateScope<SceneRenderer>(device->GetDevice(), SceneRendererSpecification{ .GpuTimers = device->SupportsTimerQueries(), .AsyncLoading = m_Options.MaxFrames == 0 });
+			m_Renderer = CreateScope<SceneRenderer>(device->GetDevice(), SceneRendererSpecification{ .GpuTimers = device->SupportsTimerQueries(), .AsyncLoading = m_Options.MaxFrames == 0, .Memory = &device->GetMemory() });
 			const size_t errorsBefore = Log::GetHistory().GetErrorCount();
 			if (!m_Renderer->Initialize())
 			{
@@ -349,6 +349,9 @@ namespace Suevite {
 		const auto& stats = m_Renderer->GetStatistics();
 		SV_CORE_INFO("Runtime: render stats localShadowMaps={} localShadowsSkipped={} lightsSkipped={} localShadowAtlasSize={} fsr1={} vsync={}",
 					 stats.LocalShadowMaps, stats.LocalShadowsSkipped, stats.LightsSkipped, stats.LocalShadowAtlasSize, stats.FSR1Active ? 1 : 0, Application::Get().GetGraphicsDevice()->IsVSync() ? 1 : 0);
+		const GpuMemoryStatistics memory = Application::Get().GetGraphicsDevice()->GetMemory().GetStatistics();
+		SV_CORE_INFO("Runtime: GPU memory: {} meshes and textures ({:.1f} MiB) in {} heaps ({:.1f} MiB), {} with their own allocation ({:.1f} MiB), {} evicted",
+					 memory.SharedResources, static_cast<double>(memory.SharedBytes) / 1048576.0, memory.Heaps, static_cast<double>(memory.HeapBytes) / 1048576.0, memory.DedicatedResources, static_cast<double>(memory.DedicatedBytes) / 1048576.0, memory.EvictedResources);
 		const GpuTimings& timings = m_Renderer->GetGpuTimings();
 		SV_CORE_INFO("Runtime: last frame rendered at {}x{} ({:.0f}% render scale)", m_Renderer->GetRenderWidth(), m_Renderer->GetRenderHeight(), m_Renderer->GetCurrentRenderScale() * 100.0f);
 

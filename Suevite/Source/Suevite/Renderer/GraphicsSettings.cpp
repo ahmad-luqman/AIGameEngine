@@ -30,7 +30,7 @@ namespace Suevite {
 	}
 	nlohmann::json SerializeGraphicsSettings(const GraphicsSettings& s)
 	{
-		return { { "VSync", s.VSync }, { "RenderScale", s.RenderScale }, { "ShadowQuality", GraphicsQualityName(s.ShadowQuality) }, { "SSAOQuality", GraphicsQualityName(s.SSAOQuality) }, { "DynamicResolution", s.DynamicResolution.Enabled }, { "TargetFrameRate", s.DynamicResolution.TargetFrameRate }, { "MinRenderScale", s.DynamicResolution.MinScale } };
+		return { { "VSync", s.VSync }, { "RenderScale", s.RenderScale }, { "ShadowQuality", GraphicsQualityName(s.ShadowQuality) }, { "SSAOQuality", GraphicsQualityName(s.SSAOQuality) }, { "GpuMemoryBudget", s.GpuMemoryBudget }, { "DynamicResolution", s.DynamicResolution.Enabled }, { "TargetFrameRate", s.DynamicResolution.TargetFrameRate }, { "MinRenderScale", s.DynamicResolution.MinScale } };
 	}
 	bool PatchGraphicsSettings(const nlohmann::json& patch, GraphicsSettings& settings, std::string& error, float maxTargetFrameRate)
 	{
@@ -85,6 +85,16 @@ namespace Suevite {
 					next.DynamicResolution.MinScale = number;
 				else
 					next.DynamicResolution.TargetFrameRate = number;
+			}
+			else if (key == "GpuMemoryBudget")
+			{
+				uint32_t budget = 0;
+				if (!JsonToUInt32(value, budget) || budget > MaxGpuMemoryBudget)
+				{
+					error = fmt::format("GpuMemoryBudget must be an integer in [0, {}] (MiB; 0 follows the driver)", MaxGpuMemoryBudget);
+					return false;
+				}
+				next.GpuMemoryBudget = budget;
 			}
 			else
 			{

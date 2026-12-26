@@ -14,6 +14,7 @@
 #include <Suevite/Core/Log.h>
 #include <Suevite/Core/Platform.h>
 #include <Suevite/Project/Project.h>
+#include <Suevite/Renderer/GpuMemory.h>
 #include <Suevite/Project/ProjectTemplates.h>
 #include <Suevite/Scene/Entity.h>
 #include <Suevite/Scene/Scene.h>
@@ -310,6 +311,8 @@ TEST_SUITE("Automation")
 		CHECK(memory["assets"]["peakBytes"] >= memory["assets"]["bytes"]);
 		CHECK(memory.contains("lua"));
 		CHECK(memory.contains("gpuBuffers"));
+		CHECK(memory.contains("gpuTextures"));
+		CHECK(memory["gpuMemory"].is_null()); // No GPU in use here.
 		AssetManager::Clear();
 		CHECK(RunError(registry, session, "asset.preload", { { "paths", { "builtin://Cube", "Assets/unsupported.lua" } } }).find("unsupported") != std::string::npos);
 		CHECK(AssetManager::GetLoadedKeys().empty());
@@ -331,6 +334,16 @@ TEST_SUITE("Automation")
 		};
 		CHECK(Run(registry, session, "render.stats")["drawCalls"] == 3);
 		CHECK(Run(registry, session, "render.stats")["memory"].contains("assets"));
+		GpuMemoryStatistics gpu;
+		gpu.SharedResources = 3;
+		gpu.LimitBytes = 1 << 20;
+		session.GpuMemoryStats = [&] { return ToJson(gpu); };
+		CHECK(Run(registry, session, "memory.stats")["gpuMemory"]["sharedResources"] == 3);
+		CHECK(Run(registry, session, "memory.stats")["gpuMemory"]["driver"].is_null());
+		gpu.Driver = GpuMemoryBudget{ 5, 7 };
+		const json memory = Run(registry, session, "render.stats")["memory"]["gpuMemory"];
+		CHECK(memory["limitBytes"] == 1 << 20);
+		CHECK(memory["driver"] == json{ { "usageBytes", 5 }, { "budgetBytes", 7 } });
 		CHECK(RunError(registry, session, "render.stats", { { "frames", 1 } }).find("frames") != std::string::npos);
 		session.RenderStats = [](json&, std::string& error) {
 			error = "renderer gone";

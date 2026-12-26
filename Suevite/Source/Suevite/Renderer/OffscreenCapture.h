@@ -41,6 +41,8 @@ namespace Suevite {
 		// What render.stats reports, about the last capture; fails before the first. Adds validationErrors: the GPU validation
 		// errors so far, or null without the validation layer.
 		bool GetStats(nlohmann::json& outStats, std::string& outError) const;
+		// The device's mesh and texture memory (GpuMemoryStatistics); null before the first capture.
+		nlohmann::json GetMemoryStats() const;
 
 	private:
 		struct Impl;

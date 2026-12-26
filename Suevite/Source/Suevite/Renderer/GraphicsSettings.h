@@ -4,6 +4,7 @@
 
 #include <nlohmann/json_fwd.hpp>
 
+#include <cstdint>
 #include <iterator>
 #include <optional>
 #include <string>
@@ -18,6 +19,7 @@ namespace Suevite {
 	inline constexpr const char* GraphicsQualityNames[] = { "Off", "Low", "High" };
 	inline constexpr size_t GraphicsQualityCount = 3;
 	static_assert(std::size(GraphicsQualityNames) == GraphicsQualityCount);
+	inline constexpr uint32_t MaxGpuMemoryBudget = 1024 * 1024; // A TiB.
 	const char* GraphicsQualityName(GraphicsQuality quality);
 	// Shared shape for project defaults and transient Play preferences. Scripts only change the latter.
 	struct GraphicsSettings
@@ -27,6 +29,8 @@ namespace Suevite {
 		GraphicsQuality ShadowQuality = GraphicsQuality::High;
 		GraphicsQuality SSAOQuality = GraphicsQuality::High;
 		DynamicResolutionSettings DynamicResolution;
+		// MiB of GPU memory for meshes and textures (GpuMemory::SetLimit); 0 follows the driver's budget.
+		uint32_t GpuMemoryBudget = 0;
 	};
 	// Explicit host overrides stay above script preferences, keeping diagnostic CLI runs reproducible.
 	struct GraphicsOverrides

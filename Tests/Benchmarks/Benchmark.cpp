@@ -146,7 +146,7 @@ namespace {
 				return fail("Vulkan validation is required but inactive");
 			if (!graphics->SupportsTimerQueries())
 				return fail("GPU timer queries are required but unavailable");
-			renderer = CreateScope<SceneRenderer>(graphics->GetDevice(), SceneRendererSpecification{ .GpuTimers = true });
+			renderer = CreateScope<SceneRenderer>(graphics->GetDevice(), SceneRendererSpecification{ .GpuTimers = true, .Memory = &graphics->GetMemory() });
 			if (!renderer->Initialize())
 				return fail("scene renderer initialization failed");
 			renderer->SetViewportSize(workload.Width, workload.Height);

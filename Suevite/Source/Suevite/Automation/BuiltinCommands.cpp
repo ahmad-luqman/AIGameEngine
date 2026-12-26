@@ -935,6 +935,7 @@ namespace Suevite {
 												   { "RenderScale", Schema::Number("resolution scale", MinRenderScale, MaxRenderScale) },
 												   { "ShadowQuality", json{ { "type", "string" }, { "enum", GraphicsQualityNames }, { "description", "Shadow quality cap" } } },
 												   { "SSAOQuality", json{ { "type", "string" }, { "enum", GraphicsQualityNames }, { "description", "SSAO quality cap" } } },
+												   { "GpuMemoryBudget", Schema::Integer("MiB of GPU memory for meshes and textures; past it, unused ones are evicted and uploaded again when needed. 0 follows the driver's budget", 0, MaxGpuMemoryBudget) },
 												   { "DynamicResolution", Schema::Boolean("Enable dynamic resolution") },
 												   { "TargetFrameRate", Schema::Number("target FPS", MinTargetFrameRate, MaxTargetFrameRate) },
 												   { "MinRenderScale", Schema::Number("minimum scale", MinRenderScale, MaxRenderScale) } });
@@ -2479,6 +2480,13 @@ namespace Suevite {
 		}
 
 		// The comparison parameters image.compare and render.compare share.
+		json MemoryStatsJson(const AutomationSession& session)
+		{
+			json stats = MemoryTracker::ToJson();
+			stats["gpuMemory"] = session.GpuMemoryStats ? session.GpuMemoryStats() : json();
+			return stats;
+		}
+
 		json ImageCompareProperties()
 		{
 			return {
@@ -3010,8 +3018,8 @@ namespace Suevite {
 				return json{ { "view", RendererDebugViewNames[static_cast<size_t>(session.GetDebugView())] } };
 			});
 
-			Add(registry, "memory.stats", "Returns logical retained CPU asset payload bytes, requested GPU buffer bytes, and live Lua heap bytes, with process-lifetime peaks and live allocation counts. Not RSS or driver residency; excludes allocator overhead, GPU textures and render targets. Available headlessly.", Schema::Object(), [](AutomationSession&, const json&) {
-				return MemoryTracker::ToJson();
+			Add(registry, "memory.stats", "Returns logical retained CPU asset payload bytes, requested GPU buffer bytes, the bytes of the textures loaded onto the GPU, and live Lua heap bytes, with process-lifetime peaks and live allocation counts. Not RSS or driver residency; excludes allocator overhead and render targets. gpuMemory is null until the host uses a GPU; then it says where meshes and textures live (shared heaps or their own allocations), the limit from GpuMemoryBudget in bytes (0 follows the driver), how many were evicted, and as driver the use and budget the driver reports for this process, everything included (null when it reports none). Available headlessly.", Schema::Object(), [](AutomationSession& session, const json&) {
+				return MemoryStatsJson(session);
 			});
 
 			Add(registry, "render.stats", "Returns the scene renderer's statistics: viewport and render size, render scale and dynamic resolution state, draw, mesh-instance (including transparent meshes, excluding particles), color-pass triangle and culling counts, and the GPU time of each pass averaged over recent frames. In the CLI they are the last render.screenshot's or render.compare's, without GPU times, plus validationErrors: the GPU validation errors so far (null without the validation layer).", Schema::Object(), [](AutomationSession& session, const json&) {
@@ -3021,7 +3029,7 @@ namespace Suevite {
 				std::string error;
 				if (!session.RenderStats(stats, error))
 					throw CommandError(error);
-				stats["memory"] = MemoryTracker::ToJson();
+				stats["memory"] = MemoryStatsJson(session);
 				return stats;
 			});
 

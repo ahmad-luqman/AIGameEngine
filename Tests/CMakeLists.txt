@@ -218,6 +218,7 @@ if(SUEVITE_GPU_TESTS AND TARGET SueviteRuntime)
 		set_tests_properties(${name} PROPERTIES TIMEOUT ${timeout})
 	endfunction()
 	suevite_add_gpu_test(LightClustersGPU Rendering/LightClustersGPU.cpp 120)
+	suevite_add_gpu_test(GpuMemoryGPU Rendering/GpuMemoryGPU.cpp 120)
 	suevite_add_gpu_test(ViewportGPU Rendering/ViewportGPU.cpp 120)
 	suevite_add_gpu_test(PreviewRendererGPU Rendering/PreviewRendererGPU.cpp 120)
 	file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Previews")
@@ -246,7 +247,7 @@ if(SUEVITE_GPU_TESTS AND TARGET SueviteRuntime)
 	set(sueviteGoldenOutput "${CMAKE_CURRENT_BINARY_DIR}/Golden")
 	file(MAKE_DIRECTORY "${sueviteGoldenOutput}")
 
-	set(sueviteGpuTests TemporalAAGPU PostProcessGPU ViewportGPU FSR1GPU SSAOBlurGPU LightClustersGPU AnimationGPU PreviewRendererGPU)
+	set(sueviteGpuTests GpuMemoryGPU TemporalAAGPU PostProcessGPU ViewportGPU FSR1GPU SSAOBlurGPU LightClustersGPU AnimationGPU PreviewRendererGPU)
 	# "Scaled" is the lit image rendered at half resolution and upsampled by the tonemap pass (render scale).
 	# "Dynamic" reaches the same image through dynamic resolution: an unreachable frame-rate target drops the
 	# scale to its 0.5 minimum (once GPU timer results arrive), and the scene renders into the top-left of

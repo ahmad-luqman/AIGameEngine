@@ -111,6 +111,7 @@ int main(int argc, char** argv)
 		return capture->Capture(*session.GetScene(), path, width, height, session.GetDebugView(), session.IsPlaying() && !session.IsSimulating(), outError);
 	};
 	session.RenderStats = [&](nlohmann::json& outStats, std::string& outError) { return capture->GetStats(outStats, outError); };
+	session.GpuMemoryStats = [&] { return capture->GetMemoryStats(); };
 	int exitCode = 0;
 
 	auto run = [&](const nlohmann::json& request) {

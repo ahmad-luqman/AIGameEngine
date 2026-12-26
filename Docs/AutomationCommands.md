@@ -2291,7 +2291,7 @@ Writes one material file per material a glTF model imports, keeping every import
 
 ### `memory.stats`
 
-Returns logical retained CPU asset payload bytes, requested GPU buffer bytes, and live Lua heap bytes, with process-lifetime peaks and live allocation counts. Not RSS or driver residency; excludes allocator overhead, GPU textures and render targets. Available headlessly.
+Returns logical retained CPU asset payload bytes, requested GPU buffer bytes, the bytes of the textures loaded onto the GPU, and live Lua heap bytes, with process-lifetime peaks and live allocation counts. Not RSS or driver residency; excludes allocator overhead and render targets. gpuMemory is null until the host uses a GPU; then it says where meshes and textures live (shared heaps or their own allocations), the limit from GpuMemoryBudget in bytes (0 follows the driver), how many were evicted, and as driver the use and budget the driver reports for this process, everything included (null when it reports none). Available headlessly.
 
 <details><summary>Parameter JSON Schema</summary>
 
@@ -3549,6 +3549,12 @@ Changes project settings and saves the project file.
             "DynamicResolution": {
               "description": "Enable dynamic resolution",
               "type": "boolean"
+            },
+            "GpuMemoryBudget": {
+              "description": "MiB of GPU memory for meshes and textures; past it, unused ones are evicted and uploaded again when needed. 0 follows the driver's budget",
+              "maximum": 1048576,
+              "minimum": 0,
+              "type": "integer"
             },
             "MinRenderScale": {
               "description": "minimum scale",

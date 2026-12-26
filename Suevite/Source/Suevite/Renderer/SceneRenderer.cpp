@@ -15,6 +15,7 @@
 #include "Suevite/Renderer/DebugLineRenderer.h"
 #include "Suevite/Renderer/DrawBatch.h"
 #include "Suevite/Renderer/Fsr1Upscaler.h"
+#include "Suevite/Renderer/GpuMemory.h"
 #include "Suevite/Renderer/LightClusters.h"
 #include "Suevite/Renderer/LightSelection.h"
 #include "Suevite/Renderer/LocalShadows.h"
@@ -38,6 +39,7 @@
 #include <cmath>
 #include <cstring>
 #include <map>
+#include <optional>
 #include <set>
 #include <unordered_map>
 #include <unordered_set>
@@ -125,6 +127,12 @@ namespace Suevite {
 		constexpr uint32_t SSAOKernelSize = 24;
 		constexpr uint32_t MaxLights = MaxSceneLights;
 		constexpr uint64_t MaterialSetRetentionFrames = 120;
+		// How often the memory budget is looked at. What is evicted returns only after the GPU finished with it, a few frames
+		// later, and must not be asked for twice.
+		constexpr uint64_t MemoryCheckFrames = 8;
+		// How long nothing idle is left to evict before that is worth a warning: a scene that just loaded still holds what the
+		// one before it used.
+		constexpr uint64_t MemoryWarningFrames = 2 * RenderResources::IdleFrames;
 		// (target, weight) pairs per draw record: Model's and Normal's columns hold two each (Morphing.glsl).
 		constexpr size_t MorphPairsPerRecord = 16;
 		static_assert(MaxMorphTargets < (1u << 24), "morph target indices travel exactly as floats");
@@ -543,6 +551,9 @@ namespace Suevite {
 		std::map<nvrhi::ITexture*, CachedBindingSet> ParticleSets;
 		// Keyed by morph delta texture (the empty one for meshes without morph targets).
 		std::map<nvrhi::ITexture*, CachedBindingSet> MorphSets;
+		// The frame the memory budget was first exceeded with nothing left to evict.
+		std::optional<uint64_t> OverBudgetSince;
+		bool ReportedOverBudget = false;
 		// Entity mesh nodes (a MeshComponent's mesh, or an Animator's node) whose active morph weights exceed
 		// MaxActiveMorphWeights, with the frame they last did: warned once until a frame within the limit, or until they
 		// go unseen (destroyed or culled).
@@ -577,7 +588,8 @@ namespace Suevite {
 	SceneRenderer::SceneRenderer(nvrhi::IDevice* device, const SceneRendererSpecification& specification)
 		: m_Impl(CreateScope<Impl>())
 		, m_Device(device)
-		, m_Resources(CreateScope<RenderResources>(device))
+		, m_Resources(CreateScope<RenderResources>(device, specification.Memory))
+		, m_Memory(specification.Memory)
 		, m_Profiler(device, std::vector<std::string>(std::begin(ScenePassNames), std::end(ScenePassNames)), specification.GpuTimers)
 		, m_Picking(specification.Picking)
 		, m_AsyncLoading(specification.AsyncLoading)
@@ -1347,6 +1359,7 @@ namespace Suevite {
 		GpuProfiler& profiler = m_Profiler;
 		UpdateRenderSize(profiler.BeginFrame(commandList));
 		impl.FrameCounter++;
+		m_Resources->BeginFrame();
 
 		const auto graphics = scene.GetEffectiveGraphicsSettings();
 		settings.SSAOEnabled = settings.SSAOEnabled && graphics.SSAOQuality != GraphicsQuality::Off;
@@ -2711,6 +2724,43 @@ namespace Suevite {
 		std::erase_if(impl.ReportedMorphTruncation, [&](const auto& entry) { return entry.second + 1 < impl.FrameCounter; });
 		if (impl.FrameCounter % 300 == 0)
 			m_Resources->CollectGarbage();
+		if (m_Memory && impl.FrameCounter % MemoryCheckFrames == 0)
+		{
+			m_Memory->SetLimit(uint64_t{ graphics.GpuMemoryBudget } << 20);
+			EvictPastBudget();
+		}
+	}
+
+	void SceneRenderer::EvictPastBudget()
+	{
+		Impl& impl = *m_Impl;
+		const uint64_t excess = m_Memory->GetExcess();
+		if (excess == 0)
+		{
+			impl.OverBudgetSince.reset();
+			impl.ReportedOverBudget = false;
+			return;
+		}
+		const RenderResources::Eviction eviction = m_Resources->Evict(excess);
+		if (eviction.Resources > 0)
+		{
+			m_Memory->CountEvictions(eviction.Resources);
+			// Cached binding sets hold their textures. These have been idle for as long, so none is in use.
+			const std::unordered_set<const nvrhi::ITexture*> evicted(eviction.Textures.begin(), eviction.Textures.end());
+			const auto isEvicted = [&](const nvrhi::ITexture* texture) { return evicted.contains(texture); };
+			std::erase_if(impl.MaterialSets, [&](const auto& entry) { return std::ranges::any_of(entry.first, isEvicted); });
+			std::erase_if(impl.ParticleSets, [&](const auto& entry) { return isEvicted(entry.first); });
+			std::erase_if(impl.MorphSets, [&](const auto& entry) { return isEvicted(entry.first); });
+			impl.OverBudgetSince.reset();
+			return;
+		}
+		if (!impl.OverBudgetSince)
+			impl.OverBudgetSince = impl.FrameCounter;
+		if (!impl.ReportedOverBudget && impl.FrameCounter - *impl.OverBudgetSince >= MemoryWarningFrames)
+		{
+			SV_CORE_WARN("SceneRenderer: GPU memory is {:.1f} MiB over its budget with everything loaded in use; use smaller or compressed textures, or raise GpuMemoryBudget", static_cast<double>(excess) / 1048576.0);
+			impl.ReportedOverBudget = true;
+		}
 	}
 
 	std::optional<UITexture> SceneRenderer::GetUITexture(const std::string& path, nvrhi::ICommandList* commandList)

@@ -303,6 +303,9 @@ namespace Suevite {
 		// Statistics of the host's scene renderer (render.stats): resolution, draw counts, GPU pass times.
 		// Unset in headless hosts.
 		std::function<bool(nlohmann::json& outStats, std::string& outError)> RenderStats;
+		// The GPU memory of meshes and textures (ToJson(GpuMemoryStatistics)), or null before the GPU is used. Unset in headless
+		// hosts.
+		std::function<nlohmann::json()> GpuMemoryStats;
 		// Called after the edit scene is replaced (editor resets panels, camera...).
 		std::function<void()> OnSceneChanged;
 		// Called when Play starts, before the scripts' OnCreate, so the host can give the game its view first (the

@@ -63,8 +63,9 @@ namespace Suevite {
 
 	}
 
-	PreviewRenderer::PreviewRenderer(nvrhi::IDevice* device)
+	PreviewRenderer::PreviewRenderer(nvrhi::IDevice* device, GpuMemory* memory)
 		: m_Device(device)
+		, m_Memory(memory)
 	{
 	}
 
@@ -73,7 +74,7 @@ namespace Suevite {
 	bool PreviewRenderer::Initialize()
 	{
 		// No GPU timers (previews never use dynamic resolution) and no picking.
-		m_Renderer = CreateScope<SceneRenderer>(m_Device, SceneRendererSpecification{});
+		m_Renderer = CreateScope<SceneRenderer>(m_Device, SceneRendererSpecification{ .Memory = m_Memory });
 		if (!m_Renderer->Initialize())
 		{
 			m_Renderer.reset();
