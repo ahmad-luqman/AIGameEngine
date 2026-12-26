@@ -1,11 +1,7 @@
 #include "Suevite/Renderer/SceneRenderer.h"
 
-#include "Suevite/Animation/AnimatedModel.h"
-#include "Suevite/Animation/AnimationPose.h"
-#include "Suevite/Animation/AnimationSystem.h"
 #include "Suevite/Asset/AssetManager.h"
 #include "Suevite/Asset/MaterialAsset.h"
-#include "Suevite/Asset/MeshOptimizer.h"
 #include "Suevite/Core/Assert.h"
 #include "Suevite/Core/Log.h"
 #include "Suevite/Core/Profiler.h"
@@ -22,6 +18,7 @@
 #include "Suevite/Renderer/PostProcessStack.h"
 #include "Suevite/Renderer/RenderMath.h"
 #include "Suevite/Renderer/SceneLights.h"
+#include "Suevite/Renderer/SceneMeshes.h"
 #include "Suevite/Renderer/ShaderUtils.h"
 #include "Suevite/Renderer/SsaoBlur.h"
 #include "Suevite/Renderer/TemporalAA.h"
@@ -35,12 +32,15 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bitset>
 #include <cmath>
 #include <cstring>
 #include <map>
+#include <numeric>
 #include <optional>
 #include <set>
+#include <tuple>
 #include <unordered_map>
 #include <unordered_set>
 #include <variant>
@@ -325,6 +325,7 @@ namespace Suevite {
 			uint32_t BaseVertex = 0;
 			uint32_t DrawIndex = 0;
 			uint32_t BatchOrder = 0;
+			uint32_t Source = 0; // SceneMeshes::GetSources; one per Mesh.
 			nvrhi::IBindingSet* MaterialSet = nullptr;
 			// The mesh's morph binding set (or the shared empty one). One per Mesh, so DrawBatchKey needs no entry for it.
 			nvrhi::IBindingSet* MorphSet = nullptr;
@@ -490,6 +491,9 @@ namespace Suevite {
 		bool WantsTAA = false, TargetsTAA = false, ReportedMotionFailure = false;
 		TemporalAA TAA;
 		TemporalHistory History;
+		SceneMeshes Meshes;
+		OcclusionBuffer Occlusion;
+		std::vector<ShadowMapMask> ShadowMasks;
 		struct MeshHistory
 		{
 			Ref<MeshSource> Source;
@@ -1394,6 +1398,84 @@ namespace Suevite {
 		if (!taa)
 			impl.TAA.Reset();
 
+		// --- Meshes in view -----------------------------------------------------------------------
+		// Before the lights: one that reaches only hidden places is left out with its shadow maps.
+		auto resolveMaterial = [&](const std::string& key) -> Ref<const MaterialData> {
+			if (m_MaterialResolver)
+				if (auto resolved = m_MaterialResolver(key))
+					return resolved;
+			return m_AsyncLoading ? AssetManager::RequestMaterial(key) : AssetManager::GetMaterial(key);
+		};
+		// A MaterialComponent replaces every submesh's material: its asset, or its inline values (also while the
+		// asset streams in or when it failed, which AssetManager logs once). Inline maps bind from the component
+		// itself rather than copying nine paths per mesh every frame.
+		struct MaterialOverride
+		{
+			bool IsSet = false;
+			Ref<const MaterialData> Asset;
+			MaterialData Inline;
+			std::array<const std::string*, MaterialTextureSlotCount> Maps{};
+			const MaterialData& Get() const { return Asset ? *Asset : Inline; }
+		};
+		auto resolveOverride = [&](Entity entity) {
+			MaterialOverride material;
+			if (const auto* component = entity.TryGetComponent<MaterialComponent>())
+			{
+				material.IsSet = true;
+				if (!component->Material.empty())
+					material.Asset = resolveMaterial(component->Material);
+				if (material.Asset)
+					material.Maps = MaterialAsset::GetMaps(*material.Asset);
+				else
+				{
+					material.Inline = MaterialAsset::ScalarsFromComponent(*component);
+					material.Maps = MaterialAsset::GetMaps(*component);
+				}
+			}
+			return material;
+		};
+		// Out-of-range indices draw the trailing default material, which sits at GetImportedMaterialCount().
+		auto materialIndexOf = [](const MeshSource& source, const Submesh& submesh) { return std::min<size_t>(submesh.MaterialIndex, source.GetImportedMaterialCount()); };
+
+		const glm::mat4 viewProjection = impl.History.GetJitteredProjection() * camera.View;
+		SceneMeshes& meshes = impl.Meshes;
+		meshes.Gather(scene, m_AsyncLoading, m_PlaceholderMesh);
+		bool visibilityTested = meshes.TestFrustum(Frustum(viewProjection));
+		OcclusionStatistics occlusion;
+		// By source: the models uploaded early because they may hide something. One that cannot be uploaded is not drawn, so it
+		// must not hide anything either.
+		std::vector<std::optional<const GpuMesh*>> occluderMeshes(meshes.GetSources().size());
+		if (visibilityTested && m_OcclusionCulling && graphics.OcclusionCulling)
+		{
+			impl.Occlusion.Begin(viewProjection, { m_RenderWidth, m_RenderHeight });
+			visibilityTested = meshes.TestOcclusion(
+				impl.Occlusion, camera.Position,
+				[&](const SceneMesh& mesh, const Submesh& submesh) -> std::optional<bool> {
+					const MeshSource& source = *meshes.GetSources()[mesh.Source];
+					const MaterialOverride material = resolveOverride(mesh.Owner);
+					const MaterialData& data = material.IsSet ? material.Get() : source.Materials[materialIndexOf(source, submesh)];
+					if (data.IsBlended() || data.Alpha == AlphaMode::Mask)
+						return std::nullopt;
+					std::optional<const GpuMesh*>& gpuMesh = occluderMeshes[mesh.Source];
+					if (!gpuMesh)
+						gpuMesh = m_Resources->GetMesh(meshes.GetSources()[mesh.Source], commandList);
+					if (!*gpuMesh)
+						return std::nullopt;
+					return data.DoubleSided;
+				},
+				occlusion);
+		}
+		if (!visibilityTested)
+		{
+			SV_CORE_ERROR("SceneRenderer: a visibility job failed; frame aborted");
+			abortFrame();
+			return;
+		}
+		const bool occluding = occlusion.Occluders > 0;
+		m_Statistics.Occluders = occlusion.Occluders;
+		m_Statistics.OccluderTriangles = occlusion.Triangles;
+		m_Statistics.OccludedSubmeshes = occlusion.Occluded;
+
 		// --- Lights -------------------------------------------------------------------------------
 		// The primary directional light (with shadow cascades) goes into the view constants; the other
 		// directional lights are unshadowed and lead the light buffer; SelectLights divides the rest of it among the local ones.
@@ -1417,6 +1499,11 @@ namespace Suevite {
 		std::vector<LocalShadowRequest> localShadowRequests; // One per local light; LightIndex is set once it is selected.
 		std::vector<bool> localCastsShadow;
 		auto addLocalLight = [&](const auto& light, const LocalShadowRequest& request, const GpuLightData& data) {
+			if (const LightBounds bounds = GetLightBounds(data); occluding && bounds.Radius > 0.0f && impl.Occlusion.IsHidden(AABB{ bounds.Center - bounds.Radius, bounds.Center + bounds.Radius }))
+			{
+				m_Statistics.LightsOccluded++;
+				return;
+			}
 			localLights.push_back({ data, request.ID });
 			localShadowRequests.push_back(request);
 			localCastsShadow.push_back(settings.ShadowsEnabled && light.CastShadows && light.Intensity > 0.0f);
@@ -1652,7 +1739,7 @@ namespace Suevite {
 		GpuViewConstants view{};
 		view.View = camera.View;
 		view.Projection = impl.History.GetJitteredProjection();
-		view.ViewProjection = view.Projection * camera.View;
+		view.ViewProjection = viewProjection;
 		view.PreviousViewProjection = impl.History.GetPreviousViewProjection();
 		view.InverseView = glm::inverse(camera.View);
 		view.InverseProjection = glm::inverse(view.Projection);
@@ -1673,6 +1760,9 @@ namespace Suevite {
 		view.Quality = glm::vec4(graphics.ShadowQuality == GraphicsQuality::Low ? 1.0f : 0.0f, 0, 0, 0);
 
 		const bool shadowsActive = sun.Direction.w > 0.5f && sun.Color.w > 0.5f;
+		// How far from a caster's bounds, in world units, its shadow can still darken a surface: what Shadows.glsl adds to the
+		// surface's position (normal offsets) and around it (the widest filter, plus a texel of rounding and hardware filtering).
+		std::array<float, MaxCascades> shadowMargins{};
 		if (shadowsActive)
 		{
 			// Split the camera frustum (up to ShadowDistance) into cascades.
@@ -1734,6 +1824,10 @@ namespace Suevite {
 				offset.w = 0.0f;
 				lightProjection[3] += offset;
 				view.CascadeViewProjection[cascade] = lightProjection * lightView;
+
+				const auto index = static_cast<float>(cascade);
+				const float filterTexels = std::max({ sun.ShadowParams.z * 6.0f / (1.0f + index), 12.0f / (1.0f + 0.5f * index), 1.0f }) + 2.0f;
+				shadowMargins[cascade] = std::abs(settings.ShadowNormalBias) * (1.0f + index) + (splits[cascade] + filterTexels * radius) * 2.0f / static_cast<float>(ShadowMapSize);
 			}
 		}
 
@@ -1743,7 +1837,7 @@ namespace Suevite {
 		commandList->writeBuffer(impl.ViewConstantsBuffer, &view, sizeof(view));
 
 		// --- Draw list ----------------------------------------------------------------------------
-		const Frustum frustum(view.ViewProjection);
+		const Frustum frustum(viewProjection);
 		std::vector<Frustum> cascadeFrusta;
 		std::vector<Frustum> localShadowFrusta;
 		localShadowFrusta.reserve(localShadows.Maps.size());
@@ -1764,6 +1858,61 @@ namespace Suevite {
 			for (const glm::mat4& cascadeViewProjection : view.CascadeViewProjection)
 				cascadeFrusta.emplace_back(cascadeViewProjection);
 		}
+		// The shadow maps each submesh is drawn into.
+		std::vector<ShadowMapMask>& shadowMasks = impl.ShadowMasks;
+		shadowMasks.assign(meshes.GetSubmeshes().size(), {});
+		const AABB receivers = occluding && shadowsActive ? meshes.GetVisibleBounds() : AABB{};
+		std::atomic<uint32_t> hiddenShadows = 0;
+		const bool shadowsTested = (cascadeFrusta.empty() && localShadowVolumes.empty()) || meshes.ForEachRange([&](uint32_t begin, uint32_t end) {
+			for (uint32_t i = begin; i < end; i++)
+			{
+				const SceneMesh& mesh = meshes.GetMeshes()[i];
+				if (!mesh.CastShadows)
+					continue;
+				const size_t submeshCount = meshes.GetSources()[mesh.Source]->Meshes[mesh.MeshIndex].Submeshes.size();
+				for (size_t submesh = mesh.FirstSubmesh; submesh < mesh.FirstSubmesh + submeshCount; submesh++)
+				{
+					const SubmeshVisibility& visibility = meshes.GetSubmeshes()[submesh];
+					const AABB& worldBounds = visibility.WorldBounds;
+					ShadowMapMask& shadows = shadowMasks[submesh];
+					std::optional<size_t> widest;
+					for (size_t cascade = 0; cascade < cascadeFrusta.size(); cascade++)
+						if (cascadeFrusta[cascade].Intersects(worldBounds))
+						{
+							shadows.set(cascade);
+							if (!widest || shadowMargins[cascade] > shadowMargins[*widest])
+								widest = cascade;
+						}
+					// What casts a shadow only on hidden surfaces changes nothing in the picture.
+					if (occluding && widest && !visibility.Visible)
+					{
+						const glm::vec3 margin(shadowMargins[*widest]);
+						const AABB shadowed = GetShadowedBounds({ worldBounds.Min - margin, worldBounds.Max + margin }, glm::vec3(sun.Direction), receivers);
+						if (!shadowed.IsValid() || impl.Occlusion.IsHidden(shadowed))
+						{
+							shadows.reset();
+							hiddenShadows.fetch_add(1, std::memory_order_relaxed);
+						}
+					}
+					for (size_t light = 0; light < localShadowVolumes.size(); light++)
+					{
+						if (!localShadowVolumes[light].Intersects(worldBounds))
+							continue;
+						const LocalShadowAllocation& maps = localShadows.Allocations[light];
+						for (uint32_t map = maps.FirstMap; map < maps.FirstMap + maps.MapCount; map++)
+							shadows[MaxCascades + map] = localShadowFrusta[map].Intersects(worldBounds);
+					}
+				}
+			}
+		});
+		if (!shadowsTested)
+		{
+			SV_CORE_ERROR("SceneRenderer: a visibility job failed; frame aborted");
+			uploadsPass.reset();
+			abortFrame();
+			return;
+		}
+		m_Statistics.ShadowCastersOccluded = hiddenShadows;
 		std::vector<GpuDrawData>& draws = impl.Draws;
 		std::vector<GpuDrawData>& instanceRecords = impl.InstanceRecords;
 		std::vector<GpuMaterialData>& materials = impl.Materials;
@@ -1833,13 +1982,6 @@ namespace Suevite {
 			return resolved;
 		};
 
-		auto resolveMaterial = [&](const std::string& key) -> Ref<const MaterialData> {
-			if (m_MaterialResolver)
-				if (auto resolved = m_MaterialResolver(key))
-					return resolved;
-			return m_AsyncLoading ? AssetManager::RequestMaterial(key) : AssetManager::GetMaterial(key);
-		};
-
 		bool morphSetFailed = false;
 		auto morphSet = [&](nvrhi::ITexture* deltas, const std::string& model) -> nvrhi::IBindingSet* {
 			if (morphSetFailed)
@@ -1906,18 +2048,85 @@ namespace Suevite {
 		};
 
 		// Nodes sharing a skin also share its immutable history and GPU upload. PreviousMeshes owns
-		// the palette pointers until all records are uploaded. Empty palettes never enter either map.
+		// the palette pointers until all records are uploaded. Empty palettes never enter the map.
 		static const auto s_EmptyPalette = CreateRef<const std::vector<glm::mat4>>();
-		std::map<std::pair<UUID, int32_t>, Ref<const std::vector<glm::mat4>>> currentPalettes;
 		std::map<const std::vector<glm::mat4>*, uint32_t> previousPaletteOffsets;
+		// Where each palette starts in the draw records; UINT32_MAX until a draw needs it.
+		std::vector<uint32_t> paletteOffsets(meshes.GetPalettes().size(), UINT32_MAX);
 		const glm::vec3 cameraForward = -glm::vec3(view.InverseView[2]);
-		// `morphWeights` are the weights shown (one per target of the mesh); `morphKey` and the node's name (an Animator's)
-		// or the mesh's (a MeshComponent's) identify it in the truncation warning.
-		auto addMesh = [&](Entity entity, const Ref<MeshSource>& source, uint32_t meshIndex, const glm::mat4& model, bool castShadows, float lodDistance, const std::vector<glm::mat4>& palette, uint32_t& paletteOffset, std::span<const float> morphWeights, uint32_t morphKey, const MeshNode* node) {
-			if (!source || meshIndex >= source->Meshes.size())
+
+		// Every model in the scene stays on the GPU, seen or not.
+		struct SourceResources
+		{
+			const GpuMesh* Mesh = nullptr;
+			nvrhi::IBindingSet* MorphSet = nullptr;
+			// By material: whether TouchTextures has run.
+			std::vector<bool> Touched;
+		};
+		std::vector<SourceResources> sourceResources;
+		sourceResources.reserve(meshes.GetSources().size());
+		for (size_t index = 0; index < meshes.GetSources().size(); index++)
+		{
+			const Ref<MeshSource>& source = meshes.GetSources()[index];
+			SourceResources& resources = sourceResources.emplace_back();
+			const std::optional<const GpuMesh*>& uploaded = occluderMeshes[index];
+			resources.Mesh = uploaded ? *uploaded : m_Resources->GetMesh(source, commandList);
+			if (resources.Mesh)
+				resources.MorphSet = morphSet(resources.Mesh->MorphDeltas ? resources.Mesh->MorphDeltas.Get() : m_Resources->GetEmptyMorphTexture(), source->Key);
+			resources.Touched.resize(source->Materials.size());
+		}
+		// Requests the textures of something in view but hidden, so that they are there when it comes out.
+		auto touchTextures = [&](const std::array<const std::string*, MaterialTextureSlotCount>& maps) {
+			for (size_t slot = 0; slot < maps.size(); slot++)
+				if (!maps[slot]->empty())
+					resolveTexture(*maps[slot], slot == static_cast<size_t>(MaterialTextureSlot::Albedo) || slot == static_cast<size_t>(MaterialTextureSlot::Emissive), nullptr);
+		};
+
+		// The textures each binding set of this frame holds, by name; empty for a fallback.
+		std::unordered_map<nvrhi::IBindingSet*, std::array<std::string, MaterialTextureSlotCount>> setTextures;
+		auto addMesh = [&](const SceneMesh& mesh) {
+			Entity entity = mesh.Owner;
+			const Ref<MeshSource>& source = meshes.GetSources()[mesh.Source];
+			SourceResources& resources = sourceResources[mesh.Source];
+			const uint32_t meshIndex = mesh.MeshIndex;
+			const glm::mat4& model = mesh.Model;
+			const std::vector<glm::mat4>& palette = mesh.Palette != SceneMesh::NoPalette ? *meshes.GetPalettes()[mesh.Palette] : *s_EmptyPalette;
+			const std::span<const float> morphWeights = mesh.MorphWeights;
+			const uint32_t morphKey = mesh.MorphKey;
+			const MeshNode* node = mesh.Node;
+			const GpuMesh* gpuMesh = resources.Mesh;
+			nvrhi::IBindingSet* meshMorphSet = resources.MorphSet;
+			if (!gpuMesh || !meshMorphSet)
 				return;
-			const GpuMesh* gpuMesh = m_Resources->GetMesh(source, commandList);
-			if (!gpuMesh)
+			const std::vector<uint32_t>& submeshes = source->Meshes[meshIndex].Submeshes;
+			bool drawn = false, hidden = false;
+			for (size_t part = 0; part < submeshes.size(); part++)
+			{
+				const SubmeshVisibility& visibility = meshes.GetSubmeshes()[mesh.FirstSubmesh + part];
+				if (visibility.Visible || shadowMasks[mesh.FirstSubmesh + part].any())
+					drawn = true;
+				else
+				{
+					m_Statistics.CulledSubmeshes++;
+					hidden |= visibility.InView;
+				}
+			}
+			if (!drawn && !hidden)
+				return;
+			const MaterialOverride materialOverride = resolveOverride(entity);
+			if (hidden)
+			{
+				if (materialOverride.IsSet)
+					touchTextures(materialOverride.Maps);
+				else
+					for (const uint32_t index : submeshes)
+						if (const size_t material = materialIndexOf(*source, source->Submeshes[index]); !resources.Touched[material])
+						{
+							resources.Touched[material] = true;
+							touchTextures(MaterialAsset::GetMaps(source->Materials[material]));
+						}
+			}
+			if (!drawn)
 				return;
 			const Impl::MeshHistoryKey historyKey{ entity.GetUUID(), node != nullptr, morphKey };
 			const Impl::MeshHistory* previous = nullptr;
@@ -1931,9 +2140,6 @@ namespace Suevite {
 			bool capturedHistory = false;
 			MorphUpload previousMorph;
 			MorphUpload morphUpload;
-			nvrhi::IBindingSet* meshMorphSet = morphSet(gpuMesh->MorphDeltas ? gpuMesh->MorphDeltas.Get() : m_Resources->GetEmptyMorphTexture(), source->Key);
-			if (!meshMorphSet)
-				return;
 			uint32_t pickId = 0;
 			if (m_Picking)
 			{
@@ -1948,61 +2154,19 @@ namespace Suevite {
 				pickId = it->second | (selectedIds.contains(entity.GetUUID()) ? SelectedTokenBit : 0u);
 			}
 			const glm::mat4 normalMatrix = glm::transpose(glm::inverse(model));
-			// A MaterialComponent replaces every submesh's material: its asset, or its inline values (also while the
-			// asset streams in or when it failed, which AssetManager logs once). Inline maps bind from the component
-			// itself rather than copying nine paths per mesh every frame.
-			const MaterialData* materialOverride = nullptr;
-			std::array<const std::string*, MaterialTextureSlotCount> overrideMaps{};
-			Ref<const MaterialData> overrideAsset;
-			MaterialData inlineMaterial;
-			if (const auto* component = entity.TryGetComponent<MaterialComponent>())
-			{
-				if (!component->Material.empty())
-					overrideAsset = resolveMaterial(component->Material);
-				if (overrideAsset)
-					overrideMaps = MaterialAsset::GetMaps(*overrideAsset);
-				else
-				{
-					inlineMaterial = MaterialAsset::ScalarsFromComponent(*component);
-					overrideMaps = MaterialAsset::GetMaps(*component);
-				}
-				materialOverride = overrideAsset ? overrideAsset.get() : &inlineMaterial;
-			}
 
-			for (uint32_t submeshIndex : source->Meshes[meshIndex].Submeshes)
+			for (size_t part = 0; part < submeshes.size(); part++)
 			{
-				const Submesh& submesh = source->Submeshes[submeshIndex];
-				AABB bounds = palette.empty() ? submesh.Bounds : CachedSkinBounds(*source, submesh, palette, morphWeights);
-				if (const AABB morph = palette.empty() ? MorphDisplacementBounds(submesh, morphWeights) : AABB(); morph.IsValid() && bounds.IsValid())
-				{
-					bounds.Min += morph.Min;
-					bounds.Max += morph.Max;
-				}
-				const AABB worldBounds = bounds.Transformed(model);
-				const bool visible = frustum.Intersects(worldBounds);
-				ShadowMapMask shadows;
-				if (castShadows)
-				{
-					for (size_t cascade = 0; cascade < cascadeFrusta.size(); cascade++)
-						shadows[cascade] = cascadeFrusta[cascade].Intersects(worldBounds);
-					for (size_t light = 0; light < localShadowVolumes.size(); light++)
-					{
-						if (!localShadowVolumes[light].Intersects(worldBounds))
-							continue;
-						const LocalShadowAllocation& maps = localShadows.Allocations[light];
-						for (uint32_t map = maps.FirstMap; map < maps.FirstMap + maps.MapCount; map++)
-							shadows[MaxCascades + map] = localShadowFrusta[map].Intersects(worldBounds);
-					}
-				}
+				const Submesh& submesh = source->Submeshes[submeshes[part]];
+				const SubmeshVisibility& visibility = meshes.GetSubmeshes()[mesh.FirstSubmesh + part];
+				const AABB& worldBounds = visibility.WorldBounds;
+				const bool visible = visibility.Visible;
+				const ShadowMapMask& shadows = shadowMasks[mesh.FirstSubmesh + part];
 				if (!visible && shadows.none())
-				{
-					m_Statistics.CulledSubmeshes++;
 					continue;
-				}
 
-				// Out-of-range indices draw the trailing default material, which sits at GetImportedMaterialCount().
-				const MaterialData& m = materialOverride ? *materialOverride : source->Materials[std::min<size_t>(submesh.MaterialIndex, source->GetImportedMaterialCount())];
-				const auto maps = materialOverride ? overrideMaps : MaterialAsset::GetMaps(m);
+				const MaterialData& m = materialOverride.IsSet ? materialOverride.Get() : source->Materials[materialIndexOf(*source, submesh)];
+				const auto maps = materialOverride.IsSet ? materialOverride.Maps : MaterialAsset::GetMaps(m);
 				auto map = [&](MaterialTextureSlot slot) -> const std::string& { return *maps[static_cast<size_t>(slot)]; };
 				uint32_t flags = 0;
 				nvrhi::ITexture* white = m_Resources->GetWhiteTexture();
@@ -2031,6 +2195,10 @@ namespace Suevite {
 
 				if (!set)
 					return;
+				if (const auto [names, first] = setTextures.try_emplace(set); first)
+					for (size_t slot = 0; slot < MaterialTextureSlotCount; slot++)
+						if (flags & (1u << slot))
+							names->second[slot] = *maps[slot];
 
 				// Transparent geometry cannot keep an off-camera draw alive through shadow visibility.
 				if (!visible && blend)
@@ -2042,9 +2210,10 @@ namespace Suevite {
 				materials.push_back(material);
 				// Upload each instance's skin once, only if a camera or shadow pass needs it.
 				// Palettes share the draw SSBO to retain the portable storage-buffer descriptor count.
-				if (!palette.empty() && paletteOffset == UINT32_MAX)
+				uint32_t paletteOffset = palette.empty() ? 0 : paletteOffsets[mesh.Palette];
+				if (paletteOffset == UINT32_MAX)
 				{
-					paletteOffset = static_cast<uint32_t>(draws.size());
+					paletteOffset = paletteOffsets[mesh.Palette] = static_cast<uint32_t>(draws.size());
 					for (const auto& joint : palette)
 						draws.push_back({ joint, glm::mat4(1), glm::uvec4(0) });
 					m_Statistics.SkinMatrices += static_cast<uint32_t>(palette.size());
@@ -2064,14 +2233,7 @@ namespace Suevite {
 					// Capture the inputs actually submitted. Unseen nodes and replaced assets cannot inherit old geometry.
 					if (!capturedHistory)
 					{
-						Ref<const std::vector<glm::mat4>> snapshot = s_EmptyPalette;
-						if (!palette.empty())
-						{
-							auto& shared = currentPalettes[{ entity.GetUUID(), node->SkinIndex }];
-							if (!shared)
-								shared = CreateRef<const std::vector<glm::mat4>>(palette);
-							snapshot = shared;
-						}
+						const Ref<const std::vector<glm::mat4>>& snapshot = palette.empty() ? s_EmptyPalette : meshes.GetPalettes()[mesh.Palette];
 						impl.CurrentMeshes.emplace(historyKey, Impl::MeshHistory{ source, meshIndex, model, snapshot,
 																				  std::vector<float>(morphWeights.begin(), morphWeights.end()) });
 						capturedHistory = true;
@@ -2104,17 +2266,10 @@ namespace Suevite {
 
 				DrawItem item;
 				item.Mesh = gpuMesh;
-				item.IndexCount = submesh.IndexCount;
-				item.BaseIndex = submesh.BaseIndex;
-				if (!blend && palette.empty() && lodDistance > 0)
-				{
-					const auto level = MeshOptimizer::SelectLOD(submesh, glm::length(worldBounds.GetCenter() - camera.Position), lodDistance);
-					if (level > 0)
-					{
-						item.BaseIndex = submesh.LODs[level - 1].BaseIndex;
-						item.IndexCount = submesh.LODs[level - 1].IndexCount;
-					}
-				}
+				item.Source = mesh.Source;
+				const MeshRange range = SelectMeshRange(submesh, worldBounds, camera.Position, blend ? 0.0f : mesh.LODDistance);
+				item.IndexCount = range.IndexCount;
+				item.BaseIndex = range.BaseIndex;
 				item.BaseVertex = submesh.BaseVertex;
 				item.DrawIndex = drawIndex;
 				item.MaterialSet = set;
@@ -2129,44 +2284,8 @@ namespace Suevite {
 				items.push_back(item);
 			}
 		};
-		uint32_t unusedPaletteOffset = 0;
-		// Shared asset keys resolve once per frame, including the async placeholder decision.
-		// Keeping this local lets a reload or completed streaming request take effect next frame.
-		struct FrameMesh
-		{
-			Ref<MeshSource> Source;
-			bool Placeholder = false;
-		};
-		std::unordered_map<std::string, FrameMesh> frameMeshes;
-		for (auto handle : scene.GetAllEntitiesWith<MeshComponent>())
-		{
-			Entity entity(handle, &scene);
-			const auto& component = entity.GetComponent<MeshComponent>();
-			auto [entry, first] = frameMeshes.try_emplace(component.Mesh);
-			if (first)
-			{
-				entry->second.Source = m_AsyncLoading ? AssetManager::RequestMesh(component.Mesh) : AssetManager::GetMesh(component.Mesh);
-				entry->second.Placeholder = !entry->second.Source && m_AsyncLoading && AssetManager::IsLoading(component.Mesh);
-				if (entry->second.Placeholder)
-					entry->second.Source = m_PlaceholderMesh;
-			}
-			const auto& resolved = entry->second;
-			// Static meshes draw their mesh's default weights.
-			const uint32_t meshIndex = resolved.Placeholder ? 0 : component.MeshIndex;
-			const bool validMesh = resolved.Source && meshIndex < resolved.Source->Meshes.size();
-			addMesh(entity, resolved.Source, meshIndex, scene.GetWorldTransform(entity), component.CastShadows, component.LODDistance, {}, unusedPaletteOffset,
-					validMesh ? std::span<const float>(resolved.Source->Meshes[meshIndex].MorphWeights) : std::span<const float>(), meshIndex, nullptr);
-		}
-		for (auto handle : scene.GetAllEntitiesWith<AnimatorComponent>())
-		{
-			Entity entity(handle, &scene);
-			const auto& component = entity.GetComponent<AnimatorComponent>();
-			std::unordered_map<int32_t, uint32_t> paletteOffsets;
-			ForEachAnimatedMesh(entity, [&](const Ref<MeshSource>& source, const MeshNode& node, const glm::mat4& model, const std::vector<glm::mat4>& palette, std::span<const float> morphWeights) {
-				uint32_t& offset = node.SkinIndex < 0 ? unusedPaletteOffset : paletteOffsets.try_emplace(node.SkinIndex, UINT32_MAX).first->second;
-				addMesh(entity, source, static_cast<uint32_t>(node.MeshIndex), model, component.CastShadows, 0, palette, offset, morphWeights, static_cast<uint32_t>(&node - source->Nodes.data()), &node);
-			});
-		}
+		for (const SceneMesh& mesh : meshes.GetMeshes())
+			addMesh(mesh);
 		if (materialSetFailed || morphSetFailed)
 		{
 			uploadsPass.reset();
@@ -2178,12 +2297,30 @@ namespace Suevite {
 		m_Statistics.Materials = static_cast<uint32_t>(materials.size());
 		if (m_InstancingEnabled)
 		{
-			// Group in first-appearance order: heap addresses identify keys, never draw order. This keeps
-			// coplanar winners deterministic. Transparent draws retain submission order, including ties.
+			// Of surfaces at exactly the same depth the batch drawn last wins, so batches are ordered by what they draw, never by
+			// addresses or by which of them is seen first: culling would otherwise change the winner as the camera moves.
+			// Transparent draws retain submission order, including ties.
 			std::map<DrawBatchKey, uint32_t> batchOrders;
+			std::vector<const DrawItem*> batches;
 			for (DrawItem& item : items)
 				if (!item.Blend)
-					item.BatchOrder = batchOrders.try_emplace(item.Key(), static_cast<uint32_t>(batchOrders.size())).first->second;
+				{
+					const auto [order, first] = batchOrders.try_emplace(item.Key(), static_cast<uint32_t>(batches.size()));
+					if (first)
+						batches.push_back(&item);
+					item.BatchOrder = order->second;
+				}
+			std::vector<uint32_t> sorted(batches.size());
+			std::iota(sorted.begin(), sorted.end(), 0u);
+			std::ranges::sort(sorted, [&](uint32_t a, uint32_t b) {
+				const auto contents = [&](const DrawItem& item) { return std::tie(item.Source, item.BaseVertex, item.BaseIndex, item.IndexCount, item.DoubleSided, item.AlphaTested, setTextures[item.MaterialSet]); };
+				return contents(*batches[a]) < contents(*batches[b]);
+			});
+			std::vector<uint32_t> ranks(batches.size());
+			for (uint32_t rank = 0; rank < sorted.size(); rank++)
+				ranks[sorted[rank]] = rank;
+			for (DrawItem& item : items)
+				item.BatchOrder = item.Blend ? 0 : ranks[item.BatchOrder];
 			std::stable_sort(items.begin(), items.end(), [](const DrawItem& a, const DrawItem& b) {
 				if (a.Blend != b.Blend)
 					return !a.Blend;

@@ -46,7 +46,7 @@ Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or mor
 | 33 | **One real game** ✅ | About 30 minutes of content with real art and characters, built mostly by an agent, packaged on all three OSes (L, 2–4 weeks, several sessions) | Shipped in six PRs from [PR #100](https://github.com/ahmad-luqman/Suevite/pull/100) on: [Emberfall](Samples/Emberfall/README.md), four levels, a boss, menus, music and saves, played through by a bot in CI. It brought `Animator.HiddenNodes` and `Time.SetScale`; what else it missed is in `ROADMAP.md`. |
 | 34 | **Scale I** ✅ | A realistic benchmark scene with CI frame-time gates, profiled (S); cached world transforms, linear mass destruction, physics sync of moved bodies only, fixed-step interpolation (M) | Shipped in three PRs from [PR #107](https://github.com/ahmad-luqman/Suevite/pull/107) on: a [level-sized benchmark](Tests/Benchmarks/README.md) with budgets for each part of a frame, updates and rendering in about 55% and 67% of the time, clearing 10,000 bodies nine times faster, and `InterpolatePhysics`, with which Emberfall runs its physics at 60 Hz instead of 240. |
 | 35 | **Scale II** ✅ | A GPU suballocator, memory budget and eviction, `Scene.Load` releasing unused assets (M); importance-based light selection past 256 point lights (S) | Shipped in three PRs from [PR #111](https://github.com/ahmad-luqman/Suevite/pull/111) on: past the light budget the most important lights in view are drawn, meshes and textures share GPU heaps within a budget (`GpuMemoryBudget`, or the driver's) and idle ones are evicted, and a scene load releases what only the old scene used. |
-| 36 | **Occlusion culling** | GPU two-phase HZB culling or CPU culling against baked occluders, chosen from the session 34 profile (L) | P2. Needs the benchmark to show where the cost is. |
+| 36 | **Occlusion culling** ✅ | GPU two-phase HZB culling or CPU culling against baked occluders, chosen from the session 34 profile (L) | Neither: a software depth buffer on the CPU, drawn every frame from the largest opaque meshes, hides meshes, lights and sun shadow casters without baking or changing a pixel. The [level benchmark](Tests/Benchmarks/README.md)'s frame takes 43% of the time. |
 | 37 | **Script debugging** | Lua stack traces on every protected call (S); a per-script and per-callback Lua profiler with Tracy zones (M) | P3. |
 | 38 | **Lua debugger** | A Debug Adapter Protocol server in the editor, for VS Code and agents (L) | P3. Builds on session 37's error paths. |
 | 39 | **Editor workflow** | Search, copy/paste, OS file drop, GUI rename and move (M); a curve and dope-sheet editor and free graph node placement (M) | P3. |
@@ -57,7 +57,7 @@ Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or mor
 | 44 | **Navigation** | Recast/Detour behind a component: navmesh baking in the editor and through automation, agents with avoidance, Lua path queries, debug drawing (L) | P5. |
 | 45 | **Character follow-ups** | IK and retargeting follow-ups III (S); spring bone follow-ups III (S); powered ragdoll follow-ups II (M) | P6. The follow-ups of sessions 17–24, which had no session. The real game (session 33) may reorder them. |
 
-## Status (24 December 2026)
+## Status (26 December 2026)
 
 - **Shipped outside the sessions:**
   - The fix for glTF primitives that share index accessors ([PR #64](https://github.com/ahmad-luqman/Suevite/pull/64)).
@@ -66,14 +66,14 @@ Size estimates: **S** = a day or less, **M** = a few days, **L** = a week or mor
     overflow reporting and temporary memory sized from capacity, an instruction limit for scripts in the editor and the
     CLI, non-JSON connections closed by the editor server, and undecodable clips refused by `project.validate`. Its
     residuals were in sessions 30 and 32.
-- **Shipped in sessions:** sessions 1–35, the last seventeen in [PR #68](https://github.com/ahmad-luqman/Suevite/pull/68), [#69](https://github.com/ahmad-luqman/Suevite/pull/69),
+- **Shipped in sessions:** sessions 1–36, the last eighteen in [PR #68](https://github.com/ahmad-luqman/Suevite/pull/68), [#69](https://github.com/ahmad-luqman/Suevite/pull/69),
   [#70](https://github.com/ahmad-luqman/Suevite/pull/70), [#71](https://github.com/ahmad-luqman/Suevite/pull/71),
   [#72](https://github.com/ahmad-luqman/Suevite/pull/72), [#73](https://github.com/ahmad-luqman/Suevite/pull/73),
   [#75](https://github.com/ahmad-luqman/Suevite/pull/75), [#78](https://github.com/ahmad-luqman/Suevite/pull/78), [#79](https://github.com/ahmad-luqman/Suevite/pull/79), [#80](https://github.com/ahmad-luqman/Suevite/pull/80),
   the [v0.1.0 release](https://github.com/ahmad-luqman/Suevite/releases/tag/v0.1.0), four PRs from [#90](https://github.com/ahmad-luqman/Suevite/pull/90) on, [#95](https://github.com/ahmad-luqman/Suevite/pull/95), three from [#97](https://github.com/ahmad-luqman/Suevite/pull/97) on, six from [#100](https://github.com/ahmad-luqman/Suevite/pull/100) on, three from [#107](https://github.com/ahmad-luqman/Suevite/pull/107) on, and three from [#111](https://github.com/ahmad-luqman/Suevite/pull/111) on.
   Session 25's pipeline signs once the certificates are set up (`Docs/Shipping.md`); until then it signs macOS ad hoc and
   leaves Windows unsigned.
-- **Next:** occlusion culling (session 36), or the networking session gaps.
+- **Next:** script debugging (session 37), or the networking session gaps.
 
 ## Later (one session each)
 

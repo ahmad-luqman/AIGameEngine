@@ -29,6 +29,8 @@ namespace Suevite {
 		GraphicsQuality ShadowQuality = GraphicsQuality::High;
 		GraphicsQuality SSAOQuality = GraphicsQuality::High;
 		DynamicResolutionSettings DynamicResolution;
+		// Leaves out what opaque meshes hide from the camera (SceneMeshes::TestOcclusion).
+		bool OcclusionCulling = true;
 		// MiB of GPU memory for meshes and textures (GpuMemory::SetLimit); 0 follows the driver's budget.
 		uint32_t GpuMemoryBudget = 0;
 	};

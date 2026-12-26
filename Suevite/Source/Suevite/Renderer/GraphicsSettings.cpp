@@ -30,7 +30,7 @@ namespace Suevite {
 	}
 	nlohmann::json SerializeGraphicsSettings(const GraphicsSettings& s)
 	{
-		return { { "VSync", s.VSync }, { "RenderScale", s.RenderScale }, { "ShadowQuality", GraphicsQualityName(s.ShadowQuality) }, { "SSAOQuality", GraphicsQualityName(s.SSAOQuality) }, { "GpuMemoryBudget", s.GpuMemoryBudget }, { "DynamicResolution", s.DynamicResolution.Enabled }, { "TargetFrameRate", s.DynamicResolution.TargetFrameRate }, { "MinRenderScale", s.DynamicResolution.MinScale } };
+		return { { "VSync", s.VSync }, { "RenderScale", s.RenderScale }, { "ShadowQuality", GraphicsQualityName(s.ShadowQuality) }, { "SSAOQuality", GraphicsQualityName(s.SSAOQuality) }, { "OcclusionCulling", s.OcclusionCulling }, { "GpuMemoryBudget", s.GpuMemoryBudget }, { "DynamicResolution", s.DynamicResolution.Enabled }, { "TargetFrameRate", s.DynamicResolution.TargetFrameRate }, { "MinRenderScale", s.DynamicResolution.MinScale } };
 	}
 	bool PatchGraphicsSettings(const nlohmann::json& patch, GraphicsSettings& settings, std::string& error, float maxTargetFrameRate)
 	{
@@ -44,7 +44,7 @@ namespace Suevite {
 		{
 			const auto& key = it.key();
 			const auto& value = it.value();
-			if (key == "VSync" || key == "DynamicResolution")
+			if (key == "VSync" || key == "DynamicResolution" || key == "OcclusionCulling")
 			{
 				if (!value.is_boolean())
 				{
@@ -53,6 +53,8 @@ namespace Suevite {
 				}
 				if (key == "VSync")
 					next.VSync = value.get<bool>();
+				else if (key == "OcclusionCulling")
+					next.OcclusionCulling = value.get<bool>();
 				else
 					next.DynamicResolution.Enabled = value.get<bool>();
 			}

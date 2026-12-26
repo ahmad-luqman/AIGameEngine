@@ -206,6 +206,8 @@ TEST_CASE("Clustered scene images match the all-lights reference across camera a
 	rendererSpec.GpuTimers = true;
 	SceneRenderer renderer(graphics->GetDevice(), rendererSpec);
 	REQUIRE(renderer.Initialize());
+	// Hidden lights would leave the budget unspent.
+	renderer.SetOcclusionCulling(false);
 	RenderCamera camera;
 	camera.Near = 0.1f;
 	camera.Far = 30.0f;

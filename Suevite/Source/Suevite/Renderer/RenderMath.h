@@ -27,6 +27,10 @@ namespace Suevite {
 	// that misses it cannot intersect the Frustum.
 	AABB GetFrustumBounds(const glm::mat4& viewProjection);
 
+	// The part of `receivers` that `caster` can shadow under light travelling along `direction`: the space the caster sweeps
+	// until it has left them. Invalid when it shadows none of them.
+	AABB GetShadowedBounds(const AABB& caster, const glm::vec3& direction, const AABB& receivers);
+
 	// The morph targets a draw blends: the nonzero finite weights, strongest (by |weight|) first and in target order
 	// among equals, at most `maxActive` of them. Returns how many active weights were dropped. Upload order is the
 	// shader's summation order, so it must not depend on anything but the weights.

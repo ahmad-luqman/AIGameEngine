@@ -32,9 +32,7 @@ namespace Suevite {
 
 		bool IsInView(const GpuLightData& light, const Frustum& frustum)
 		{
-			LightBounds bounds{ glm::vec3(light.Position), light.Position.w };
-			if (IsSpot(light))
-				bounds = ComputeSpotLightBounds(bounds.Center, glm::vec3(light.Direction), bounds.Radius, std::acos(std::clamp(light.Direction.w, 0.0f, 1.0f)));
+			const LightBounds bounds = GetLightBounds(light);
 			// The same slack as the cluster test: rounding must not drop a light that reaches the edge of the picture.
 			const float tolerance = 1e-4f * std::max(1.0f, glm::length(bounds.Center) + bounds.Radius);
 			return std::ranges::all_of(frustum.Planes, [&](const glm::vec4& plane) {
@@ -42,6 +40,14 @@ namespace Suevite {
 			});
 		}
 
+	}
+
+	LightBounds GetLightBounds(const GpuLightData& light)
+	{
+		const LightBounds sphere{ glm::vec3(light.Position), light.Position.w };
+		if (!IsSpot(light))
+			return sphere;
+		return ComputeSpotLightBounds(sphere.Center, glm::vec3(light.Direction), sphere.Radius, std::acos(std::clamp(light.Direction.w, 0.0f, 1.0f)));
 	}
 
 	double ComputeLightImportance(const GpuLightData& light, const glm::mat4& view, const glm::mat4& projection)

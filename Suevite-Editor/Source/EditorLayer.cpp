@@ -2936,6 +2936,7 @@ namespace Suevite {
 				ImGui::Text("GPU memory: %.0f of %.0f MiB", static_cast<double>(memory.Driver->UsageBytes) / 1048576.0, static_cast<double>(memory.Driver->BudgetBytes) / 1048576.0);
 			ImGui::Text("Draw calls: %u (shadow %u)", stats.DrawCalls, stats.ShadowDrawCalls);
 			ImGui::Text("Culled submeshes: %u", stats.CulledSubmeshes);
+			ImGui::Text("Hidden: %u submeshes, %u shadows, %u lights (by %u occluders)", stats.OccludedSubmeshes, stats.ShadowCastersOccluded, stats.LightsOccluded, stats.Occluders);
 			ImGui::Text("Local shadow maps: %u (skipped lights %u)", stats.LocalShadowMaps, stats.LocalShadowsSkipped);
 			ImGui::Text("Lights skipped: %u (out of view %u)", stats.LightsSkipped, stats.LightsCulled);
 			ImGui::Text("Particles: %u (skipped %u)", stats.Particles, stats.ParticlesSkipped);

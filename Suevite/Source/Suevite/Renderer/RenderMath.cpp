@@ -53,6 +53,26 @@ namespace Suevite {
 		return bounds;
 	}
 
+	AABB GetShadowedBounds(const AABB& caster, const glm::vec3& direction, const AABB& receivers)
+	{
+		if (!caster.IsValid() || !receivers.IsValid())
+			return {};
+		float distance = std::numeric_limits<float>::max();
+		for (int axis = 0; axis < 3; axis++)
+		{
+			if (direction[axis] > 0.0f)
+				distance = std::min(distance, (receivers.Max[axis] - caster.Min[axis]) / direction[axis]);
+			else if (direction[axis] < 0.0f)
+				distance = std::min(distance, (receivers.Min[axis] - caster.Max[axis]) / direction[axis]);
+		}
+		if (distance < 0.0f)
+			return {};
+		const glm::vec3 sweep = direction * distance;
+		AABB shadowed = caster;
+		shadowed.Expand(AABB{ caster.Min + sweep, caster.Max + sweep });
+		return { glm::max(shadowed.Min, receivers.Min), glm::min(shadowed.Max, receivers.Max) };
+	}
+
 	bool Frustum::Intersects(const AABB& box) const
 	{
 		if (!box.IsValid())

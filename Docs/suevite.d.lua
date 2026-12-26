@@ -736,6 +736,7 @@ function Scene.GetPath() end
 ---@field RenderScale? number 0.25..2
 ---@field ShadowQuality? GraphicsQuality
 ---@field SSAOQuality? GraphicsQuality
+---@field OcclusionCulling? boolean
 ---@field GpuMemoryBudget? integer MiB for meshes and textures; 0 follows the driver
 ---@field DynamicResolution? boolean
 ---@field TargetFrameRate? number

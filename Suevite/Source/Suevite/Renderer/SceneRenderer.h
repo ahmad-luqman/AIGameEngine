@@ -38,7 +38,14 @@ namespace Suevite {
 		uint32_t ShadowDrawCalls = 0;
 		// Triangles submitted in the color pass, excluding depth, shadows and fullscreen passes.
 		uint64_t Triangles = 0;
-		uint32_t CulledSubmeshes = 0;
+		uint32_t CulledSubmeshes = 0; // Drawn nowhere: neither in the picture nor into a shadow map.
+		// Occlusion culling: the meshes drawn into the CPU's occlusion buffer and their triangles, and what they hide: submeshes
+		// in the frustum (which may still cast shadows), casters whose sun shadows fall only on hidden surfaces, and lights.
+		uint32_t Occluders = 0;
+		uint32_t OccluderTriangles = 0;
+		uint32_t OccludedSubmeshes = 0;
+		uint32_t ShadowCastersOccluded = 0;
+		uint32_t LightsOccluded = 0;
 		uint32_t Lights = 0;
 		// Past the light budget only: lights in view that did not fit (the least important ones), and lights left out because
 		// they reach nothing in view, which changes nothing in the picture.
@@ -168,6 +175,9 @@ namespace Suevite {
 		// Grouping opaque keys can change exact coplanar depth-tie winners; transparent order is preserved.
 		void SetInstancingEnabled(bool enabled) { m_InstancingEnabled = enabled; }
 
+		// false draws everything in the frustum, whatever GraphicsSettings::OcclusionCulling says, for comparisons.
+		void SetOcclusionCulling(bool enabled) { m_OcclusionCulling = enabled; }
+
 		// Resolves MaterialComponent::Material keys before AssetManager; a null result falls through to it. The preview
 		// renderer draws materials by value this way (material-file thumbnails, tooltip swatches, the Material Editor's
 		// draft); scene renderers leave it unset.
@@ -228,6 +238,7 @@ namespace Suevite {
 		float m_RenderScale = 1.0f;
 		bool m_Picking = false;
 		bool m_InstancingEnabled = true;
+		bool m_OcclusionCulling = true;
 		bool m_AsyncLoading = false;
 		MaterialResolver m_MaterialResolver;
 		Ref<MeshSource> m_PlaceholderMesh;
