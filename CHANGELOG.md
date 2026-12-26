@@ -41,6 +41,9 @@ In development.
   textures cost less to prepare for drawing, and destroying thousands of entities at once no longer freezes the game.
 - **Scenes with more than 256 lights keep the right ones:** the lights that matter most to the camera's view are drawn, and those
   out of view no longer take their place. Before, lights past the limit were dropped in scene order.
+- **Meshes and textures share GPU memory** instead of taking a driver allocation each, which some drivers limit to 4,096.
+- **A GPU memory budget:** past it, meshes and textures not used lately are removed and uploaded again when needed. It follows
+  the driver; the graphics setting `GpuMemoryBudget` sets it in MiB. `memory.stats` reports use, budget and evictions.
 - **An agent benchmark** in [Benchmarks/Agents](Benchmarks/Agents/README.md): an agent builds the same six games in Suevite and
   Godot, and a program plays and scores them. It has no results yet.
 - The repository moved to [github.com/ahmad-luqman/Suevite](https://github.com/ahmad-luqman/Suevite). Links to the old

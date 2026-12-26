@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Suevite/Core/Base.h"
+#include "Suevite/Renderer/GpuMemory.h"
 
 #include <nvrhi/nvrhi.h>
 
@@ -56,6 +57,8 @@ namespace Suevite {
 		bool IsOffscreen() const { return m_Window == nullptr; }
 
 		nvrhi::IDevice* GetDevice() const { return m_NvrhiDevice; }
+		// Shared heaps for meshes and textures; every renderer of this device takes them from here.
+		GpuMemory& GetMemory() { return *m_Memory; }
 		nvrhi::ITexture* GetCurrentBackBuffer() const;
 		nvrhi::IFramebuffer* GetCurrentFramebuffer() const;
 		nvrhi::Format GetBackBufferFormat() const { return m_BackBufferFormat; }
@@ -91,6 +94,7 @@ namespace Suevite {
 		Window* m_Window = nullptr;
 
 		nvrhi::DeviceHandle m_NvrhiDevice;
+		Scope<GpuMemory> m_Memory;
 		nvrhi::Format m_BackBufferFormat = nvrhi::Format::UNKNOWN;
 		uint32_t m_BackBufferWidth = 0;
 		uint32_t m_BackBufferHeight = 0;

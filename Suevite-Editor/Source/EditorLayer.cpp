@@ -316,7 +316,7 @@ namespace Suevite {
 	{
 		Application& application = Application::Get();
 		GraphicsDevice* device = application.GetGraphicsDevice();
-		m_Renderer = CreateScope<SceneRenderer>(device->GetDevice(), SceneRendererSpecification{ .GpuTimers = device->SupportsTimerQueries(), .Picking = true, .AsyncLoading = true });
+		m_Renderer = CreateScope<SceneRenderer>(device->GetDevice(), SceneRendererSpecification{ .GpuTimers = device->SupportsTimerQueries(), .Picking = true, .AsyncLoading = true, .Memory = &device->GetMemory() });
 		if (!m_Renderer->Initialize())
 		{
 			SV_CORE_CRITICAL("Editor: renderer initialization failed");
@@ -378,9 +378,10 @@ namespace Suevite {
 			outStats = GetRenderStats(*m_Renderer);
 			return true;
 		};
+		m_Session.GpuMemoryStats = [device] { return ToJson(device->GetMemory().GetStatistics()); };
 		RegisterEditorCommands();
 		m_ContentBrowserPanel.OnOpenAsset = [this](const std::string& path) { OpenAsset(path); };
-		m_Thumbnails = CreateScope<ThumbnailManager>(device->GetDevice());
+		m_Thumbnails = CreateScope<ThumbnailManager>(device->GetDevice(), &device->GetMemory());
 		m_ContentBrowserPanel.SetThumbnails(m_Thumbnails.get());
 		m_MaterialEditorPanel.SetThumbnails(m_Thumbnails.get());
 		m_InspectorPanel.DrawComponentPreview = [this](Entity entity, const std::string& component) {
@@ -1027,7 +1028,7 @@ namespace Suevite {
 	{
 		if (!m_CaptureRenderer)
 		{
-			m_CaptureRenderer = CreateScope<SceneRenderer>(Application::Get().GetGraphicsDevice()->GetDevice(), SceneRendererSpecification{ .Picking = true });
+			m_CaptureRenderer = CreateScope<SceneRenderer>(Application::Get().GetGraphicsDevice()->GetDevice(), SceneRendererSpecification{ .Picking = true, .Memory = &Application::Get().GetGraphicsDevice()->GetMemory() });
 			if (!m_CaptureRenderer->Initialize())
 			{
 				m_CaptureRenderer.reset();
@@ -1549,7 +1550,7 @@ namespace Suevite {
 				return;
 			}
 			// Timers drive dynamic resolution, which the Game view runs as the game would.
-			auto renderer = CreateScope<SceneRenderer>(device->GetDevice(), SceneRendererSpecification{ .GpuTimers = device->SupportsTimerQueries(), .AsyncLoading = true });
+			auto renderer = CreateScope<SceneRenderer>(device->GetDevice(), SceneRendererSpecification{ .GpuTimers = device->SupportsTimerQueries(), .AsyncLoading = true, .Memory = &device->GetMemory() });
 			if (!renderer->Initialize())
 			{
 				SV_CORE_ERROR("Editor: the Game view renderer failed to initialize (see the renderer error above)");
@@ -2928,6 +2929,11 @@ namespace Suevite {
 				const auto memory = MemoryTracker::Get(category);
 				ImGui::Text("%s: %.2f MiB (peak %.2f)", MemoryTracker::GetName(category), static_cast<double>(memory.Bytes) / 1048576.0, static_cast<double>(memory.PeakBytes) / 1048576.0);
 			}
+			const GpuMemoryStatistics memory = Application::Get().GetGraphicsDevice()->GetMemory().GetStatistics();
+			ImGui::Text("GPU heaps: %u, %.0f of %.0f MiB used (%u resources)", memory.Heaps, static_cast<double>(memory.SharedBytes) / 1048576.0, static_cast<double>(memory.HeapBytes) / 1048576.0, memory.SharedResources);
+			ImGui::Text("GPU own allocations: %u, %.0f MiB; evicted %llu", memory.DedicatedResources, static_cast<double>(memory.DedicatedBytes) / 1048576.0, static_cast<unsigned long long>(memory.EvictedResources));
+			if (memory.Driver)
+				ImGui::Text("GPU memory: %.0f of %.0f MiB", static_cast<double>(memory.Driver->UsageBytes) / 1048576.0, static_cast<double>(memory.Driver->BudgetBytes) / 1048576.0);
 			ImGui::Text("Draw calls: %u (shadow %u)", stats.DrawCalls, stats.ShadowDrawCalls);
 			ImGui::Text("Culled submeshes: %u", stats.CulledSubmeshes);
 			ImGui::Text("Local shadow maps: %u (skipped lights %u)", stats.LocalShadowMaps, stats.LocalShadowsSkipped);

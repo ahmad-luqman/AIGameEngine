@@ -2123,6 +2123,7 @@ atomically updates any subset, rejecting unknown fields, invalid types, nonfinit
 | `RenderScale` | 0.25–2; default 1 |
 | `ShadowQuality` | `"Off"`, `"Low"`, `"High"`; default `"High"` |
 | `SSAOQuality` | `"Off"`, `"Low"`, `"High"`; default `"High"` |
+| `GpuMemoryBudget` | Integer, 0–1,048,576 MiB; default 0, which follows the driver: how much GPU memory meshes and textures may take before unused ones are evicted ([Rendering](Rendering.md#gpu-memory)) |
 | `DynamicResolution` | Boolean; default false |
 | `TargetFrameRate` | 10–1,000,000; default 60 (project defaults are limited to 1000; larger values in all Play sessions, including editor Play, support diagnostic runs) |
 | `MinRenderScale` | 0.25–2; default 0.5 |

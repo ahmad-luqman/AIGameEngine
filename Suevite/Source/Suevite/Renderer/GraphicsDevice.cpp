@@ -120,6 +120,63 @@ namespace Suevite {
 							   [name](const vk::LayerProperties& layer) { return std::strcmp(layer.layerName, name) == 0; });
 		}
 
+		class VulkanMemorySource final : public GpuMemorySource
+		{
+		public:
+			VulkanMemorySource(vk::PhysicalDevice physicalDevice, vk::Device device, bool reportsBudget)
+				: m_PhysicalDevice(physicalDevice)
+				, m_Device(device)
+				, m_ReportsBudget(reportsBudget)
+			{
+				// nvrhi's createHeap takes the first device-local memory type without looking at what will live there, so
+				// CanShareHeap has to know which one that is.
+				const vk::PhysicalDeviceMemoryProperties properties = physicalDevice.getMemoryProperties();
+				for (uint32_t i = 0; i < properties.memoryTypeCount; i++)
+				{
+					if (!(properties.memoryTypes[i].propertyFlags & vk::MemoryPropertyFlagBits::eDeviceLocal))
+						continue;
+					m_HeapTypeBit = 1u << i;
+					m_HeapIndex = properties.memoryTypes[i].heapIndex;
+					break;
+				}
+			}
+
+			bool CanShareHeap(nvrhi::ITexture* texture) const override
+			{
+				const vk::Image image(static_cast<VkImage>(texture->getNativeObject(nvrhi::ObjectTypes::VK_Image)));
+				return image && CanShareHeap(m_Device.getImageMemoryRequirements2<vk::MemoryRequirements2, vk::MemoryDedicatedRequirements>(vk::ImageMemoryRequirementsInfo2(image)));
+			}
+
+			bool CanShareHeap(nvrhi::IBuffer* buffer) const override
+			{
+				const vk::Buffer handle(static_cast<VkBuffer>(buffer->getNativeObject(nvrhi::ObjectTypes::VK_Buffer)));
+				return handle && CanShareHeap(m_Device.getBufferMemoryRequirements2<vk::MemoryRequirements2, vk::MemoryDedicatedRequirements>(vk::BufferMemoryRequirementsInfo2(handle)));
+			}
+
+			std::optional<GpuMemoryBudget> QueryBudget() const override
+			{
+				if (!m_ReportsBudget)
+					return std::nullopt;
+				const auto properties = m_PhysicalDevice.getMemoryProperties2<vk::PhysicalDeviceMemoryProperties2, vk::PhysicalDeviceMemoryBudgetPropertiesEXT>();
+				const auto& budget = properties.get<vk::PhysicalDeviceMemoryBudgetPropertiesEXT>();
+				return GpuMemoryBudget{ budget.heapUsage[m_HeapIndex], budget.heapBudget[m_HeapIndex] };
+			}
+
+		private:
+			bool CanShareHeap(const vk::StructureChain<vk::MemoryRequirements2, vk::MemoryDedicatedRequirements>& requirements) const
+			{
+				const auto& dedicated = requirements.get<vk::MemoryDedicatedRequirements>();
+				return (requirements.get<vk::MemoryRequirements2>().memoryRequirements.memoryTypeBits & m_HeapTypeBit) != 0 && !dedicated.requiresDedicatedAllocation && !dedicated.prefersDedicatedAllocation;
+			}
+
+		private:
+			vk::PhysicalDevice m_PhysicalDevice;
+			vk::Device m_Device;
+			bool m_ReportsBudget = false;
+			uint32_t m_HeapTypeBit = 0;
+			uint32_t m_HeapIndex = 0;
+		};
+
 		nvrhi::Format ToNvrhiFormat(vk::Format format)
 		{
 			switch (format)
@@ -285,6 +342,7 @@ namespace Suevite {
 		impl.AcquireSemaphores.clear();
 		impl.PresentSemaphores.clear();
 
+		m_Memory.reset();
 		m_NvrhiDevice = nullptr;
 		impl.VulkanDevice = nullptr;
 
@@ -469,6 +527,11 @@ namespace Suevite {
 			impl.DeviceExtensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
 		if (HasExtension(deviceExtensions, "VK_KHR_portability_subset"))
 			impl.DeviceExtensions.push_back("VK_KHR_portability_subset");
+		const bool reportsMemoryBudget = HasExtension(deviceExtensions, VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);
+		if (reportsMemoryBudget)
+			impl.DeviceExtensions.push_back(VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);
+		else
+			SV_CORE_INFO("GraphicsDevice: the driver reports no memory budget; only GpuMemoryBudget limits meshes and textures");
 
 		const auto supported = impl.PhysicalDevice.getFeatures2<vk::PhysicalDeviceFeatures2, vk::PhysicalDeviceVulkan11Features, vk::PhysicalDeviceVulkan12Features, vk::PhysicalDeviceVulkan13Features>();
 		const vk::PhysicalDeviceFeatures& supportedCore = supported.get<vk::PhysicalDeviceFeatures2>().features;
@@ -538,6 +601,8 @@ namespace Suevite {
 		m_NvrhiDevice = impl.VulkanDevice;
 		if (m_Specification.EnableValidation)
 			m_NvrhiDevice = nvrhi::validation::createValidationLayer(m_NvrhiDevice);
+
+		m_Memory = CreateScope<GpuMemory>(m_NvrhiDevice, CreateScope<VulkanMemorySource>(impl.PhysicalDevice, impl.Device, reportsMemoryBudget));
 
 		impl.BarrierCommandList = m_NvrhiDevice->createCommandList();
 
@@ -889,6 +954,7 @@ namespace Suevite {
 		impl.FramesInFlight.push(query);
 
 		m_NvrhiDevice->runGarbageCollection();
+		m_Memory->Collect();
 		m_FrameIndex++;
 	}
 

@@ -50,8 +50,9 @@ namespace Suevite {
 
 	}
 
-	ThumbnailManager::ThumbnailManager(nvrhi::IDevice* device)
+	ThumbnailManager::ThumbnailManager(nvrhi::IDevice* device, GpuMemory* memory)
 		: m_Device(device)
+		, m_Memory(memory)
 	{
 	}
 
@@ -283,7 +284,7 @@ namespace Suevite {
 			outError = "the preview renderer is not available";
 			return false;
 		}
-		auto renderer = CreateScope<PreviewRenderer>(m_Device);
+		auto renderer = CreateScope<PreviewRenderer>(m_Device, m_Memory);
 		if (!renderer->Initialize())
 		{
 			// Logged once: every later preview reports the same error instead of retrying.

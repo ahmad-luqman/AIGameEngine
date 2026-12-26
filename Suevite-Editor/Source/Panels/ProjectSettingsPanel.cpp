@@ -320,6 +320,10 @@ namespace Suevite {
 			if (ImGui::Combo(key, &index, GraphicsQualityNames, IM_ARRAYSIZE(GraphicsQualityNames)) && index != static_cast<int>(quality))
 				Set({ { "graphics", { { key, GraphicsQualityNames[index] } } } });
 		}
+		int budget = static_cast<int>(graphics.GpuMemoryBudget);
+		if (EditCommitted("GPU Memory (MiB)", budget, [](const char* id, int* value) { ImGui::InputInt(id, value, 0); }) && budget != static_cast<int>(graphics.GpuMemoryBudget))
+			Set({ { "graphics", { { "GpuMemoryBudget", std::clamp(budget, 0, static_cast<int>(MaxGpuMemoryBudget)) } } } });
+		HelpMarker("How much GPU memory meshes and textures may take. Past it, those unused for about a second are removed and uploaded again when needed. 0 follows what the driver allows.");
 		bool dynamic = graphics.DynamicResolution.Enabled;
 		if (ImGui::Checkbox("Dynamic Resolution", &dynamic))
 			Set({ { "graphics", { { "DynamicResolution", dynamic } } } });

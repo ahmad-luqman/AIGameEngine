@@ -87,6 +87,9 @@ namespace Suevite {
 		bool Picking = false;
 		// Interactive views stream CPU assets; captures leave this off for deterministic output.
 		bool AsyncLoading = false;
+		// GraphicsDevice::GetMemory: meshes and textures share heaps, and idle ones are evicted past the memory budget. Without
+		// it each gets its own driver allocation and stays until its asset goes.
+		GpuMemory* Memory = nullptr;
 	};
 
 	// Renders a Scene from a camera into an internal LDR image:
@@ -203,6 +206,8 @@ namespace Suevite {
 		RenderResources& GetResources() { return *m_Resources; }
 
 	private:
+		// Evicts idle meshes and textures while the device's memory is over its budget.
+		void EvictPastBudget();
 		// Allocates the targets for the viewport size and m_RenderScale (and the dynamic resolution state).
 		void ResizeTargets(uint32_t width, uint32_t height);
 		// Picks this frame's render size from the configured scale and, with dynamic resolution, the GPU time
@@ -215,6 +220,7 @@ namespace Suevite {
 		Scope<Impl> m_Impl;
 		nvrhi::IDevice* m_Device = nullptr;
 		Scope<RenderResources> m_Resources;
+		GpuMemory* m_Memory = nullptr;
 		GpuProfiler m_Profiler;
 
 		uint32_t m_Width = 0;

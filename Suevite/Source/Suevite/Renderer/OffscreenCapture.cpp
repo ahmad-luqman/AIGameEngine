@@ -88,7 +88,7 @@ namespace Suevite {
 				outError = "rendering needs a GPU with Vulkan 1.3, and none could be used (see the log)";
 				return false;
 			}
-			Renderer = CreateScope<SceneRenderer>(Device->GetDevice());
+			Renderer = CreateScope<SceneRenderer>(Device->GetDevice(), SceneRendererSpecification{ .Memory = &Device->GetMemory() });
 			if (!Renderer->Initialize())
 			{
 				outError = "renderer initialization failed (see the log)";
@@ -182,6 +182,11 @@ namespace Suevite {
 		// Presents nothing here, but frees what the frame no longer uses.
 		m_Impl->Device->Present();
 		return saved;
+	}
+
+	nlohmann::json OffscreenCapture::GetMemoryStats() const
+	{
+		return m_Impl ? ToJson(m_Impl->Device->GetMemory().GetStatistics()) : nlohmann::json();
 	}
 
 	bool OffscreenCapture::GetStats(nlohmann::json& outStats, std::string& outError) const

@@ -49,7 +49,7 @@ namespace Suevite {
 
 	const char* MemoryTracker::GetName(MemoryCategory category)
 	{
-		constexpr std::array Names{ "assets", "gpuBuffers", "lua" };
+		constexpr std::array Names{ "assets", "gpuBuffers", "gpuTextures", "lua" };
 		return Names.at(static_cast<size_t>(category));
 	}
 

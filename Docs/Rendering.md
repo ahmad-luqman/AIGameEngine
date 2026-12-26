@@ -53,7 +53,7 @@ Component defaults and inclusive ranges:
 | FXAAEnabled / TAAEnabled / BloomEnabled | false / false / false | boolean |
 | BloomThreshold / BloomIntensity / BloomScatter | 1 / 0.1 / 0.7 | 0–65504 / 0–10 / 0–1 |
 
-Project defaults include `VSync`, `RenderScale`, `ShadowQuality`, `SSAOQuality` and the existing dynamic
+Project defaults include `VSync`, `RenderScale`, `ShadowQuality`, `SSAOQuality`, `GpuMemoryBudget` and the existing dynamic
 resolution settings. Set them with `project.set {"graphics": {...}}`, using those PascalCase keys.
 `project.info.graphics` returns the complete defaults. Existing lower-case render-scale/dynamic-resolution
 parameters remain supported; setting the same property in both forms is rejected atomically.
@@ -436,12 +436,32 @@ See the [Tracy integration manual](https://github.com/wolfpld/tracy/blob/v0.12.2
 same subsystem current bytes, lifetime peak bytes and live charge counts. These are logical owned
 bytes, **not RSS or driver heap residency**: assets track AssetManager-loaded mesh geometry, metadata arrays,
 animation buffers, embedded images and decoded texture capacities (excluding string backing stores,
-allocator overhead and graphs); GPU buffers track requested sizes of mesh, scene, cluster, histogram, debug-line and ImGui buffers
-(excluding textures and render targets); Lua tracks every live allocation in
+allocator overhead and graphs); GPU buffers track requested sizes of mesh, scene, cluster, histogram, debug-line and ImGui buffers;
+GPU textures the memory of the asset textures renderers uploaded (a renderer keeps its own copies; render targets are excluded); Lua tracks every live allocation in
 script and authoring states through its allocator, including collection and close. Asset charges survive
 cache eviction while another consumer retains the source. GPU charges end with cache ownership,
 while nvrhi may defer actual destruction for in-flight frames. Mutating CPU source vectors outside the
 loader requires `UpdateMemoryUsage()` to refresh their payload charge.
+
+# GPU memory
+
+Each renderer uploads the meshes and textures its views use, on first use. Their memory comes from `GpuMemory`, one per
+`GraphicsDevice`: resources under 16 MiB share heaps of 16 to 128 MiB, textures and buffers in separate ones, rather than taking a
+driver allocation each, which is slow and which drivers limit in number (4,096 on many). Larger resources, ones the driver
+prefers on their own, and all of them when no heap can be made, get their own allocation. Render targets always do.
+Owners just release their nvrhi handle: a range is reused once no unfinished command list refers to it. Empty heaps
+return to the driver, except one of 16 MiB for each kind.
+
+Past the budget the renderer evicts meshes and textures that its views have not used for 60 frames, least recently used first,
+until the excess is gone. The CPU copy stays in the asset cache, so an evicted resource is uploaded again on its next use,
+without a file read. What is in use is never evicted: if that alone exceeds the budget for about two seconds, a warning says so
+once, and only smaller textures help. Meshes count as used while an entity in the scene has them, in view or not;
+textures while they are in view or cast a shadow. A renderer that draws nothing (a hidden editor tab) evicts nothing.
+
+The budget is the graphics setting `GpuMemoryBudget` (MiB, for meshes and textures together), or, at its default 0, 90% of what
+the driver allows the process (`VK_EXT_memory_budget`), compared with all the memory the process uses. Drivers without that extension
+have no automatic budget. `memory.stats` and `render.stats` report it as `gpuMemory`, the editor in its Statistics panel, and
+`SueviteRuntime --frames` in its log. `GpuMemoryGPU` tests contents after reuse, release while recording, fallbacks and eviction.
 
 # Play diagnostics and frame-time benchmarks
 

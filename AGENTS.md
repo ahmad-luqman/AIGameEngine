@@ -390,6 +390,14 @@ Other directories: `Docs/` (scripting API, rendering guide, generated command/co
   large sets of due poses run as disjoint playback jobs joined before physics. `LODDistance`/`LODInterval`
   opt into pose throttling from the primary camera while gameplay clocks and late solvers run at full rate.
   Per-update model/graph resolution and per-render static-mesh resolution do not retain caches across calls.
+- **GPU memory.** `GpuMemory` (one per `GraphicsDevice`, `GetMemory`) places the meshes and textures `RenderResources` uploads in
+  shared nvrhi heaps through virtual resources (textures and buffers apart, `Core/RangeAllocator`). It holds a reference to each
+  resource, and `Collect`, which `Present` calls after nvrhi's garbage collection, frees a range once that is the only one left,
+  so whatever still holds a handle (a binding set, a command list) keeps the memory. nvrhi picks a heap's memory type without
+  asking, hence `GpuMemorySource::CanShareHeap`. Past the budget (`GraphicsSettings::GpuMemoryBudget`, else the driver's)
+  `SceneRenderer::EvictPastBudget` drops copies idle for `RenderResources::IdleFrames` and the cached binding sets that hold
+  them: a new cache of binding sets with asset textures must be pruned there too. A renderer made without
+  `SceneRendererSpecification::Memory` neither shares heaps nor evicts.
 - **Rendering in the CLI.** `render.*` there goes through `OffscreenCapture` (Renderer), which starts an offscreen device at
   the first render, so every other command still runs without a GPU. It owns an ImGui context that is current only during a
   capture: headless text measurement has its own (`UIRenderer`), and `UIFonts` caches per context. The editor's captures share

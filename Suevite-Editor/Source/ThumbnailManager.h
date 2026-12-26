@@ -75,7 +75,7 @@ namespace Suevite {
 			std::string CacheWarning;
 		};
 
-		explicit ThumbnailManager(nvrhi::IDevice* device);
+		ThumbnailManager(nvrhi::IDevice* device, GpuMemory* memory);
 		~ThumbnailManager();
 		ThumbnailManager(const ThumbnailManager&) = delete;
 		ThumbnailManager& operator=(const ThumbnailManager&) = delete;
@@ -159,6 +159,7 @@ namespace Suevite {
 		void EvictLeastRecentlyUsed();
 
 		nvrhi::IDevice* m_Device = nullptr;
+		GpuMemory* m_Memory = nullptr;
 		Scope<PreviewRenderer> m_Renderer;
 		nvrhi::CommandListHandle m_UploadList;
 		bool m_RendererFailed = false;
