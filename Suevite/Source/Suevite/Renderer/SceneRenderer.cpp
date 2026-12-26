@@ -1863,7 +1863,7 @@ namespace Suevite {
 		shadowMasks.assign(meshes.GetSubmeshes().size(), {});
 		const AABB receivers = occluding && shadowsActive ? meshes.GetVisibleBounds() : AABB{};
 		std::atomic<uint32_t> hiddenShadows = 0;
-		const bool shadowsTested = (cascadeFrusta.empty() && localShadowVolumes.empty()) || meshes.ForEachRange([&](uint32_t begin, uint32_t end) {
+		const auto findShadowMaps = [&](uint32_t begin, uint32_t end) {
 			for (uint32_t i = begin; i < end; i++)
 			{
 				const SceneMesh& mesh = meshes.GetMeshes()[i];
@@ -1904,8 +1904,9 @@ namespace Suevite {
 					}
 				}
 			}
-		});
-		if (!shadowsTested)
+		};
+		const bool castsShadows = !cascadeFrusta.empty() || !localShadowVolumes.empty();
+		if (castsShadows && !meshes.ForEachRange(findShadowMaps))
 		{
 			SV_CORE_ERROR("SceneRenderer: a visibility job failed; frame aborted");
 			uploadsPass.reset();

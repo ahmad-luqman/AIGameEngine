@@ -53,7 +53,7 @@ namespace Suevite {
 		// completed streaming request take effect next frame.
 		struct FrameSource
 		{
-			std::optional<uint32_t> Index;
+			uint32_t Index = UINT32_MAX; // None: it failed to load, or is not to be shown yet.
 			bool Placeholder = false;
 		};
 		std::unordered_map<std::string, FrameSource> frameSources;
@@ -74,11 +74,11 @@ namespace Suevite {
 				if (source)
 					entry->second.Index = addSource(source);
 			}
-			if (!entry->second.Index)
+			if (entry->second.Index == UINT32_MAX)
 				continue;
 			SceneMesh mesh;
 			mesh.Owner = entity;
-			mesh.Source = *entry->second.Index;
+			mesh.Source = entry->second.Index;
 			mesh.MeshIndex = entry->second.Placeholder ? 0 : component.MeshIndex;
 			mesh.Model = scene.GetWorldTransform(entity);
 			mesh.CastShadows = component.CastShadows;
