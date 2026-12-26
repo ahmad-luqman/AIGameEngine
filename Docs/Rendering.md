@@ -172,7 +172,8 @@ It leaves out:
 - the sun's shadow casters whose shadow falls only where nothing visible can receive it.
 
 The picture does not change. Tests are conservative: the buffer has the render resolution and covers exactly the pixel centers
-the GPU covers, triangles that share an edge leave no gap, and every doubt counts as visible. Opaque batches are drawn in an
+the GPU covers, triangles of a mesh that share an edge leave no gap, and every doubt counts as visible: so does a pixel whose center lies
+within 1/128 of a pixel of an occluder's outline, where the GPU's rounding of vertices decides. Opaque batches are drawn in an
 order that depends on what they draw, not on what is in view, so surfaces at exactly the same depth do not trade places
 either. A light or shadow past its budget is the exception: hidden lights no longer use one up, so more of those in view are kept.
 

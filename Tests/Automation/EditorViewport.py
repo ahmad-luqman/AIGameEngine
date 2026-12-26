@@ -176,7 +176,9 @@ def main():
                     require(len(differences) > 100, "Outline is missing")
                     require(all(p[0] == 255 and 190 <= p[1] <= 192 and p[2] <= 26 for p in differences), "Capture changes are not amber outline pixels")
                     call("editor.screenshot", {"path": str(Path(output, "plain-repeat.png")), "width": 640, "height": 480})
-                    require(read_png(Path(output, "plain-repeat.png"))[2] == plain, "Disabled outline capture is unstable")
+                    repeat = read_png(Path(output, "plain-repeat.png"))[2]
+                    changed = [(index % 640, index // 640, p, q) for index, (p, q) in enumerate(zip(plain, repeat)) if p != q]
+                    require(not changed, f"Disabled outline capture is unstable: {len(changed)} pixels differ (x, y, before, after), first {changed[:3]}, last {changed[-3:]}")
                     call("editor.viewport", {"selectionOutline": True})
                     snap_entries = len(call("editor.history")["entries"])
                     call("editor.vertex_snap", {"source": project(-.3, .5, .5), "target": project(.3, .5, .5)})

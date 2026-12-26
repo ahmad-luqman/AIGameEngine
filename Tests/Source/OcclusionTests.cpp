@@ -147,18 +147,49 @@ TEST_SUITE("Occlusion")
 		// Orthographic with a pixel per unit, so that positions are pixels.
 		const glm::mat4 pixels = glm::ortho(0.0f, 320.0f, 0.0f, 180.0f, 0.0f, 100.0f);
 		const AABB behind{ { 20.0f, 20.0f, -50.0f }, { 300.0f, 160.0f, -40.0f } };
-		// The seam runs through a tile, past pixel centers and through one.
-		for (const float seam : { 100.0f, 101.3f, 102.5f, 104.0f })
+		// The seam runs through a tile, past pixel centers.
+		for (const float seam : { 100.0f, 101.3f, 102.45f, 104.0f })
 		{
 			CAPTURE(seam);
 			const Geometry left = Quad(0.0f, seam, 0.0f, 180.0f, -10.0f);
 			CHECK(Draw({ left.Draw(), Quad(seam, 320.0f, 0.0f, 180.0f, -10.0f).Draw() }, pixels).IsHidden(behind));
 			CHECK_FALSE(Draw({ left.Draw(), Quad(seam + 1.0f, 320.0f, 0.0f, 180.0f, -10.0f).Draw() }, pixels).IsHidden(behind));
 		}
+		// The GPU rounds vertices to 1/256 of a pixel, so a wall ending this close past a center may not cover it.
+		for (const float end : { 102.501f, 102.504f })
+		{
+			CAPTURE(end);
+			CHECK_FALSE(Draw({ Quad(0.0f, end, 0.0f, 180.0f, -10.0f).Draw(), Quad(103.0f, 320.0f, 0.0f, 180.0f, -10.0f).Draw() }, pixels).IsHidden(behind));
+			CHECK_FALSE(Draw({ Quad(0.0f, 320.0f, 0.0f, end, -10.0f).Draw(), Quad(0.0f, 320.0f, 103.0f, 180.0f, -10.0f).Draw() }, pixels).IsHidden(behind));
+			// Inside one mesh the same edge has no gap, also where its vertices repeat.
+			Geometry joined = Quad(0.0f, end, 0.0f, 180.0f, -10.0f);
+			const Geometry right = Quad(end, 320.0f, 0.0f, 180.0f, -10.0f);
+			joined.Vertices.insert(joined.Vertices.end(), right.Vertices.begin(), right.Vertices.end());
+			for (const uint32_t index : right.Indices)
+				joined.Indices.push_back(index + 4);
+			CHECK(Draw({ joined.Draw() }, pixels).IsHidden(behind));
+		}
 		// The same for a horizontal one.
 		const Geometry low = Quad(0.0f, 320.0f, 0.0f, 90.0f, -10.0f);
 		CHECK(Draw({ low.Draw(), Quad(0.0f, 320.0f, 90.0f, 180.0f, -20.0f).Draw() }, pixels).IsHidden(behind));
 		CHECK_FALSE(Draw({ low.Draw(), Quad(0.0f, 320.0f, 91.0f, 180.0f, -20.0f).Draw() }, pixels).IsHidden(behind));
+	}
+
+	TEST_CASE("A corner on the outline covers no pixel for certain, whichever triangle it lies in")
+	{
+		const glm::mat4 pixels = glm::ortho(0.0f, 320.0f, -180.0f, 0.0f, 0.0f, 100.0f);
+		// Three triangles hang from a corner in the middle of a level top edge, just above and beside the center of pixel (100, 90).
+		// The outer two have an edge on the outline; the pixel lies in the middle one, which has none.
+		Geometry fan;
+		for (const glm::vec2& position : { glm::vec2(100.503f, 90.497f), glm::vec2(20.0f, 90.497f), glm::vec2(30.0f, 170.0f), glm::vec2(170.0f, 170.0f), glm::vec2(180.0f, 90.497f) })
+			fan.Vertices.push_back({ glm::vec3(position.x, -position.y, -10.0f) });
+		fan.Indices = { 0, 1, 2, 0, 2, 3, 0, 3, 4 };
+		const OcclusionBuffer buffer = Draw({ fan.Draw() }, pixels);
+		const auto pixel = [](float x, float y) { return AABB{ { x + 0.2f, -y - 0.8f, -50.0f }, { x + 0.8f, -y - 0.2f, -40.0f } }; };
+		CHECK_FALSE(buffer.IsHidden(pixel(100.0f, 90.0f)));
+		CHECK(buffer.IsHidden(pixel(100.0f, 91.0f)));
+		CHECK(buffer.IsHidden(pixel(100.0f, 120.0f)));
+		CHECK_FALSE(buffer.IsHidden(pixel(100.0f, 89.0f)));
 	}
 
 	TEST_CASE("Across a slanted wall each tile keeps its farthest depth")

@@ -71,8 +71,9 @@ namespace {
 		}
 		for (int i = 0; i < Rooms * Rooms; i++)
 		{
+			const int row = i / Rooms;
 			Entity light = scene.CreateEntity("Light");
-			light.GetTransform().Translation = { (static_cast<float>(i % Rooms) + 0.5f) * RoomSize, 2.2f, (static_cast<float>(i / Rooms) + 0.5f) * RoomSize };
+			light.GetTransform().Translation = { (static_cast<float>(i % Rooms) + 0.5f) * RoomSize, 2.2f, (static_cast<float>(row) + 0.5f) * RoomSize };
 			if (i % 3 == 0)
 			{
 				light.GetTransform().SetRotationEuler({ -glm::radians(80.0f), 0.0f, 0.0f });
@@ -255,6 +256,63 @@ TEST_CASE("The project setting turns occlusion culling off, and masked meshes an
 		failing.SetOcclusionCulling(false);
 		CHECK(CountDifferences(Capture(failing, scene, camera), sphere) == 0);
 		scene.OnRuntimeStop();
+	}
+	graphics->WaitIdle();
+	AssetManager::Clear();
+	CHECK(graphics->GetValidationErrorCount() == 0);
+}
+
+TEST_CASE("Gaps the GPU's vertex snapping opens between occluders show what is behind")
+{
+	auto graphics = CreateTestGraphics();
+	{
+		Scene scene;
+		const auto add = [&](const glm::vec3& position, const glm::vec3& scale) {
+			Entity entity = scene.CreateEntity("Cube");
+			entity.AddComponent<MeshComponent>().Mesh = "builtin://Cube";
+			entity.GetTransform().Translation = position;
+			entity.GetTransform().Scale = scale;
+			return entity;
+		};
+		// One unit is one pixel, the origin the top-left one.
+		const glm::vec2 size(Size);
+		RenderCamera camera;
+		camera.View = glm::mat4(1.0f);
+		camera.Near = 0.0f;
+		camera.Far = 100.0f;
+		camera.Projection = glm::ortho(0.0f, size.x, -size.y, 0.0f, camera.Near, camera.Far);
+		Entity first = add({}, {}), second = add({}, {});
+		Entity light = add({ size.x / 2, -size.y / 2, -50.0f }, { size.x / 2, size.y / 2, 1.0f });
+		light.AddComponent<MaterialComponent>().EmissiveColor = { 1.0f, 1.0f, 1.0f };
+		SceneRenderer culled(graphics->GetDevice()), reference(graphics->GetDevice());
+		for (SceneRenderer* renderer : { &culled, &reference })
+		{
+			REQUIRE(renderer->Initialize());
+			renderer->SetViewportSize(Size.x, Size.y);
+		}
+		reference.SetOcclusionCulling(false);
+
+		uint32_t hidden = 0;
+		for (const bool vertical : { true, false })
+			for (int step = -10; step <= 10; step++)
+			{
+				CAPTURE(vertical);
+				CAPTURE(step);
+				// The first wall ends around the center of pixel 100, the second begins at the next pixel.
+				const float end = 100.5f + static_cast<float>(step) / 1024.0f, start = 101.0f;
+				const float extent = vertical ? size.x : size.y;
+				const auto place = [&](Entity wall, float from, float to) {
+					const float middle = (from + to) / 2;
+					wall.GetTransform().Translation = vertical ? glm::vec3(middle, -size.y / 2, -10.0f) : glm::vec3(size.x / 2, -middle, -10.0f);
+					wall.GetTransform().Scale = vertical ? glm::vec3(to - from, size.y, 1.0f) : glm::vec3(size.x, to - from, 1.0f);
+				};
+				place(first, 0.0f, end);
+				place(second, start, extent);
+				const auto image = Capture(culled, scene, camera);
+				CHECK(CountDifferences(image, Capture(reference, scene, camera)) == 0);
+				hidden += culled.GetStatistics().OccludedSubmeshes;
+			}
+		CHECK(hidden > 0);
 	}
 	graphics->WaitIdle();
 	AssetManager::Clear();
