@@ -823,7 +823,7 @@ TEST_SUITE("SceneRenderer")
 		CHECK(stats["gpu"]["passes"][1]["name"] == "Uploads");
 		CHECK(stats["gpu"]["passes"][5]["name"] == "Clusters");
 		CHECK(stats["gpu"]["passes"][7]["name"] == "PostProcess");
-		for (const char* key : { "viewport", "renderSize", "renderScale", "currentRenderScale", "drawCalls", "instances", "shadowDrawCalls", "culledSubmeshes", "skinMatrices", "lights", "materials" })
+		for (const char* key : { "viewport", "renderSize", "renderScale", "currentRenderScale", "drawCalls", "instances", "shadowDrawCalls", "culledSubmeshes", "occludedSubmeshes", "shadowCastersOccluded", "lightsOccluded", "occluders", "occluderTriangles", "skinMatrices", "lights", "materials" })
 		{
 			INFO(key);
 			CHECK(stats.contains(key));

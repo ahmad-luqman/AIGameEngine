@@ -53,8 +53,8 @@ Component defaults and inclusive ranges:
 | FXAAEnabled / TAAEnabled / BloomEnabled | false / false / false | boolean |
 | BloomThreshold / BloomIntensity / BloomScatter | 1 / 0.1 / 0.7 | 0–65504 / 0–10 / 0–1 |
 
-Project defaults include `VSync`, `RenderScale`, `ShadowQuality`, `SSAOQuality`, `GpuMemoryBudget` and the existing dynamic
-resolution settings. Set them with `project.set {"graphics": {...}}`, using those PascalCase keys.
+Project defaults include `VSync`, `RenderScale`, `ShadowQuality`, `SSAOQuality`, `GpuMemoryBudget`, `OcclusionCulling` and the existing
+dynamic resolution settings. Set them with `project.set {"graphics": {...}}`, using those PascalCase keys.
 `project.info.graphics` returns the complete defaults. Existing lower-case render-scale/dynamic-resolution
 parameters remain supported; setting the same property in both forms is rejected atomically.
 `scene.settings` warns when an active PostProcess entity overrides the changed legacy keys.
@@ -157,6 +157,38 @@ Sparse influence spheres test tile/depth boundaries and the per-fragment count d
 sphere pins x/y culling tightness. Both builder and scene over-budget cases are tested. The GPU test
 requests synchronization validation with `VK_LAYER_ENABLES` as well as core validation on MoltenVK
 locally and lavapipe in CI; golden comparisons cover the feature scene.
+
+# Occlusion culling
+
+What stands behind walls is not drawn. Each frame the renderer draws the largest opaque meshes in view into a small depth
+buffer of its own on the CPU (`OcclusionBuffer`) and tests the bounds of everything else against it, before it chooses lights
+and records draws. There is nothing to bake or mark up: any opaque mesh hides, moving or not, and a door that opens shows
+what is behind it in the same frame. It uses nothing from earlier frames, so captures stay repeatable.
+
+It leaves out:
+
+- meshes whose bounds are hidden, from the depth prepass and lighting;
+- point and spot lights whose range is hidden, with their shadow maps, before the light budget is divided;
+- the sun's shadow casters whose shadow falls only where nothing visible can receive it.
+
+The picture does not change. Tests are conservative: the buffer has the render resolution and covers exactly the pixel centers
+the GPU covers, triangles that share an edge leave no gap, and every doubt counts as visible. Opaque batches are drawn in an
+order that depends on what they draw, not on what is in view, so surfaces at exactly the same depth do not trade places
+either. A light or shadow past its budget is the exception: hidden lights no longer use one up, so more of those in view are kept.
+
+Meshes that blend, are alpha-masked, animated by a skin or morphed hide nothing, and neither do meshes below 0.3% of the
+screen. Occluders are chosen by the share of the screen their bounds cover, up to 16,384 triangles a frame, in the level of
+detail that is drawn. A single mesh with more triangles never hides anything: split a whole level imported as one mesh into
+rooms, which frustum culling needs too. Open scenes gain little and pay for the test (about a millisecond at the world
+benchmark's scale of 18,000 meshes on an M4 Max); turn it off there with
+`project.set {"graphics": {"OcclusionCulling": false}}` or from Lua.
+
+Hidden meshes in view keep their models and textures on the GPU, so nothing pops in when they come out. `render.stats` reports
+`occludedSubmeshes`, `shadowCastersOccluded` and `lightsOccluded`, and what was drawn to find them: `occluders` and
+`occluderTriangles`. The editor's statistics show them too.
+
+Headless tests compare the buffer with rays cast through every pixel's center. `OcclusionGPU` walks a camera through
+rooms and requires the same pixels with culling on and off, in perspective, orthographic, with TAA and scaled.
 
 # Spatial upscaling (FSR 1)
 

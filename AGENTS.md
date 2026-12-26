@@ -390,6 +390,13 @@ Other directories: `Docs/` (scripting API, rendering guide, generated command/co
   large sets of due poses run as disjoint playback jobs joined before physics. `LODDistance`/`LODInterval`
   opt into pose throttling from the primary camera while gameplay clocks and late solvers run at full rate.
   Per-update model/graph resolution and per-render static-mesh resolution do not retain caches across calls.
+- **Occlusion culling.** `SceneMeshes` gathers what a frame draws and what is in view before `SceneRenderer` picks lights, and
+  `OcclusionBuffer` (headless) hides meshes, lights and sun shadow casters behind the largest opaque meshes. The picture must
+  stay the same to the pixel (`OcclusionGPU`): an occluder must be drawn exactly as rasterized (same index range, transform,
+  jittered projection and culled faces, uploaded, no alpha test), so a new way for a mesh to have holes, move in the vertex shader or
+  be skipped must return `nullopt` from the opaque query. Opaque batches are ordered by content (`setTextures` names), never by
+  address or first appearance, since the last of two surfaces at equal depth wins. What is in view but hidden still requests
+  its textures (`touchTextures`).
 - **Releasing assets.** `Scene.Load` of another scene starts an `AssetManager::MarkRequests` mark, and `AssetReleaseDelay` later
   `AssetManager::ReleaseUnused` drops what neither the scene's components name (`ComponentInfo::CollectAssets`: the field lists
   again, with a `FieldReader` that only gathers) nor anyone requested since. So a system that uses an asset no component names

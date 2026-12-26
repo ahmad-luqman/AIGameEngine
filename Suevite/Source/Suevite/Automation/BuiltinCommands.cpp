@@ -935,6 +935,7 @@ namespace Suevite {
 												   { "RenderScale", Schema::Number("resolution scale", MinRenderScale, MaxRenderScale) },
 												   { "ShadowQuality", json{ { "type", "string" }, { "enum", GraphicsQualityNames }, { "description", "Shadow quality cap" } } },
 												   { "SSAOQuality", json{ { "type", "string" }, { "enum", GraphicsQualityNames }, { "description", "SSAO quality cap" } } },
+												   { "OcclusionCulling", Schema::Boolean("Leave out meshes, lights and shadows that opaque meshes hide from the camera; the picture is the same") },
 												   { "GpuMemoryBudget", Schema::Integer("MiB of GPU memory for meshes and textures; past it, unused ones are evicted and uploaded again when needed. 0 follows the driver's budget", 0, MaxGpuMemoryBudget) },
 												   { "DynamicResolution", Schema::Boolean("Enable dynamic resolution") },
 												   { "TargetFrameRate", Schema::Number("target FPS", MinTargetFrameRate, MaxTargetFrameRate) },
@@ -3022,7 +3023,7 @@ namespace Suevite {
 				return MemoryStatsJson(session);
 			});
 
-			Add(registry, "render.stats", "Returns the scene renderer's statistics: viewport and render size, render scale and dynamic resolution state, draw, mesh-instance (including transparent meshes, excluding particles), color-pass triangle and culling counts, and the GPU time of each pass averaged over recent frames. In the CLI they are the last render.screenshot's or render.compare's, without GPU times, plus validationErrors: the GPU validation errors so far (null without the validation layer).", Schema::Object(), [](AutomationSession& session, const json&) {
+			Add(registry, "render.stats", "Returns the scene renderer's statistics: viewport and render size, render scale and dynamic resolution state, draw, mesh-instance (including transparent meshes, excluding particles), color-pass triangle and culling counts (occludedSubmeshes, shadowCastersOccluded and lightsOccluded are what lies hidden behind other meshes), and the GPU time of each pass averaged over recent frames. In the CLI they are the last render.screenshot's or render.compare's, without GPU times, plus validationErrors: the GPU validation errors so far (null without the validation layer).", Schema::Object(), [](AutomationSession& session, const json&) {
 				if (!session.RenderStats)
 					throw CommandError("render statistics need a host that renders (the editor or the CLI); this host is '" + session.HostName + "'");
 				json stats;

@@ -20,6 +20,9 @@ namespace Suevite {
 	};
 	LightBounds ComputeSpotLightBounds(const glm::vec3& position, const glm::vec3& direction, float range, float outerAngle);
 
+	// A sphere around everything a point or spot light reaches.
+	LightBounds GetLightBounds(const GpuLightData& light);
+
 	// A point or spot light as the shader would receive it.
 	struct LightCandidate
 	{

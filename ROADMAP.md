@@ -54,7 +54,7 @@ ready" is a claim for after P1.
 - The assessment's five verified defects were fixed in PR #74: physics reports overflows and sizes its temporary memory
   from its capacity, the editor and CLI stop scripts that never return, the editor server closes connections that do not
   open with JSON, and `project.validate` refuses clips the engine cannot decode. Their residuals have shipped too.
-- The largest gaps, by the assessment: networking without scene switching, no navigation, no occlusion culling, global illumination, fog,
+- The largest gaps, by the assessment: networking without scene switching, no navigation, global illumination, fog,
   decals, terrain or custom shaders, no Lua debugger, a CPU cost that grows linearly with entity count.
 
 ---
@@ -113,8 +113,6 @@ frame and growing linearly. Fix that before adding rendering features.
 
 - **Interpolated ragdolls and platforms — S.** `InterpolatePhysics` shows an active ragdoll at its last step, and a
   kinematic platform where its script put it, up to a step ahead of the interpolated character standing on it.
-- **Occlusion culling — L.** GPU two-phase culling against a hierarchical depth buffer, or CPU culling against baked
-  occluders; pick after the benchmark shows where the cost is.
 
 ---
 

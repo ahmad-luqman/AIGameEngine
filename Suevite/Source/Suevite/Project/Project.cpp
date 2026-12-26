@@ -222,7 +222,7 @@ namespace Suevite {
 			return nullptr;
 		}
 		nlohmann::json graphicsPatch = nlohmann::json::object();
-		for (const char* key : { "VSync", "ShadowQuality", "SSAOQuality", "RenderScale", "GpuMemoryBudget", "DynamicResolution", "TargetFrameRate", "MinRenderScale" })
+		for (const char* key : { "VSync", "ShadowQuality", "SSAOQuality", "RenderScale", "OcclusionCulling", "GpuMemoryBudget", "DynamicResolution", "TargetFrameRate", "MinRenderScale" })
 			if (data.contains(key))
 				graphicsPatch[key] = data[key];
 		if (!PatchGraphicsSettings(graphicsPatch, config.Graphics, outError))
@@ -374,6 +374,7 @@ namespace Suevite {
 			{ "ShadowQuality", GraphicsQualityName(m_Config.Graphics.ShadowQuality) },
 			{ "SSAOQuality", GraphicsQualityName(m_Config.Graphics.SSAOQuality) },
 			{ "RenderScale", m_Config.Graphics.RenderScale },
+			{ "OcclusionCulling", m_Config.Graphics.OcclusionCulling },
 			{ "GpuMemoryBudget", m_Config.Graphics.GpuMemoryBudget },
 			{ "DynamicResolution", m_Config.Graphics.DynamicResolution.Enabled },
 			{ "TargetFrameRate", m_Config.Graphics.DynamicResolution.TargetFrameRate },

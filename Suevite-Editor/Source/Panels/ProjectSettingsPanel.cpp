@@ -320,6 +320,10 @@ namespace Suevite {
 			if (ImGui::Combo(key, &index, GraphicsQualityNames, IM_ARRAYSIZE(GraphicsQualityNames)) && index != static_cast<int>(quality))
 				Set({ { "graphics", { { key, GraphicsQualityNames[index] } } } });
 		}
+		bool occlusion = graphics.OcclusionCulling;
+		if (ImGui::Checkbox("Occlusion Culling", &occlusion))
+			Set({ { "graphics", { { "OcclusionCulling", occlusion } } } });
+		HelpMarker("Leaves out meshes, lights and shadows that walls and other opaque meshes hide from the camera. The picture is the same; turn it off only for scenes where nothing hides anything.");
 		int budget = static_cast<int>(graphics.GpuMemoryBudget);
 		if (EditCommitted("GPU Memory (MiB)", budget, [](const char* id, int* value) { ImGui::InputInt(id, value, 0); }) && budget != static_cast<int>(graphics.GpuMemoryBudget))
 			Set({ { "graphics", { { "GpuMemoryBudget", std::clamp(budget, 0, static_cast<int>(MaxGpuMemoryBudget)) } } } });

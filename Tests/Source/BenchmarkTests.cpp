@@ -131,18 +131,28 @@ TEST_CASE("The world benchmark rejects a frame that drew too little")
 {
 	namespace World = SueviteBenchmark::World;
 	SceneRendererStatistics full;
-	full.Instances = World::MinInstances;
+	full.Instances = World::MinInView - World::MinOccluded;
+	full.OccludedSubmeshes = World::MinOccluded;
 	full.Triangles = uint64_t{ World::MinInstances } * 100;
 	full.SkinMatrices = 1;
-	full.Lights = World::KeptLights;
-	full.LightsSkipped = World::PointLights + 1 - World::KeptLights;
+	full.Lights = 40;
+	full.LightsOccluded = World::PointLights + 1 - 40;
 	CHECK(World::ValidateRenderedWorkload(full).empty());
-	for (auto member : { &SceneRendererStatistics::Instances, &SceneRendererStatistics::SkinMatrices, &SceneRendererStatistics::Lights, &SceneRendererStatistics::LightsSkipped })
+	for (auto member : { &SceneRendererStatistics::Instances, &SceneRendererStatistics::OccludedSubmeshes, &SceneRendererStatistics::SkinMatrices, &SceneRendererStatistics::Lights, &SceneRendererStatistics::LightsOccluded })
 	{
 		auto reduced = full;
 		--(reduced.*member);
 		CHECK_FALSE(World::ValidateRenderedWorkload(reduced).empty());
 	}
+	// Hidden meshes make up for ones not drawn, but something must be drawn, and something hidden.
+	auto unseen = full;
+	unseen.Instances = World::MinInstances - 1;
+	unseen.OccludedSubmeshes = World::MinInView;
+	CHECK_FALSE(World::ValidateRenderedWorkload(unseen).empty());
+	auto unculled = full;
+	unculled.Instances = World::MinInView;
+	unculled.OccludedSubmeshes = 0;
+	CHECK_FALSE(World::ValidateRenderedWorkload(unculled).empty());
 	--full.Triangles;
 	CHECK_FALSE(World::ValidateRenderedWorkload(full).empty());
 }

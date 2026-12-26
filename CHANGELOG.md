@@ -42,6 +42,9 @@ In development.
 - **Scenes with more than 256 lights keep the right ones:** the lights that matter most to the camera's view are drawn, and those
   out of view no longer take their place. Before, lights past the limit were dropped in scene order.
 - **Meshes and textures share GPU memory** instead of taking a driver allocation each, which some drivers limit to 4,096.
+- **Occlusion culling:** meshes, lights and shadows hidden behind walls are no longer drawn, without baking or setup and without
+  changing the picture. Indoor levels run much faster. It is on by default; `OcclusionCulling` in the project's graphics
+  settings or Lua's `Graphics` turns it off ([Rendering.md](Docs/Rendering.md#occlusion-culling)).
 - **A GPU memory budget:** past it, meshes and textures not used lately are removed and uploaded again when needed. It follows
   the driver; the graphics setting `GpuMemoryBudget` sets it in MiB. `memory.stats` reports use, budget and evictions.
 - **`Scene.Load` frees memory:** assets that only the previous scene used are released about a second after the switch. Before,

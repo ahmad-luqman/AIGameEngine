@@ -3562,6 +3562,10 @@ Changes project settings and saves the project file.
               "minimum": 0.25,
               "type": "number"
             },
+            "OcclusionCulling": {
+              "description": "Leave out meshes, lights and shadows that opaque meshes hide from the camera; the picture is the same",
+              "type": "boolean"
+            },
             "RenderScale": {
               "description": "resolution scale",
               "maximum": 2.0,
@@ -4128,7 +4132,7 @@ Renders the current scene from its primary camera, with its game UI, to a PNG. N
 
 ### `render.stats`
 
-Returns the scene renderer's statistics: viewport and render size, render scale and dynamic resolution state, draw, mesh-instance (including transparent meshes, excluding particles), color-pass triangle and culling counts, and the GPU time of each pass averaged over recent frames. In the CLI they are the last render.screenshot's or render.compare's, without GPU times, plus validationErrors: the GPU validation errors so far (null without the validation layer).
+Returns the scene renderer's statistics: viewport and render size, render scale and dynamic resolution state, draw, mesh-instance (including transparent meshes, excluding particles), color-pass triangle and culling counts (occludedSubmeshes, shadowCastersOccluded and lightsOccluded are what lies hidden behind other meshes), and the GPU time of each pass averaged over recent frames. In the CLI they are the last render.screenshot's or render.compare's, without GPU times, plus validationErrors: the GPU validation errors so far (null without the validation layer).
 
 <details><summary>Parameter JSON Schema</summary>
 

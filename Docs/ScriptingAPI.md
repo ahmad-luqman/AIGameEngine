@@ -842,8 +842,8 @@ one tile; a point consumes six overlapping cube faces, allocated as a whole. Zer
 lights get no tiles. Lights that do not fit remain lit without shadows. The existing 256-entry
 light buffer limit applies before atlas allocation: past it, the lights that matter least to the view are left out
 (Rendering.md, Clustered forward lighting). `render.stats` reports `localShadowMaps`,
-`localShadowsSkipped`, `localShadowAtlasSize`, `lightsSkipped` (in view but past the limit) and `lightsCulled` (out of view, only
-counted past the limit); the editor also displays the counts. Atlas and light-buffer overflow each warn once per overflow episode.
+`localShadowsSkipped`, `localShadowAtlasSize`, `lightsSkipped` (in view but past the limit), `lightsCulled` (out of view, only
+counted past the limit) and `lightsOccluded` (behind walls; these never count towards the limit); the editor also displays the counts. Atlas and light-buffer overflow each warn once per overflow episode.
 
 Radius/range must be finite and nonnegative. Shadows use a near plane of
 `min(0.05, range * 0.01)`; ranges below `0.001` do not allocate shadows. In the scene's `Renderer`
@@ -2130,6 +2130,7 @@ atomically updates any subset, rejecting unknown fields, invalid types, nonfinit
 | `ShadowQuality` | `"Off"`, `"Low"`, `"High"`; default `"High"` |
 | `SSAOQuality` | `"Off"`, `"Low"`, `"High"`; default `"High"` |
 | `GpuMemoryBudget` | Integer, 0–1,048,576 MiB; default 0, which follows the driver: how much GPU memory meshes and textures may take before unused ones are evicted ([Rendering](Rendering.md#gpu-memory)) |
+| `OcclusionCulling` | Boolean; default true: whether meshes, lights and shadow casters hidden behind others are left out, which does not change the picture ([Rendering](Rendering.md#occlusion-culling)) |
 | `DynamicResolution` | Boolean; default false |
 | `TargetFrameRate` | 10–1,000,000; default 60 (project defaults are limited to 1000; larger values in all Play sessions, including editor Play, support diagnostic runs) |
 | `MinRenderScale` | 0.25–2; default 0.5 |

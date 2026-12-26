@@ -124,22 +124,23 @@ namespace SueviteBenchmark::World {
 		return counts;
 	}
 
-	// Culling happens in floats, so an exact count could differ by an object at the frustum's edge between compilers. Too
-	// little work must still fail rather than look fast.
-	inline constexpr uint32_t MinInstances = 15000;
-	// The sun, then as many lights as the clusters hold.
-	inline constexpr uint32_t KeptLights = 257;
+	// Culling happens in floats, so an exact count could differ by an object at the edge between compilers. Too little work
+	// must still fail rather than look fast: what the frustum holds is either drawn or was found hidden behind the walls.
+	inline constexpr uint32_t MinInView = 15000;
+	inline constexpr uint32_t MinInstances = 100;
+	inline constexpr uint32_t MinOccluded = 14000;
 	inline std::string ValidateRenderedWorkload(const Suevite::SceneRendererStatistics& stats)
 	{
-		if (stats.Instances < MinInstances)
-			return fmt::format("mesh instances: expected at least {}, got {}", MinInstances, stats.Instances);
+		if (stats.Instances < MinInstances || stats.Instances + stats.OccludedSubmeshes < MinInView)
+			return fmt::format("mesh instances: expected at least {}, and {} with the hidden ones, got {} and {}", MinInstances, MinInView, stats.Instances, stats.Instances + stats.OccludedSubmeshes);
+		if (stats.OccludedSubmeshes < MinOccluded)
+			return fmt::format("submeshes hidden by walls: expected at least {}, got {}", MinOccluded, stats.OccludedSubmeshes);
 		if (stats.Triangles < uint64_t{ MinInstances } * 100)
 			return fmt::format("color triangles: expected at least {}, got {}", uint64_t{ MinInstances } * 100, stats.Triangles);
 		if (stats.SkinMatrices == 0)
 			return "no animated character was drawn";
-		// How the rest divides between lights out of view and lights that did not fit depends on the frustum's edge.
-		if (stats.Lights != KeptLights || stats.LightsSkipped + stats.LightsCulled != PointLights + 1 - KeptLights)
-			return fmt::format("lights: expected {} kept and {} left out, got {} and {}", KeptLights, PointLights + 1 - KeptLights, stats.Lights, stats.LightsSkipped + stats.LightsCulled);
+		if (stats.Lights == 0 || stats.Lights + stats.LightsOccluded + stats.LightsSkipped + stats.LightsCulled != PointLights + 1)
+			return fmt::format("lights: expected {} drawn or left out, got {} and {}", PointLights + 1, stats.Lights, stats.LightsOccluded + stats.LightsSkipped + stats.LightsCulled);
 		return {};
 	}
 

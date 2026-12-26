@@ -8,7 +8,7 @@
 namespace Suevite::Tests {
 	using namespace nvrhi;
 
-	// Forwards the pinned nvrhi device API while rejecting one named texture allocation, or every heap, in tests.
+	// Forwards the pinned nvrhi device API while rejecting one named texture or buffer allocation, or every heap, in tests.
 	// Real commands and resources still pass through the underlying validation device.
 	class FailingDevice final : public RefCounter<IDevice>
 	{
@@ -17,6 +17,7 @@ namespace Suevite::Tests {
 			: m_Device(device)
 		{}
 		void FailTexture(std::string name) { m_FailedTexture = std::move(name); }
+		void FailBuffer(std::string name) { m_FailedBuffer = std::move(name); }
 		void FailHeaps(bool fail) { m_FailHeaps = fail; }
 		uint32_t GetFailureCount() const { return m_FailureCount; }
 		Object getNativeObject(ObjectType objectType) override { return m_Device->getNativeObject(objectType); }
@@ -85,6 +86,11 @@ namespace Suevite::Tests {
 		}
 		BufferHandle createBuffer(const BufferDesc& d) override
 		{
+			if (!m_FailedBuffer.empty() && d.debugName == m_FailedBuffer)
+			{
+				m_FailureCount++;
+				return nullptr;
+			}
 			return m_Device->createBuffer(d);
 		}
 		void* mapBuffer(IBuffer* buffer, CpuAccessMode cpuAccess) override
@@ -307,6 +313,7 @@ namespace Suevite::Tests {
 	private:
 		DeviceHandle m_Device;
 		std::string m_FailedTexture;
+		std::string m_FailedBuffer;
 		uint32_t m_FailureCount = 0;
 		bool m_FailHeaps = false;
 	};

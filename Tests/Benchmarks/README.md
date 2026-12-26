@@ -121,7 +121,9 @@ of its own (`world-cpu`, `world-gpu`), so a regression there fails even while dr
 as `Benchmark_cpu_world` and `Benchmark_gpu_world`.
 
 The guards differ from the crowd's in one way: what is drawn is checked against a minimum, because an object at the edge of
-the frustum may round either way between compilers. Entities, components and lights are exact.
+the frustum may round either way between compilers. Entities and components are exact, and the lights drawn, hidden and
+skipped must add up to all of them. Since occlusion culling the guard counts what is hidden with what is drawn, and requires
+that walls hide most of it.
 
 ### Recorded baseline
 
@@ -153,3 +155,23 @@ frame on lavapipe is almost all software drawing and repeats within 2%, so its b
 
 The crowd's times did not change. The picture is the same but for 20 pixels off by one step of 255: a world transform is now
 its parent's times its own, which rounds differently below the second level.
+
+### After session 36's occlusion culling
+
+What walls hide is no longer drawn ([Rendering.md](../../Docs/Rendering.md#occlusion-culling)). Five runs each of `main` before
+the change (`a239862b`) and after it, alternated on the same machine, validation on:
+
+| Workload | | Mean frame (ms) | p95 (ms) | Render on the CPU (ms) | GPU (ms) |
+|---|---|---:|---:|---:|---:|
+| World | before | 25.1 | 25.8 | 15.3 | 7.2 |
+| World | after | 10.8 | 11.7 | 6.1 | 2.2 |
+| Crowd | before | 3.99 | 4.46 | 2.12 | 0.63 |
+| Crowd | after | 4.05 | 4.37 | 2.24 | 0.64 |
+
+In the world 28 occluders with 16,378 triangles hide 15,862 of 16,117 meshes, 12,090 shadow casters and 279 of 321 lights: 145
+draws instead of 982, and 717 shadow draws instead of 4,048. Nothing can hide in the crowd, which shows what the test costs an
+open scene. Both pictures are the same to the pixel.
+
+The technique follows from the profile: gathering and recording took most of the frame on the CPU, and most draws were shadow
+draws. Culling on the GPU would have left the recording, and would know what is hidden only after lights and their shadow
+maps were chosen.
